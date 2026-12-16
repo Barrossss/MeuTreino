@@ -493,8 +493,10 @@ async function importarArquivo(ev, msg) {
 
 // ---------- Folha "Mais opções" (sobe de baixo) ----------
 const folha = $('#folha');
+let yTravado = null; // rolagem guardada enquanto a folha trava o fundo (no iOS só overflow:hidden não basta)
 function fecharFolha() {
-  folha.classList.remove('aberta'); folha.setAttribute('aria-hidden', 'true'); document.body.classList.remove('trava');
+  folha.classList.remove('aberta'); folha.setAttribute('aria-hidden', 'true'); document.body.classList.remove('trava'); document.body.style.top = '';
+  if (yTravado !== null) { window.scrollTo(0, yTravado); yTravado = null; }
   maisAberto = false; marcarAba();
   $('#mais').focus?.();
 }
@@ -540,7 +542,9 @@ function montarFolha(titulo, corpo, rodape = null) {
   cab.addEventListener('pointermove', (e) => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); painel.style.transform = `translateY(${dy}px)`; });
   const soltar = () => { if (y0 === null) return; painel.style.transition = ''; painel.style.transform = ''; y0 = null; if (dy > 90) fecharFolha(); };
   cab.addEventListener('pointerup', soltar); cab.addEventListener('pointercancel', soltar);
-  folha.classList.add('aberta'); folha.setAttribute('aria-hidden', 'false'); document.body.classList.add('trava');
+  folha.classList.add('aberta'); folha.setAttribute('aria-hidden', 'false');
+  if (yTravado === null) { yTravado = window.scrollY; document.body.style.top = `-${yTravado}px`; }
+  document.body.classList.add('trava');
 }
 // ---------- Como fazer? (técnica do exercício) ----------
 let tecnicas = null; // dados/como-fazer.json, chave = id da animação
