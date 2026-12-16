@@ -320,13 +320,6 @@ function marcarQuadriceps(corpo, bones) {
   const nomes = corpo.skeleton.bones.map((b) => b.name);
   const coxas = new Set([nomes.indexOf('thigh_l'), nomes.indexOf('thigh_r')]);
   const q = new Float32Array(n);
-  const topo = new Float32Array(n), perna = new Float32Array(n);
-  const idx = (...ns) => new Set(ns.map((x) => nomes.indexOf(x)));
-  const iTorso = idx('spine_01', 'spine_02', 'spine_03');
-  const iClav = idx('clavicle_l', 'clavicle_r');
-  const iPerna = idx('pelvis', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r');
-  const waistY = bones.spine_01.getWorldPosition(new THREE.Vector3()).y;
-  const neckY = bones.neck_01.getWorldPosition(new THREE.Vector3()).y;
   const nm = new THREE.Matrix3().getNormalMatrix(corpo.matrixWorld);
   const nor = new THREE.Vector3();
   const wpos = new THREE.Vector3();
@@ -342,29 +335,16 @@ function marcarQuadriceps(corpo, bones) {
     const frente = sstep(0.05, 0.6, nor.z);
     const altura = sstep(hipY - 0.03, hipY - 0.10, wpos.y) * sstep(kneeY - 0.04, kneeY + 0.04, wpos.y);
     q[i] = sstep(0.12, 0.55, w) * frente * altura;
-    // roupa de academia: regata até a cintura e bermuda/legging até o joelho (pintadas no corpo)
-    let wt = 0, wl = 0;
-    for (let k = 0; k < 4; k++) {
-      const j = sk.getComponent(i, k), pw = sw.getComponent(i, k);
-      if (iTorso.has(j)) wt += pw;
-      if (iClav.has(j) && Math.abs(wpos.x) < 0.13) wt += pw;
-      if (iPerna.has(j)) wl += pw;
-    }
-    topo[i] = sstep(0.3, 0.7, wt) * sstep(waistY - 0.01, waistY + 0.01, wpos.y) * (1 - sstep(neckY - 0.01, neckY + 0.02, wpos.y));
-    perna[i] = sstep(0.3, 0.7, wl) * sstep(kneeY - 0.01, kneeY + 0.02, wpos.y) * (1 - sstep(waistY + 0.0, waistY + 0.03, wpos.y));
   }
-  geo.setAttribute('topo', new THREE.BufferAttribute(topo, 1));
-  geo.setAttribute('perna', new THREE.BufferAttribute(perna, 1));
-  const cTopo = new THREE.Color(0x3d4148), cPerna = new THREE.Color(0x191a1d);
   geo.setAttribute('quad', new THREE.BufferAttribute(q, 1));
   const mat = corpo.material;
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float quad;\nattribute float topo;\nattribute float perna;\nvarying float vQuad;\nvarying float vTopo;\nvarying float vPerna;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvQuad = quad; vTopo = topo; vPerna = perna;');
+      .replace('#include <common>', '#include <common>\nattribute float quad;\nvarying float vQuad;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvQuad = quad;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vQuad;\nvarying float vTopo;\nvarying float vPerna;')
-      .replace('#include <map_fragment>', `#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${cTopo.r}, ${cTopo.g}, ${cTopo.b}), smoothstep(0.45, 0.55, vTopo));\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${cPerna.r}, ${cPerna.g}, ${cPerna.b}), smoothstep(0.45, 0.55, vPerna));\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.04, 0.05), clamp(vQuad * 0.9, 0.0, 0.9));`);
+      .replace('#include <common>', '#include <common>\nvarying float vQuad;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.04, 0.05), clamp(vQuad * 0.9, 0.0, 0.9));');
   };
   mat.needsUpdate = true;
 }
