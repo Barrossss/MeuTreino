@@ -20,10 +20,19 @@ export default {
     scene.add(rbox(0.5, 0.06, 2.45, 0.02, M.gray, 0, 0.03, 0.55));
     scene.add(rbox(0.44, 0.09, 0.40, 0.035, M.pad, 0, PY - 0.09 - 0.045, PZ));
     scene.add(rbox(0.11, 0.20, 0.11, 0.02, M.white, 0, 0.16, PZ));
-    const ZF = PZ + 0.93;
-    for (const s of [-1, 1]) { const plac = rbox(0.17, 0.34, 0.06, 0.02, M.pad, s * 0.13, 0.30 + 0.12, ZF); plac.rotation.x = -20 * DEG; scene.add(plac); scene.add(rbox(0.05, 0.4, 0.05, 0.01, M.white, s * 0.13, 0.22, ZF + 0.12)); }
+    const ZF = PZ + 0.93, XP = 0.16, TILT = 20 * DEG;
+    // pé apoiado na placa: sola contra a face da placa voltada para a pessoa, dedos para cima ao longo da placa
+    const uP = v(0, Math.cos(TILT), -Math.sin(TILT)), mP = v(0, -Math.sin(TILT), -Math.cos(TILT)); // mP: normal da face voltada para a pessoa
+    const tornozelo = (s) => v(s * XP, 0.43, ZF - 0.07);
+    for (const s of [-1, 1]) {
+      const A = tornozelo(s);
+      const centro = A.clone().addScaledVector(uP, Lpe * 0.85).addScaledVector(mP, -(Ay + 0.03));
+      const plac = rbox(0.15, 0.36, 0.06, 0.02, M.pad, centro.x, centro.y, centro.z);
+      plac.rotation.x = -TILT; scene.add(plac);
+      scene.add(rbox(0.05, centro.y - 0.14, 0.05, 0.01, M.white, s * XP, (centro.y - 0.14) / 2, centro.z + 0.12));
+    }
     scene.add(rbox(0.12, 0.06, 0.16, 0.02, M.white, 0, 0.09, ZF + 0.1));
-    scene.add(rbox(0.16, 0.5, 0.12, 0.03, M.white, 0, 0.3, ZPOL + 0.12));
+    for (const sx of [-1, 1]) scene.add(rbox(0.025, 0.5, 0.2, 0.01, M.white, sx * 0.07, 0.3, ZPOL + 0.08)); // duas bochechas: o cabo passa no meio
     const polia = cyl(0.06, 0.03, M.steel, 'x'); polia.position.set(0, YPOL, ZPOL); scene.add(polia);
     const tp = torrePesos(0, ZPOL + 0.4, 1.6); scene.add(tp.grupo);
     // triângulo: duas pegadas verticais, V para cima até o anel do cabo
@@ -45,8 +54,8 @@ export default {
       b.cabeca(lerp(0, 2, p) - lean / DEG * 0.4);
       for (const s of [-1, 1]) {
         const l = b.lado(s);
-        b.perna(l, v(s * 0.13, 0.43, ZF - 0.07), v(s * 0.05, 1, 0.2));
-        b.pe(l, v(0, 1, 0.45));
+        b.perna(l, tornozelo(s), v(s * 0.05, 1, 0.2));
+        b.pe(l, uP);
       }
       const shM = wp('upperarm_l').add(wp('upperarm_r')).multiplyScalar(0.5);
       const z = lerp(shM.z + 0.47, shM.z + 0.22, p);

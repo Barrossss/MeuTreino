@@ -54,7 +54,7 @@ export default {
         b.pe(l, v(s * 0.05 * Lpe, bolaY - Ay, 0.99 * Lpe));
       }
       const shM = wp('upperarm_l').add(wp('upperarm_r')).multiplyScalar(0.5);
-      const y = lerp(1.38, 0.97, p), z = lerp(shM.z + 0.14, shM.z + 0.2, p);
+      const y = lerp(1.38, 0.97, p), z = lerp(shM.z + 0.17, shM.z + 0.31, p);
       const gx = lerp(0.46, 0.44, p);
       for (const s of [-1, 1]) {
         const l = b.lado(s);

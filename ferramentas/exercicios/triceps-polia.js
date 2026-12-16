@@ -27,13 +27,13 @@ export default {
       const lean = 8 * DEG;
       aim('pelvis', 'spine_03', wp('pelvis').add(v(0, Math.cos(lean), Math.sin(lean))));
       b.cabeca(3);
-      const theta = lerp(98, 10, p) * DEG;     // antebraço: 90° = horizontal; 0 = para baixo
+      const theta = lerp(98, 28, p) * DEG;     // antebraço: 90° = horizontal; 0 = para baixo
       const Ub = 0.238, Lf = b.medidas.antebraco;
       const Gs = [];
       for (const s of [-1, 1]) {
         const l = b.lado(s);
         const sh = wp('upperarm_' + l);
-        const E = sh.clone().add(v(s * 0.035, -Ub, -0.015));
+        const E = sh.clone().add(v(s * 0.035, -Ub, 0.02 + 0.05 * p));
         const f = v(0, -Math.cos(theta), Math.sin(theta));
         const punho = E.clone().addScaledVector(f, Lf);
         const d = f.clone(), palma = v(0, -Math.sin(theta), -Math.cos(theta));
