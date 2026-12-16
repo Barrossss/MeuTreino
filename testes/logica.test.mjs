@@ -195,3 +195,86 @@ test('paddingInferiorNav: zera só quando o WebView foi encurtado (standalone, m
   assert.equal(p(false, 915, 800, 0, 0), 0); // Android sem standalone
   assert.equal(p(false, 915, 800, 24, 12), 12); // fora do standalone usa safeBottom
 });
+
+// ---------- Sprint 7 ----------
+const reg = (id, concluidoEm, exercicios, extra = {}) => ({ id, data: concluidoEm.slice(0, 10), concluidoEm, treinoId: 'dia-1', treinoNome: 'Dia 1', exercicios, ...extra });
+const ex = (nome, carga, seriesFeitas, seriesTotal, reps = '10-12') => ({ exId: nome, nome, carga, seriesFeitas, seriesTotal, reps });
+
+test('repsDeCima: faixa usa o número de cima; número único; texto sem número = 0', () => {
+  assert.equal(L.repsDeCima('10-12'), 12);
+  assert.equal(L.repsDeCima('12–15'), 15);
+  assert.equal(L.repsDeCima('15'), 15);
+  assert.equal(L.repsDeCima('10 por perna'), 10);
+  assert.equal(L.repsDeCima('—'), 0);
+});
+
+test('volumeTotal: soma carga × séries feitas × reps de cima; sem carga conta 0', () => {
+  const r = reg('a', '2026-12-14T10:00:00Z', [ex('Leg press', 100, 3, 4), ex('Extensora', 40, 2, 3, '12-15'), ex('Prancha', null, 3, 3, '30'), ex('Zero', 0, 3, 3)]);
+  assert.equal(L.volumeTotal(r), 100 * 3 * 12 + 40 * 2 * 15);
+  assert.equal(L.volumeTotal(reg('b', '2026-12-14T10:00:00Z', [])), 0);
+  assert.equal(L.volumeTotal(reg('c', '2026-12-14T10:00:00Z', [ex('X', 22.5, 1, 1, '10')])), 225);
+});
+
+test('seriesDoRegistro e formatação do resumo', () => {
+  assert.deepEqual(L.seriesDoRegistro(reg('a', '2026-12-14T10:00:00Z', [ex('A', 1, 3, 4), ex('B', 1, 2, 3)])), { feitas: 5, total: 7 });
+  assert.equal(L.formatarVolume(12340), '12.340 kg');
+  assert.equal(L.formatarVolume(950), '950 kg');
+});
+
+test('duração: de iniciadoEm a concluidoEm; registro antigo fica sem duração', () => {
+  const r = reg('a', '2026-12-14T11:05:30Z', [], { iniciadoEm: '2026-12-14T10:00:00Z' });
+  assert.equal(L.duracaoSegundos(r), 65 * 60 + 30);
+  assert.equal(L.formatarDuracao(65 * 60 + 30), '1 h 05 min');
+  assert.equal(L.formatarDuracao(42 * 60), '42 min');
+  assert.equal(L.formatarDuracao(20), 'menos de 1 min');
+  assert.equal(L.duracaoSegundos(reg('b', '2026-12-14T11:05:30Z', [])), null);
+  assert.equal(L.formatarDuracao(null), '—');
+});
+
+test('concluirSessao grava iniciadoEm e concluidoEm no registro', () => {
+  const e = novo();
+  e.sessao = L.iniciarSessao(e.treinos[0], new Date('2026-12-14T10:00:00Z'));
+  const id = e.treinos[0].exercicios[0].id;
+  e.sessao = L.alternarSerie(e.sessao, id, 0).sessao;
+  const fim = L.concluirSessao(e, new Date('2026-12-14T10:50:00Z'));
+  assert.equal(L.duracaoSegundos(fim.historico[0]), 50 * 60);
+});
+
+test('recordesDoDia: carga maior que a maior anterior; igual, menor ou sem histórico não contam', () => {
+  const antigo = reg('a', '2026-12-01T10:00:00Z', [ex('Leg press', 100, 3, 3), ex('Extensora', 40, 3, 3)]);
+  const antigo2 = reg('b', '2026-12-08T10:00:00Z', [ex('Leg press', 90, 3, 3)]);
+  const hoje = reg('c', '2026-12-14T10:00:00Z', [ex('Leg press', 110, 3, 3), ex('Extensora', 40, 3, 3), ex('Novo', 50, 3, 3), ex('Sem carga', null, 3, 3)]);
+  const rec = L.recordesDoDia([hoje, antigo2, antigo], hoje);
+  assert.deepEqual(rec, [{ nome: 'Leg press', carga: 110, anterior: 100 }]);
+  assert.deepEqual(L.recordesDoDia([hoje], hoje), []);
+  // um registro mais novo no histórico não é "anterior"
+  const futuro = reg('d', '2026-12-20T10:00:00Z', [ex('Leg press', 200, 3, 3)]);
+  assert.equal(L.recordesDoDia([futuro, hoje, antigo], hoje).length, 1);
+});
+
+test('iconeDoTreino: perna, braço, campo icone da ficha e fallback de halter', () => {
+  const e = novo();
+  assert.deepEqual(e.treinos.map((t) => L.iconeDoTreino(t)), ['perna', 'braco', 'perna']);
+  assert.equal(L.iconeDoTreino({ nome: 'Dia 4', descricao: '', icone: 'braco' }), 'braco');
+  assert.equal(L.iconeDoTreino({ nome: 'Treino 4', descricao: '' }), 'halter');
+  assert.equal(L.iconeDoTreino({ nome: 'X', descricao: 'Perna', icone: 'bobagem' }), 'perna');
+});
+
+test('migração do config: chave telaAcesa nova entra ligada, respeita desligada, esquema continua 1', () => {
+  const e = novo();
+  assert.equal(e.config.telaAcesa, true);
+  const antigo = JSON.parse(L.exportar(e)); antigo.config = { som: false };
+  const lido = L.importar(JSON.stringify(antigo));
+  assert.equal(lido.config.telaAcesa, true);
+  assert.equal(lido.config.som, false);
+  e.config.telaAcesa = false;
+  assert.equal(L.importar(L.exportar(e)).config.telaAcesa, false);
+  assert.equal(L.VERSAO_ESQUEMA, 1);
+});
+
+test('registro antigo (sem iniciadoEm) continua importando e fica sem duração', () => {
+  const e = novo();
+  e.historico = [reg('a', '2026-12-14T11:00:00Z', [ex('A', 10, 1, 1)])];
+  const lido = L.importar(L.exportar(e));
+  assert.equal(L.duracaoSegundos(lido.historico[0]), null);
+});

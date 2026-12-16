@@ -4,8 +4,8 @@ export const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'
 export const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 export const DESCANSO_PADRAO = 60;
 
-/** Preferências do app. som: bipe e vibração ao fim do descanso. */
-export const CONFIG_PADRAO = { som: true };
+/** Preferências do app. som: bipe e vibração ao fim do descanso. telaAcesa: manter a tela acesa durante o treino. */
+export const CONFIG_PADRAO = { som: true, telaAcesa: true };
 
 export function novoId(prefixo = 'id') {
   return prefixo + '-' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
@@ -143,7 +143,7 @@ export function concluirSessao(estado, agora = new Date()) {
     });
   }
   const registro = {
-    id: novoId('h'), data: sessao.data, concluidoEm: agora.toISOString(),
+    id: novoId('h'), data: sessao.data, iniciadoEm: sessao.iniciadoEm, concluidoEm: agora.toISOString(),
     treinoId: treino.id, treinoNome: treino.nome, exercicios,
   };
   const treinos = estado.treinos.map((t) => t.id !== treino.id ? t : {
@@ -208,6 +208,7 @@ export function importar(texto) {
   }
   const treinos = o.treinos.map((t) => ({
     id: t.id, nome: t.nome, descricao: ehTexto(t.descricao) ? t.descricao : '',
+    ...(ehTexto(t.icone) ? { icone: t.icone } : {}),
     exercicios: t.exercicios.map((e) => ({
       id: e.id, nome: e.nome, series: e.series ?? 3, reps: ehTexto(e.reps) ? e.reps : String(e.reps ?? ''),
       carga: lerCarga(e.carga), descanso: Number.isFinite(e.descanso) ? e.descanso : DESCANSO_PADRAO, anim: ehTexto(e.anim) ? e.anim : '',
@@ -215,7 +216,7 @@ export function importar(texto) {
   }));
   const sessao = o.sessao && ids.has(o.sessao.treinoId) && o.sessao.feitas && o.sessao.cargas ? o.sessao : null;
   const nome = ehTexto(o.nome) ? nomeValido(o.nome) : null;
-  const config = { som: o.config?.som !== false };
+  const config = { som: o.config?.som !== false, telaAcesa: o.config?.telaAcesa !== false }; // chave nova: ausente = ligada; esquema continua na versão 1
   return { versao: VERSAO_ESQUEMA, nome, config, treinos, semana: o.semana, historico: o.historico, sessao };
 }
 
@@ -251,4 +252,80 @@ export function rotaProgresso(segmento, lembrada = 'historico') {
 export function paddingInferiorNav({ standalone, alturaTela, innerH, safeTop, safeBottom }) {
   const encurtado = standalone && innerH < alturaTela - 20 && safeTop > 0;
   return encurtado ? 0 : safeBottom;
+}
+
+// ---------- Resumo do treino ----------
+/** Repetições por série para o volume: o número de cima da faixa ("10-12" vira 12) ou o primeiro número. Sem número: 0. */
+export function repsDeCima(reps) {
+  const t = String(reps ?? '');
+  const f = t.match(/^\s*(\d+)\s*[-–]\s*(\d+)/);
+  if (f) return Math.max(+f[1], +f[2]);
+  const n = t.match(/\d+/);
+  return n ? +n[0] : 0;
+}
+
+/** Volume total de um registro: soma de carga × repetições feitas (séries feitas × reps de cima). Sem carga conta 0. */
+export function volumeTotal(registro) {
+  let v = 0;
+  for (const e of registro.exercicios || []) {
+    if (typeof e.carga !== 'number' || !(e.carga > 0)) continue;
+    v += e.carga * (e.seriesFeitas || 0) * repsDeCima(e.reps);
+  }
+  return Math.round(v * 100) / 100;
+}
+
+/** Séries feitas e total de um registro. */
+export function seriesDoRegistro(registro) {
+  let feitas = 0, total = 0;
+  for (const e of registro.exercicios || []) { feitas += e.seriesFeitas || 0; total += e.seriesTotal || 0; }
+  return { feitas, total };
+}
+
+/** Duração em segundos (iniciadoEm até concluidoEm). Registros antigos, sem os dois campos, devolvem null. */
+export function duracaoSegundos(registro) {
+  const a = Date.parse(registro?.iniciadoEm), b = Date.parse(registro?.concluidoEm);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b < a) return null;
+  return Math.round((b - a) / 1000);
+}
+
+/** "1 h 05 min", "42 min" ou "menos de 1 min"; null vira "—". */
+export function formatarDuracao(seg) {
+  if (seg === null || seg === undefined) return '—';
+  const min = Math.floor(seg / 60);
+  if (min < 1) return 'menos de 1 min';
+  if (min < 60) return `${min} min`;
+  return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min`;
+}
+
+/** "12.340 kg" (milhar com ponto, como se lê no Brasil). */
+export function formatarVolume(kg) {
+  return String(Math.round(kg)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' kg';
+}
+
+/**
+ * Recordes do registro: exercícios (por nome) cuja carga foi maior que a maior carga anterior no histórico.
+ * "Anterior" = registros mais antigos que este. Sem carga anterior não há recorde (a primeira vez só define a base).
+ */
+export function recordesDoDia(historico, registro) {
+  const quando = (r) => r.concluidoEm || r.data;
+  const antes = historico.filter((r) => r.id !== registro.id && quando(r) < quando(registro));
+  const recordes = [];
+  for (const e of registro.exercicios || []) {
+    if (typeof e.carga !== 'number' || !(e.carga > 0)) continue;
+    let maior = null;
+    for (const r of antes) for (const x of r.exercicios || []) {
+      if (x.nome === e.nome && typeof x.carga === 'number' && (maior === null || x.carga > maior)) maior = x.carga;
+    }
+    if (maior !== null && e.carga > maior) recordes.push({ nome: e.nome, carga: e.carga, anterior: maior });
+  }
+  return recordes;
+}
+
+/** Ícone do cartão do dia: campo opcional `icone` da ficha ('perna' | 'braco' | 'halter') ou palpite pelo nome e descrição. */
+export function iconeDoTreino(treino) {
+  if (['perna', 'braco', 'halter'].includes(treino.icone)) return treino.icone;
+  const txt = `${treino.nome} ${treino.descricao}`.toLowerCase();
+  if (/perna|quadr[ií]ceps|gl[uú]teo|panturrilha|inferior|posterior/.test(txt)) return 'perna';
+  if (/superior|bra[çc]o|b[ií]ceps|tr[ií]ceps|peito|costas|ombro|tronco/.test(txt)) return 'braco';
+  return 'halter';
 }
