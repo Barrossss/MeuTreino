@@ -6,12 +6,12 @@ import { marcar } from '../equipamentos-dia3.js';
 const BANCO = 0.36;                 // altura do banco
 const S = v(0, 0.47, -0.58);        // ombros (osso spine_03) apoiados no banco
 const LT = 0.36;                    // pelve -> spine_03
-const ZF = 0.22;                    // tornozelos
+const ZF = 0.14;                    // tornozelos
 export default {
   id: 'elevacao-pelvica',
   titulo: 'Elevação pélvica na máquina',
   musculos: ['gluteo'],
-  camera: { pos: [3.3, 1.9, -1.5], alvo: [0, 0.42, -0.28], fov: 34 },
+  camera: { pos: [3.1, 0.55, 0.9], alvo: [0, 0.4, -0.3], fov: 36 },
   async montar(b) {
     const { scene, wp, aim, medidas } = b;
     const { tornozeloY: Ay, bolaY, pe: Lpe } = medidas;
@@ -50,7 +50,7 @@ export default {
       b.pelve(H);
       const t = S.clone().sub(H).normalize();          // quadril -> ombros
       aim('pelvis', 'spine_03', wp('pelvis').add(t));
-      b.cabeca(lerp(-25, -5, p) * -1);                  // olhando para frente/cima
+      b.cabeca(lerp(25, 12, p));                  // olhando para frente/cima
       const n = v(0, t.z * -1, 0).setY(Math.abs(t.z)); n.z = t.y * -1 * -1; // normal da barriga (para cima)
       for (const s of [-1, 1]) {
         const l = b.lado(s);

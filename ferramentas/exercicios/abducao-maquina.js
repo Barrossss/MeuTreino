@@ -9,7 +9,7 @@ export default {
   id: 'abducao-maquina',
   titulo: 'Abdução na máquina',
   musculos: ['gluteo'],
-  camera: { pos: [3.0, 2.3, 1.0], alvo: [0, 0.68, 0.1], fov: 33 },
+  camera: { pos: [2.5, 3.0, 1.1], alvo: [0, 0.55, 0.05], fov: 34 },
   async montar(b) {
     const { scene, wp, aim, medidas } = b;
     const { coxa: L1, canela: L2, tornozeloY: Ay, bolaY, pe: Lpe } = medidas;
@@ -28,7 +28,7 @@ export default {
     for (const s of [-1, 1]) {
       maq.add(rbox(0.09, 0.62, 0.09, 0.02, M.white, s * PX, 0.35, PZ));
       maq.add(rbox(0.09, 0.06, 0.26, 0.02, M.gray, s * PX, 0.03, -0.04));
-      const g1 = v(s * 0.30, HY + 0.13, 0.04);
+      const g1 = v(s * 0.30, HY + 0.17, 0.24);
       maq.add(between(v(s * 0.25, SEAT + 0.02, 0.0), v(g1.x, g1.y - 0.01, g1.z - 0.09), 0.013, M.steel));
       const grip = cyl(0.02, 0.15, M.pad, 'z'); grip.position.copy(g1); maq.add(grip);
     }
@@ -41,7 +41,7 @@ export default {
       b.pelve(v(0, HY, HZ));
       aim('pelvis', 'spine_03', wp('pelvis').add(v(0, 1, -0.12)));
       b.cabeca(2);
-      const gam = lerp(7, 40, p) * DEG;      // abertura de cada coxa
+      const gam = lerp(6, 44, p) * DEG;      // abertura de cada coxa
       for (const s of [-1, 1]) {
         const l = b.lado(s);
         const hip = wp('thigh_' + l);
@@ -60,7 +60,7 @@ export default {
         const bar = bracos[s > 0 ? 1 : 0];
         esticar(bar, v(P.x + s * 0.12, P.y - 0.14, P.z), v(s * PX, P.y - 0.14, PZ));
         // mãos nas empunhaduras laterais
-        const G = v(s * 0.30, HY + 0.13, 0.04);
+        const G = v(s * 0.30, HY + 0.17, 0.24);
         b.braco(l, G.clone().add(v(-s * 0.03, -0.06, -0.075)), v(s * 0.8, -0.4, -0.5));
         b.segurar(l, { dedos: v(0, -0.6, 0.5).normalize(), polegar: v(0, 0, 1), eixo: v(0, 0, 1), giro: -s });
       }

@@ -4,13 +4,13 @@
 import { THREE, DEG, M, v, rbox, idaEVolta, lerp } from '../base.js';
 
 const MAT_TOPO = 0.045;
-const F_MAX = 40;   // elevação máxima dos ombros (graus)
+const F_MAX = 55;   // elevação máxima dos ombros (graus)
 
 export default {
   id: 'abdominal-solo',
   titulo: 'Abdominal no solo',
   musculos: ['abdomen'],
-  camera: { pos: [2.3, 2.1, 1.5], alvo: [0, 0.15, -0.12], fov: 29 },
+  camera: { pos: [3.1, 1.2, 0.9], alvo: [0, 0.2, 0.0], fov: 37 },
   async montar(b) {
     const { scene, wp, aim, medidas, giroDe } = b;
     b.sombra(2.2, [0, 0.1, 0]);
@@ -29,6 +29,7 @@ export default {
       const seq = [['pelvis', 'spine_01', 0], ['spine_01', 'spine_02', f * 0.12], ['spine_02', 'spine_03', f * 0.5],
         ['spine_03', 'neck_01', f * 0.95], ['neck_01', 'Head', f * 1.05]];
       for (const [a, c, beta] of seq) aim(a, c, wp(a).add(dir(beta)));
+      b.bones.Head.rotateX(32 * DEG * p);   // queixo aproximando do peito
       scene.updateMatrixWorld(true);
 
       // pernas: quadril e joelho dobrados, pés inteiros no chão

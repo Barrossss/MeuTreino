@@ -8,7 +8,7 @@ export default {
   id: 'prancha',
   titulo: 'Prancha',
   musculos: [],
-  camera: { pos: [2.7, 1.55, 1.9], alvo: [0.0, 0.1, -0.1], fov: 33 },
+  camera: { pos: [2.9, 0.6, 1.45], alvo: [0.0, 0.2, -0.1], fov: 37 },
   async montar(b) {
     const { scene, wp, aim } = b;
     b.sombra(2.4, [0, 0.1, -0.1]);
@@ -27,11 +27,11 @@ export default {
       b.pelve(P);
       const tronco = dir.clone(); tronco.y += 0.004 * resp;
       aim('pelvis', 'spine_03', wp('pelvis').add(tronco.normalize()));
-      b.cabeca(78 + 2 * resp);
+      b.cabeca(40 + 2 * resp);
       for (const s of [-1, 1]) {
         const l = b.lado(s);
         const hip = wp('thigh_' + l);
-        const tor = hip.clone().addScaledVector(dir, -0.866);
+        const tor = hip.clone().addScaledVector(dir, -(b.medidas.coxa + b.medidas.canela) * 0.995);
         b.perna(l, tor, v(0, 1, 0.2));
         b.pe(l, v(0, -1, 0.3));
       }

@@ -8,7 +8,7 @@ export default {
   id: 'stiff-barra',
   titulo: 'Stiff com barra',
   musculos: ['gluteo'],
-  camera: { pos: [2.5, 2.0, -2.5], alvo: [0, 0.78, 0.1], fov: 33 },
+  camera: { pos: [3.2, 1.45, -1.3], alvo: [0, 0.74, 0.1], fov: 38 },
   async montar(b) {
     const { scene, wp, aim, medidas } = b;
     const { coxa: L1, canela: L2, tornozeloY: Ay, bolaY, pe: Lpe, braco, antebraco } = medidas;
@@ -20,11 +20,11 @@ export default {
       const p = idaEVolta(u, 0.45, 0.54);
       b.reset();
       // joelho: canela inclina para frente, coxa para trás (joelho levemente flexionado)
-      const ds = lerp(3, 8, p) * DEG, ph = lerp(4, 30, p) * DEG;
+      const ds = lerp(3, 9, p) * DEG, ph = lerp(4, 38, p) * DEG;
       const knee = v(0, Ay + L2 * Math.cos(ds), AZ + L2 * Math.sin(ds));
       const H = knee.clone().add(v(0, L1 * Math.cos(ph), -L1 * Math.sin(ph)));
       b.pelve(H);
-      const lean = lerp(2, 72, p) * DEG;
+      const lean = lerp(2, 78, p) * DEG;
       const tdir = v(0, Math.cos(lean), Math.sin(lean));
       aim('pelvis', 'spine_03', wp('pelvis').add(tdir));
       b.cabeca(lerp(2, 40, p));
@@ -35,7 +35,7 @@ export default {
         b.pe(l, v(s * 0.01, bolaY - Ay, Lpe));
       }
       // barra: sai da frente da coxa até logo abaixo do joelho, rente à perna
-      const by = lerp(0.88, 0.58, p), bz = lerp(0.14, 0.20, p);
+      const by = lerp(0.88, 0.39, p), bz = lerp(0.14, 0.17, p);
       bar.position.set(0, by, bz);
       const dedos = v(0, -1, 0.0);
       for (const s of [-1, 1]) {
