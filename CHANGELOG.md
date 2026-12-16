@@ -32,3 +32,8 @@
 - Abas Hoje, Histórico, Evolução e Fichas; menu de 3 pontinhos com nome, backup, som e vibração, sobre e apagar dados.
 - Botão "Como fazer?" com orientação de técnica para os 21 exercícios.
 - Elevação pélvica refeita na máquina; panturrilha sentada refeita no cavalinho; panturrilha em pé com o pé fora da base.
+
+## 0.6.1 - 2026-12-16
+- Barra de baixo com Hoje, Progresso (Histórico e Evolução juntos, com seletor), Fichas e Mais (menu de opções); botão de 3 pontinhos saiu do topo.
+- Barra sempre colada no fundo da tela (estrutura em que só o conteúdo rola).
+- Com o menu ou o Como fazer aberto, a tela de trás não rola mais.
