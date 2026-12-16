@@ -11,3 +11,7 @@
 - Ficha inicial do usuário (3 dias, 21 exercícios).
 - Animações do Dia 1 (6) em `app/animacoes/` e gerador reutilizável em `ferramentas/` (`node ferramentas/gerar.mjs <id>|todos`).
 - Pendente: animações dos Dias 2 e 3; hospedagem para instalar no iPhone.
+
+## 0.3.0 - 2026-12-16
+- Animações dos Dias 2 (8) e 3 (7): as 21 da ficha estão prontas em `app/animacoes/`.
+- Service worker na versão meutreino-v3, para os aparelhos receberem as animações novas.
