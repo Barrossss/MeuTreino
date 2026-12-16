@@ -4,7 +4,8 @@
 import { THREE, DEG, M, v, rbox, box, cyl, between, mesh, idaEVolta, lerp } from '../base.js';
 
 const ALFA_BAIXO = -9, ALFA_ALTO = 62;   // ângulo do pé em relação ao chão (graus); negativo = calcanhar abaixo do degrau
-const DEGRAU = 0.12;                      // altura do degrau
+const DEGRAU = 0.15;                      // altura do degrau (um pouco mais alto: o calcanhar desce sem tocar a base)
+const ZE = 0.0, ZF = 0.30;              // degrau começa logo atrás da bola do pé: o calcanhar fica livre
 const HZ = -0.03;
 
 export default {
@@ -21,8 +22,8 @@ export default {
     const maq = new THREE.Group();
     scene.add(maq);
     maq.add(rbox(1.15, 0.05, 1.7, 0.02, M.gray, 0, 0.025, 0.28));
-    maq.add(rbox(0.62, DEGRAU - 0.05, 0.36, 0.02, M.white, 0, 0.05 + (DEGRAU - 0.05) / 2, 0.06));  // degrau
-    maq.add(box(0.60, 0.006, 0.34, M.dark, 0, DEGRAU + 0.001, 0.06));                                  // borracha
+    maq.add(rbox(0.62, DEGRAU - 0.05, ZF - ZE, 0.02, M.white, 0, 0.05 + (DEGRAU - 0.05) / 2, (ZE + ZF) / 2));  // degrau
+    maq.add(box(0.60, 0.006, ZF - ZE - 0.02, M.dark, 0, DEGRAU + 0.001, (ZE + ZF) / 2));                                  // borracha
     maq.add(rbox(0.16, 2.05, 0.12, 0.03, M.white, 0, 1.05, 0.80));                                    // coluna
     const guia = box(0.04, 1.7, 0.02, M.dark, 0, 1.0, 0.735);
     maq.add(guia);
@@ -52,7 +53,7 @@ export default {
       const alfa = lerp(ALFA_BAIXO, ALFA_ALTO, p) * DEG;
       b.reset();
       // pé: bola apoiada na borda do degrau, o tornozelo gira em volta dela
-      const bolaY0 = DEGRAU + bolaY;
+      const bolaY0 = DEGRAU + bolaY + 0.004;
       const tornozelos = [];
       for (const s of [-1, 1]) {
         const bola = v(s * 0.115, bolaY0, 0.0);
@@ -70,6 +71,7 @@ export default {
         b.perna(l, tornozelos[s], v(0, 0.2, 1));
         const bola = v(s * 0.115, bolaY0, 0.0);
         b.pe(l, bola.clone().sub(tornozelos[s]));
+        aim("ball_" + l, "ball_leaf_" + l, bola.clone().add(v(0, 0, 1)));   // dedos sempre planos sobre o degrau
       }
       // apoios nos ombros e mãos nas empunhaduras da alavanca
       const ombroY = wp('upperarm_l').y;

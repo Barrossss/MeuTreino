@@ -24,3 +24,11 @@
 - Revisão quadro a quadro de colisões (partes do corpo atravessando máquinas e pesos). Por escolha do usuário, 12 animações novas: agachamento no smith, cadeira extensora, panturrilha em pé, abdominal, supino, remada baixa, bíceps, tríceps, mesa flexora, agachamento sumô, abdução e panturrilha sentada.
 - Mantidas as versões anteriores de leg press, afundo, puxada frontal, elevação pélvica e coice.
 - Service worker meutreino-v5.
+
+## 0.6.0 - 2026-12-16
+- Nova aparência com a paleta da academia (preto e laranja), ícones desenhados no lugar dos emojis e novo ícone do app.
+- Página inicial com saudação pelo nome (obrigatório na 1ª abertura, guardado só no telefone) e escolha do dia com recomendação.
+- Telas separadas (início, treino do dia, exercício) com transições suaves; tela do exercício cabe sem rolar.
+- Abas Hoje, Histórico, Evolução e Fichas; menu de 3 pontinhos com nome, backup, som e vibração, sobre e apagar dados.
+- Botão "Como fazer?" com orientação de técnica para os 21 exercícios.
+- Elevação pélvica refeita na máquina; panturrilha sentada refeita no cavalinho; panturrilha em pé com o pé fora da base.
