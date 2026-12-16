@@ -11,6 +11,9 @@ const ICONES = {
   check: '<path d="M9.2 16.6 5 12.4l-1.9 1.9 6.1 6.1L21 8.6l-1.9-1.9z"/>',
   cima: '<path d="M12 6 4.5 17h15z"/>',
   baixo: '<path d="M12 18 4.5 7h15z"/>',
+  halter: '<path d="M7 4h2.5v16H7zM14.5 4H17v16h-2.5zM2.5 8H5v8H2.5zM19 8h2.5v8H19zM9.5 10.8h5v2.4h-5z"/>',
+  seta: '<path d="M8.6 3.6 7 5.2 13.8 12 7 18.8l1.6 1.6L17 12z"/>',
+  voltar: '<path d="M15.4 3.6 17 5.2 10.2 12 17 18.8l-1.6 1.6L7 12z"/>',
   lixo: '<path d="M9 3h6l1 1.5h4V7H4V4.5h4zM5.5 8.5h13l-1 12.5h-11z"/>'
 };
 function ico(nome, classe = '') {
@@ -81,20 +84,19 @@ function iniciarDescanso(segundos) {
 function fecharDescanso() { desc = null; tickDescanso(); }
 function tickDescanso() {
   const el = $('#descanso');
-  if (!desc) { el.hidden = true; el.dataset.modo = ''; return; }
+  if (!desc) { el.classList.remove('aberto'); el.dataset.modo = ''; return; }
   const resta = Math.ceil((desc.fim - Date.now()) / 1000);
-  el.hidden = false;
   if (resta <= 0) {
     if (!desc.avisou) { desc.avisou = true; navigator.vibrate?.([300, 150, 300, 150, 300]); bip(); }
     if (el.dataset.modo !== 'fim') {
-      el.dataset.modo = 'fim'; el.className = 'descanso fim';
+      el.dataset.modo = 'fim'; el.className = 'descanso fim aberto';
       el.replaceChildren(h('div', { class: 'tempo' }, 'Hora da próxima série!'), h('button', { onclick: fecharDescanso }, 'OK'));
     }
     return;
   }
   const texto = `${String(Math.floor(resta / 60)).padStart(2, '0')}:${String(resta % 60).padStart(2, '0')}`;
   if (el.dataset.modo === 'conta') { el.querySelector('.tempo').textContent = texto; return; }
-  el.dataset.modo = 'conta'; el.className = 'descanso';
+  el.dataset.modo = 'conta'; el.className = 'descanso aberto';
   el.replaceChildren(h('div', { class: 'tempo' }, texto),
     h('button', { onclick: () => { desc.fim += 15000; tickDescanso(); } }, '+15 s'),
     h('button', { onclick: fecharDescanso }, 'Pular'));
@@ -105,63 +107,112 @@ document.addEventListener('visibilitychange', () => { if (desc) tickDescanso(); 
 // ---------- navegação ----------
 const rota = () => location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
 const ir = (caminho) => { location.hash = '#/' + caminho.map(encodeURIComponent).join('/'); };
-function desenhar() {
+const irSemHistorico = (caminho) => location.replace('#/' + caminho.map(encodeURIComponent).join('/'));
+// Profundidade das telas do treino: início 0 > treino 1 > exercício 2. Define o lado de onde a tela entra.
+const NIVEL = { '': 0, dia: 1, ex: 2 };
+let nivelAnterior = 0;
+let dirPedida = null; // anterior/próximo escolhe sozinho o lado
+function desenhar(animar = false) {
   const r = rota();
-  const aba = { '': 'hoje', ex: 'hoje', historico: 'historico', evolucao: 'evolucao', fichas: 'fichas', backup: 'backup' }[r[0]] || 'hoje';
+  const aba = { '': 'hoje', dia: 'hoje', ex: 'hoje', historico: 'historico', evolucao: 'evolucao', fichas: 'fichas', backup: 'backup' }[r[0]] || 'hoje';
   document.querySelectorAll('#abas a').forEach((a) => a.classList.toggle('ativa', a.dataset.aba === aba));
-  const telas = { '': telaHoje, ex: telaExercicio, historico: telaHistorico, evolucao: telaEvolucao, fichas: telaFichas, backup: telaBackup };
+  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, historico: telaHistorico, evolucao: telaEvolucao, fichas: telaFichas, backup: telaBackup };
+  const pedida = dirPedida; dirPedida = null;
   tela.replaceChildren();
-  (telas[r[0]] || telaHoje)(r);
+  (telas[r[0]] || telaInicio)(r);
+  const nivel = r[0] in NIVEL ? NIVEL[r[0]] : -1;
+  if (animar) {
+    let dir = 'fade';
+    if (nivel >= 0 && nivelAnterior >= 0) dir = nivel > nivelAnterior ? 'frente' : nivel < nivelAnterior ? 'volta' : 'fade';
+    animarEntrada(pedida || dir);
+  }
+  nivelAnterior = nivel;
 }
-window.addEventListener('hashchange', () => { desenhar(); window.scrollTo(0, 0); });
+// Só transform e opacity: não pesa na rolagem nem atrasa o toque.
+function animarEntrada(dir) {
+  tela.classList.remove('entra-frente', 'entra-volta', 'entra-fade');
+  [...tela.children].forEach((c, i) => { c.style.setProperty('--i', Math.min(i, 9)); c.classList.add('surge'); });
+  void tela.offsetWidth; // reinicia a animação
+  tela.classList.add('entra-' + dir);
+}
+window.addEventListener('hashchange', () => { desenhar(true); window.scrollTo(0, 0); });
 const redesenhar = () => { const y = window.scrollY; desenhar(); window.scrollTo(0, y); };
 
-// ---------- Treino do dia ----------
-function garantirSessao() {
-  const hoje = L.dataLocal();
-  if (estado.sessao && estado.sessao.data !== hoje && !L.sessaoTemMarcas(estado.sessao)) estado.sessao = null;
-  if (estado.sessao && !L.acharTreino(estado, estado.sessao.treinoId)) estado.sessao = null;
-  if (!estado.sessao) {
-    const t = L.treinoDoDia(estado);
-    if (t) { estado.sessao = L.iniciarSessao(t); salvar(); }
+// ---------- Sessão (treino em andamento) ----------
+function limparSessaoVelha() {
+  const s = estado.sessao;
+  if (s && ((s.data !== L.dataLocal() && !L.sessaoTemMarcas(s)) || !L.acharTreino(estado, s.treinoId))) { estado.sessao = null; salvar(); }
+}
+// Garante que existe uma sessão do treino t. Se há outra com séries marcadas, pergunta antes de trocar.
+function abrirSessao(t) {
+  limparSessaoVelha();
+  const s = estado.sessao;
+  if (!s || s.treinoId !== t.id) {
+    if (L.sessaoTemMarcas(s) && !confirm(`Você tem séries marcadas em outro treino. Começar o ${t.nome} apaga essas marcações. Continuar?`)) return false;
+    estado.sessao = L.iniciarSessao(t); salvar();
   }
   const sess = estado.sessao;
-  if (sess) { // exercício novo na ficha com treino em andamento
-    for (const e of L.acharTreino(estado, sess.treinoId).exercicios) {
-      if (!sess.feitas[e.id]) { sess.feitas[e.id] = Array(Math.max(1, parseInt(e.series, 10) || 1)).fill(false); sess.cargas[e.id] = e.carga ?? null; }
-    }
+  for (const e of t.exercicios) { // exercício novo na ficha com treino em andamento
+    if (!sess.feitas[e.id]) { sess.feitas[e.id] = Array(Math.max(1, parseInt(e.series, 10) || 1)).fill(false); sess.cargas[e.id] = e.carga ?? null; }
   }
+  return true;
 }
-function trocarTreino(id) {
-  if (!id) return;
-  if (L.sessaoTemMarcas(estado.sessao) && !confirm('Trocar de treino apaga as séries marcadas agora. Continuar?')) { redesenhar(); return; }
-  estado.sessao = L.iniciarSessao(L.acharTreino(estado, id));
-  salvar(); redesenhar();
+
+// ---------- Página inicial ----------
+function telaNome() {
+  const campo = h('input', { id: 'nome', maxlength: 30, autocomplete: 'off', placeholder: 'Seu nome ou apelido', 'aria-label': 'Como você quer ser chamada?' });
+  const guardar = (valor) => { estado.nome = L.limparNome(valor); salvar(); desenhar(true); };
+  tela.append(h('div', { class: 'boas-vindas' }, ico('halter', 'grande'),
+    h('h1', {}, 'Bem-vindo ao MeuTreino'), h('p', { class: 'sub' }, 'Como você quer ser chamada?'), campo,
+    h('p', { class: 'mudo' }, 'O nome fica só neste aparelho. Você troca quando quiser, em Fichas.'),
+    h('button', { class: 'grande', onclick: () => guardar(campo.value) }, 'Continuar'),
+    h('button', { class: 'sec grande', style: 'margin-top:10px', onclick: () => guardar('') }, 'Agora não')));
+  campo.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') guardar(campo.value); });
 }
-function seletorTreino() {
-  return h('select', { 'aria-label': 'Escolher outro treino', onchange: (e) => trocarTreino(e.target.value) },
-    h('option', { value: '' }, 'Escolher outro treino…'),
-    estado.treinos.map((t) => h('option', { value: t.id }, `${t.nome} — ${t.descricao}`)));
-}
-function telaHoje() {
-  garantirSessao();
-  const hoje = new Date();
-  tela.append(h('h1', {}, L.DIAS[hoje.getDay()]), h('p', { class: 'sub' }, dataBonita(L.dataLocal(hoje))));
+function telaInicio() {
+  if (estado.nome === null || estado.nome === undefined) { telaNome(); return; }
+  limparSessaoVelha();
+  tela.append(h('h1', {}, L.saudacao(estado.nome)), h('p', { class: 'sub' }, 'Selecione o seu dia de treino'));
   if (!estado.treinos.length) {
     tela.append(h('div', { class: 'vazio' }, 'Nenhum treino cadastrado.'), h('a', { class: 'btn grande', href: '#/fichas' }, 'Criar fichas'));
     return;
   }
   const s = estado.sessao;
-  if (!s) {
-    tela.append(h('div', { class: 'card vazio' }, ico('lua', 'grande'), h('div', { class: 'nome' }, 'Hoje é dia de descanso'),
-      h('div', { class: 'mudo' }, 'Se quiser treinar mesmo assim, escolha um treino:')), seletorTreino());
-    return;
+  if (s && L.sessaoTemMarcas(s)) {
+    const t = L.acharTreino(estado, s.treinoId), p = L.progresso(s);
+    tela.append(h('a', { class: 'card destaque continuar', href: '#/dia/' + encodeURIComponent(t.id) },
+      h('div', { class: 'cresce' }, h('div', { class: 'etiqueta' }, 'Continuar treino'), h('div', { class: 'nome grande-nome' }, t.nome),
+        h('div', { class: 'mudo' }, `${p.feitas} de ${p.total} séries feitas`), barra(p.feitas, p.total)), ico('seta')));
   }
-  const t = L.acharTreino(estado, s.treinoId);
-  const p = L.progresso(s);
-  tela.append(h('div', { class: 'card destaque' }, h('div', { class: 'nome', style: 'font-size:20px' }, t.nome), h('div', { class: 'mudo' }, t.descricao),
-    h('div', { class: 'barra' }, h('i', { style: `width:${p.total ? (100 * p.feitas) / p.total : 0}%` })),
-    h('div', { class: 'mudo' }, `${p.feitas} de ${p.total} séries feitas`)));
+  const rec = L.recomendadoId(estado);
+  if (!rec) tela.append(h('div', { class: 'descanso-aviso' }, ico('lua'), h('span', {}, 'Hoje é dia de descanso. Se quiser, treine mesmo assim:')));
+  for (const t of estado.treinos) {
+    const eh = t.id === rec;
+    tela.append(h('a', { class: 'card linha dia' + (eh ? ' recomendado' : ''), href: '#/dia/' + encodeURIComponent(t.id) },
+      h('div', { class: 'cresce' }, eh ? h('div', { class: 'etiqueta' }, 'Recomendado hoje') : null,
+        h('div', { class: 'nome grande-nome' }, t.nome), h('div', { class: 'mudo' }, t.descricao),
+        h('div', { class: 'mudo' }, `${t.exercicios.length} exercício${t.exercicios.length === 1 ? '' : 's'}`)), ico('seta')));
+  }
+}
+// barra de progresso: a largura é um scaleX, então cresce suave (só transform)
+const ultimaBarra = new Map();
+function barra(feitas, total, chave = 'x') {
+  const f = total ? feitas / total : 0;
+  const i = h('i', { style: `transform:scaleX(${ultimaBarra.has(chave) ? ultimaBarra.get(chave) : f})` });
+  if (ultimaBarra.has(chave) && ultimaBarra.get(chave) !== f) requestAnimationFrame(() => requestAnimationFrame(() => { i.style.transform = `scaleX(${f})`; }));
+  ultimaBarra.set(chave, f);
+  return h('div', { class: 'barra' }, i);
+}
+
+// ---------- Treino escolhido ----------
+function telaDia(r) {
+  const t = L.acharTreino(estado, r[1]);
+  if (!t) { irSemHistorico(['']); return; }
+  if (!abrirSessao(t)) { irSemHistorico(['']); return; }
+  const s = estado.sessao, p = L.progresso(s);
+  tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/' }, ico('voltar'), 'Início')),
+    h('h1', {}, t.nome), h('p', { class: 'sub' }, t.descricao),
+    h('div', { class: 'card destaque' }, barra(p.feitas, p.total, 'dia-' + t.id), h('div', { class: 'mudo' }, `${p.feitas} de ${p.total} séries feitas`)));
   for (const e of t.exercicios) {
     const marcas = s.feitas[e.id] || [];
     const feitas = marcas.filter(Boolean).length;
@@ -171,17 +222,25 @@ function telaHoje() {
       h('span', { class: 'chip' }, completo ? [ico('check'), 'feito'] : `${feitas}/${marcas.length}`)));
   }
   tela.append(h('button', { class: 'grande', style: 'margin-top:8px', disabled: p.feitas === 0, onclick: concluir }, 'Concluir treino'),
-    h('h2', {}, 'Outro treino'), seletorTreino(),
     h('button', { class: 'sec perigo grande', style: 'margin-top:10px', disabled: p.feitas === 0, onclick: () => {
-      if (confirm('Limpar todas as séries marcadas?')) { estado.sessao = L.iniciarSessao(t); salvar(); redesenhar(); } } }, 'Limpar marcações'));
+      if (confirm('Limpar todas as séries marcadas?')) { estado.sessao = L.iniciarSessao(t); ultimaBarra.delete('dia-' + t.id); salvar(); redesenhar(); } } }, 'Limpar marcações'));
 }
 function concluir() {
   const p = L.progresso(estado.sessao);
   if (p.feitas < p.total && !confirm(`Você fez ${p.feitas} de ${p.total} séries. Concluir assim mesmo?`)) return;
   estado = L.concluirSessao(estado);
   salvar(); fecharDescanso();
-  avisar('Treino salvo no histórico!');
-  ir(['historico']);
+  ultimaBarra.clear();
+  celebrar(() => { avisar('Treino salvo no histórico!'); irSemHistorico(['historico']); });
+}
+// Comemoração discreta: um anel laranja que se completa, com o check no meio. Sem emoji.
+function celebrar(depois) {
+  const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const f = h('div', { class: 'festa' + (reduz ? ' reduz' : ''), role: 'status' });
+  f.innerHTML = '<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="anel-fundo" cx="60" cy="60" r="52"/><circle class="anel" cx="60" cy="60" r="52" pathLength="100"/><path class="visto" d="M38 62l16 16 30-34" pathLength="100"/></svg>';
+  f.append(h('div', { class: 'festa-txt' }, 'Treino concluído!'));
+  document.body.append(f);
+  setTimeout(() => { f.remove(); depois(); }, reduz ? 700 : 1500);
 }
 
 // ---------- Detalhe do exercício ----------
@@ -192,20 +251,21 @@ function quadroAnimacao(anim) {
   caixa.append(h('img', { src: `animacoes/${anim}.webp`, alt: 'Animação do exercício', onerror: vazio }));
   return caixa;
 }
+let recemMarcada = null;
 function telaExercicio(r) {
-  garantirSessao();
+  limparSessaoVelha();
   const s = estado.sessao;
   const t = s && L.acharTreino(estado, s.treinoId);
   const idx = t ? t.exercicios.findIndex((e) => e.id === r[1]) : -1;
-  if (idx < 0) { ir(['']); return; }
+  if (idx < 0) { irSemHistorico(['']); return; }
   const e = t.exercicios[idx];
   const marcas = s.feitas[e.id];
   const vizinho = (d, rotulo) => {
     const o = t.exercicios[idx + d];
-    return o ? h('a', { class: 'btn sec', href: '#/ex/' + encodeURIComponent(o.id) }, rotulo) : h('span');
+    return o ? h('a', { class: 'btn sec', href: '#/ex/' + encodeURIComponent(o.id), onclick: () => { dirPedida = d > 0 ? 'frente' : 'volta'; } }, rotulo) : h('span');
   };
   tela.append(
-    h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/' }, '‹ Voltar'), h('span', { class: 'mudo' }, `${idx + 1} de ${t.exercicios.length}`)),
+    h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/dia/' + encodeURIComponent(t.id) }, ico('voltar'), 'Voltar'), h('span', { class: 'mudo' }, `${idx + 1} de ${t.exercicios.length}`)),
     h('h1', { style: 'font-size:24px' }, e.nome),
     h('p', { class: 'sub' }, `${e.series} séries × ${e.reps}`),
     quadroAnimacao(e.anim),
@@ -213,11 +273,12 @@ function telaExercicio(r) {
     h('input', { id: 'carga', inputmode: 'decimal', placeholder: 'ex.: 35', value: s.cargas[e.id] ?? '',
       onchange: (ev) => { estado.sessao = L.definirCarga(estado.sessao, e.id, ev.target.value); salvar(); } }),
     h('label', {}, 'Séries (toque ao terminar cada uma)'),
-    h('div', { class: 'series' }, marcas.map((f, i) => h('button', { class: 'serie' + (f ? ' feita' : ''), 'aria-pressed': f, 'aria-label': `Série ${i + 1}`,
+    h('div', { class: 'series' }, marcas.map((f, i) => h('button', { class: 'serie' + (f ? ' feita' : '') + (recemMarcada === e.id + ':' + i ? ' pop' : ''), 'aria-pressed': f, 'aria-label': `Série ${i + 1}`,
       onclick: () => {
         const ss = L.definirCarga(estado.sessao, e.id, document.getElementById('carga').value);
         const res = L.alternarSerie(ss, e.id, i);
         estado.sessao = res.sessao; salvar();
+        recemMarcada = res.marcada ? e.id + ':' + i : null;
         if (res.marcada && i < marcas.length - 1) iniciarDescanso(e.descanso);
         redesenhar();
       } }, f ? ico('check') : i + 1))),
@@ -227,7 +288,7 @@ function telaExercicio(r) {
       if (!(n > 0 && n < 1800)) { ev.target.value = e.descanso; return; }
       e.descanso = n; salvar(); avisar('Descanso salvo para este exercício.'); } }),
     h('button', { class: 'sec grande', style: 'margin-top:12px', onclick: () => iniciarDescanso(e.descanso) }, `Iniciar descanso (${e.descanso} s)`),
-    h('div', { class: 'acoes' }, vizinho(-1, '‹ Anterior'), vizinho(1, 'Próximo ›')));
+    h('div', { class: 'acoes' }, vizinho(-1, [ico('voltar'), 'Anterior']), vizinho(1, ['Próximo', ico('seta')])));
 }
 
 // ---------- Histórico ----------
@@ -296,7 +357,11 @@ function telaEvolucao(r) {
 function telaFichas(r) {
   if (r[1] && r[2] === 'ex') return telaFormExercicio(r);
   if (r[1]) return telaTreino(r);
-  tela.append(h('h1', {}, 'Fichas'), h('p', { class: 'sub' }, 'Seus treinos e a semana'), h('h2', {}, 'Treino de cada dia'));
+  tela.append(h('h1', {}, 'Fichas'), h('p', { class: 'sub' }, 'Seus treinos e a semana'),
+    h('div', { class: 'card' }, h('label', { for: 'meu-nome', style: 'margin-top:0' }, 'Como você quer ser chamada?'),
+      h('input', { id: 'meu-nome', maxlength: 30, autocomplete: 'off', placeholder: 'Deixe vazio para só “Olá!”', value: estado.nome || '',
+        onchange: (e) => { estado.nome = L.limparNome(e.target.value); e.target.value = estado.nome; salvar(); avisar('Nome salvo.'); } })),
+    h('h2', {}, 'Treino de cada dia'));
   L.DIAS.forEach((nome, d) => tela.append(h('div', { class: 'card linha' }, h('div', { style: 'width:90px;font-weight:600' }, nome),
     h('select', { 'aria-label': nome, onchange: (e) => { estado.semana[d] = e.target.value || null; salvar(); avisar('Semana salva.'); } },
       h('option', { value: '' }, 'Descanso'),
@@ -401,7 +466,7 @@ async function importarArquivo(ev) {
 async function iniciar() {
   await carregar();
   if (!location.hash) location.hash = '#/';
-  desenhar();
+  desenhar(true);
   if ('serviceWorker' in navigator) {
     try {
       await navigator.serviceWorker.register('sw.js');

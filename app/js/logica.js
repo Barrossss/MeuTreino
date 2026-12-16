@@ -29,7 +29,8 @@ export function formatarCarga(n) {
 }
 
 export function estadoVazio() {
-  return { versao: VERSAO_ESQUEMA, treinos: [], semana: [null, null, null, null, null, null, null], historico: [], sessao: null };
+  // nome: null = ainda não perguntado; '' = a pessoa preferiu não informar.
+  return { versao: VERSAO_ESQUEMA, nome: null, treinos: [], semana: [null, null, null, null, null, null, null], historico: [], sessao: null };
 }
 
 /** Monta o estado inicial a partir do JSON da ficha inicial. */
@@ -52,6 +53,22 @@ export function estadoDaFichaInicial(ficha) {
   const sem = ficha.semana || {};
   est.semana = DIAS.map((_, i) => sem[i] ?? sem[String(i)] ?? null);
   return est;
+}
+
+/** Limpa o nome digitado: espaços sobrando saem e o tamanho é limitado. */
+export function limparNome(texto) {
+  return String(texto ?? '').replace(/\s+/g, ' ').trim().slice(0, 30);
+}
+
+/** Frase de saudação da página inicial. Sem nome: só "Olá!". */
+export function saudacao(nome) {
+  const n = limparNome(nome);
+  return n ? `Olá, ${n},` : 'Olá!';
+}
+
+/** Id do treino recomendado para a data (regra da semana cadastrada) ou null no descanso. */
+export function recomendadoId(estado, data = new Date()) {
+  return treinoDoDia(estado, data)?.id ?? null;
 }
 
 /** dia da semana (0=Dom..6=Sáb) -> treino ou null (descanso). */
@@ -189,7 +206,8 @@ export function importar(texto) {
     })),
   }));
   const sessao = o.sessao && ids.has(o.sessao.treinoId) && o.sessao.feitas && o.sessao.cargas ? o.sessao : null;
-  return { versao: VERSAO_ESQUEMA, treinos, semana: o.semana, historico: o.historico, sessao };
+  const nome = ehTexto(o.nome) ? limparNome(o.nome) : null;
+  return { versao: VERSAO_ESQUEMA, nome, treinos, semana: o.semana, historico: o.historico, sessao };
 }
 
 // ---------- Edição de fichas ----------

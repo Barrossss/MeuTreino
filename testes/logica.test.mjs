@@ -122,3 +122,28 @@ test('mover e excluir treino', () => {
   assert.equal(e.treinos.length, 2);
   assert.deepEqual(e.semana.filter((d) => d === 'dia-1'), []);
 });
+
+test('saudação com e sem nome, e limpeza do nome', () => {
+  assert.equal(L.saudacao('Carolina'), 'Olá, Carolina,');
+  assert.equal(L.saudacao('  Ana   Paula '), 'Olá, Ana Paula,');
+  assert.equal(L.saudacao(''), 'Olá!');
+  assert.equal(L.saudacao(null), 'Olá!');
+  assert.equal(L.limparNome('x'.repeat(50)).length, 30);
+});
+
+test('dia recomendado segue a semana cadastrada (fim de semana sem recomendação)', () => {
+  const e = novo();
+  const esperado = { 14: 'dia-1', 15: 'dia-2', 16: 'dia-3', 17: 'dia-1', 18: 'dia-2', 19: null, 20: null };
+  for (const [dia, id] of Object.entries(esperado)) assert.equal(L.recomendadoId(e, new Date(2026, 11, Number(dia))), id);
+});
+
+test('nome: vem vazio (não perguntado), vai e volta no backup, backup antigo sem nome continua válido', () => {
+  const e = novo();
+  assert.equal(e.nome, null);
+  e.nome = 'Carolina';
+  assert.equal(L.importar(L.exportar(e)).nome, 'Carolina');
+  const antigo = JSON.parse(L.exportar(e)); delete antigo.nome;
+  assert.equal(L.importar(JSON.stringify(antigo)).nome, null);
+  e.nome = '';
+  assert.equal(L.importar(L.exportar(e)).nome, '');
+});
