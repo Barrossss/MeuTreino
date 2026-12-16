@@ -1,0 +1,490 @@
+{
+ "leg-press-45": {
+  "ajuste": [
+   "Regule o encosto para o quadril ficar colado no assento.",
+   "Posicione os pés na plataforma, na largura dos ombros, um pouco altos.",
+   "Comece com carga leve e confira os pinos de segurança."
+  ],
+  "posicao": [
+   "Costas e lombar apoiadas no encosto.",
+   "Solte as travas e segure nas alças laterais.",
+   "Joelhos alinhados com a ponta dos pés."
+  ],
+  "execucao": [
+   "Desça devagar até os joelhos chegarem perto de 90 graus.",
+   "Empurre a plataforma pelo calcanhar até quase estender.",
+   "Pare antes de travar os joelhos.",
+   "Volte controlando, sem deixar a carga bater."
+  ],
+  "cuidados": [
+   "Não tire o quadril do assento na descida.",
+   "Não deixe os joelhos entrarem para dentro.",
+   "Não trave os joelhos no alto."
+  ],
+  "respiracao": "Solte o ar ao empurrar e puxe o ar ao descer."
+ },
+ "agachamento-smith": {
+  "ajuste": [
+   "Regule a barra na altura do meio do peito.",
+   "Coloque a barra sobre o trapézio, não no pescoço.",
+   "Escolha os pinos de segurança abaixo do ponto mais baixo."
+  ],
+  "posicao": [
+   "Pés um pouco à frente da barra, na largura dos ombros.",
+   "Pontas dos pés levemente abertas.",
+   "Peito aberto, abdômen firme e olhar para a frente."
+  ],
+  "execucao": [
+   "Gire a barra para destravar e desça sentando para trás.",
+   "Desça até as coxas ficarem paralelas ao chão.",
+   "Suba empurrando o chão com o pé inteiro.",
+   "Pare antes de travar os joelhos."
+  ],
+  "cuidados": [
+   "Não deixe os joelhos caírem para dentro.",
+   "Não tire os calcanhares do chão.",
+   "Não arredonde a lombar na descida."
+  ],
+  "respiracao": "Puxe o ar na descida e solte subindo."
+ },
+ "cadeira-extensora": {
+  "ajuste": [
+   "Regule o encosto para o joelho ficar alinhado com o eixo do aparelho.",
+   "Ajuste o rolo para ficar sobre o peito do pé, perto do tornozelo.",
+   "Ajuste a carga com leveza para começar."
+  ],
+  "posicao": [
+   "Costas bem apoiadas e quadril encaixado no assento.",
+   "Segure nas alças ao lado do assento.",
+   "Joelhos dobrados em 90 graus."
+  ],
+  "execucao": [
+   "Estenda as pernas até quase esticar por completo.",
+   "Segure 1 segundo em cima, apertando a coxa.",
+   "Desça devagar, contando 2 a 3 segundos."
+  ],
+  "cuidados": [
+   "Não use embalo para subir a carga.",
+   "Não tire o quadril do assento.",
+   "Não trave o joelho com força no alto."
+  ],
+  "respiracao": "Solte o ar ao subir e puxe o ar ao descer."
+ },
+ "afundo-halteres": {
+  "ajuste": [
+   "Escolha halteres leves para aprender o movimento.",
+   "Deixe espaço livre à frente e atrás.",
+   "Use um apoio por perto se tiver medo de perder o equilíbrio."
+  ],
+  "posicao": [
+   "Em pé, com um halter em cada mão, braços soltos ao lado do corpo.",
+   "Dê um passo largo à frente.",
+   "Tronco reto e olhar para a frente."
+  ],
+  "execucao": [
+   "Dobre os dois joelhos até o joelho de trás quase tocar o chão.",
+   "Mantenha o joelho da frente atrás da ponta do pé.",
+   "Empurre pelo calcanhar da frente para voltar.",
+   "Faça todas as repetições de um lado e depois troque."
+  ],
+  "cuidados": [
+   "Não deixe o tronco cair para a frente.",
+   "Não deixe o joelho da frente entrar para dentro.",
+   "Não bata o joelho de trás no chão."
+  ],
+  "respiracao": "Puxe o ar ao descer e solte o ar ao subir."
+ },
+ "panturrilha-em-pe": {
+  "ajuste": [
+   "Regule o apoio dos ombros na altura em que você fica ereto com os joelhos quase estendidos.",
+   "Apoie só a ponta dos pés na plataforma.",
+   "Comece com pouca carga para sentir o alongamento."
+  ],
+  "posicao": [
+   "Calcanhares livres, pendurados para fora da plataforma.",
+   "Corpo reto, abdômen firme.",
+   "Joelhos quase esticados, sem travar."
+  ],
+  "execucao": [
+   "Suba o máximo que conseguir na ponta dos pés.",
+   "Segure 1 segundo em cima, apertando a panturrilha.",
+   "Desça devagar até alongar bem embaixo.",
+   "Use a amplitude completa em todas as repetições."
+  ],
+  "cuidados": [
+   "Não dobre os joelhos para ajudar.",
+   "Não faça o movimento curto e rápido.",
+   "Não deixe os pés caírem para dentro ou para fora."
+  ],
+  "respiracao": "Solte o ar ao subir e puxe o ar ao descer."
+ },
+ "abdominal-solo": {
+  "ajuste": [
+   "Use um colchonete no chão, sem aparelho.",
+   "Escolha um lugar firme, sem escorregar."
+  ],
+  "posicao": [
+   "Deite de costas com os joelhos dobrados e os pés apoiados no chão.",
+   "Mãos leves atrás da cabeça ou cruzadas no peito.",
+   "Lombar relaxada no chão."
+  ],
+  "execucao": [
+   "Contraia o abdômen e suba só os ombros e as costas altas.",
+   "Pare quando sentir o abdômen bem apertado.",
+   "Desça devagar, sem descansar a cabeça no chão."
+  ],
+  "cuidados": [
+   "Não puxe o pescoço com as mãos.",
+   "Não suba o tronco inteiro até sentar.",
+   "Não use embalo."
+  ],
+  "respiracao": "Solte o ar ao subir e puxe o ar ao descer."
+ },
+ "supino-maquina": {
+  "ajuste": [
+   "Regule o banco para as alças ficarem na altura do meio do peito.",
+   "Encoste as costas no encosto, bem apoiadas.",
+   "Escolha uma carga que deixe terminar a série com técnica."
+  ],
+  "posicao": [
+   "Pés firmes no chão e escápulas juntas.",
+   "Pegada nas alças com os punhos retos.",
+   "Cotovelos um pouco abaixo da linha dos ombros."
+  ],
+  "execucao": [
+   "Empurre as alças para a frente até quase esticar os braços.",
+   "Pare antes de travar os cotovelos.",
+   "Volte devagar até sentir o peito alongar."
+  ],
+  "cuidados": [
+   "Não tire as costas do encosto.",
+   "Não suba os ombros em direção às orelhas.",
+   "Não bata a carga na volta."
+  ],
+  "respiracao": "Solte o ar ao empurrar e puxe o ar ao voltar."
+ },
+ "puxada-frontal": {
+  "ajuste": [
+   "Regule o apoio das coxas para o corpo não levantar.",
+   "Escolha a carga para você conseguir puxar sem balançar.",
+   "Segure na barra com pegada aberta, mais larga que os ombros."
+  ],
+  "posicao": [
+   "Sente com o peito aberto e o tronco levemente inclinado para trás.",
+   "Olhar para a frente, abdômen firme.",
+   "Braços estendidos, ombros longe das orelhas."
+  ],
+  "execucao": [
+   "Puxe a barra até a altura do queixo ou do peito, levando os cotovelos para baixo.",
+   "Aperte as escápulas, levando-as para trás.",
+   "Volte devagar até esticar os braços."
+  ],
+  "cuidados": [
+   "Não balance o tronco para puxar.",
+   "Não puxe a barra atrás do pescoço.",
+   "Não encolha os ombros."
+  ],
+  "respiracao": "Solte o ar ao puxar e puxe o ar ao voltar."
+ },
+ "remada-baixa": {
+  "ajuste": [
+   "Ajuste o apoio dos pés para os joelhos ficarem levemente dobrados.",
+   "Encaixe o triângulo no cabo.",
+   "Escolha uma carga que não faça o tronco balançar."
+  ],
+  "posicao": [
+   "Sente com o tronco reto e o peito aberto.",
+   "Segure o triângulo com os braços estendidos.",
+   "Ombros baixos e abdômen firme."
+  ],
+  "execucao": [
+   "Puxe o triângulo até o abdômen, levando os cotovelos para trás.",
+   "Aperte as escápulas e segure 1 segundo.",
+   "Volte devagar até esticar os braços, sem arredondar as costas."
+  ],
+  "cuidados": [
+   "Não jogue o tronco para trás para puxar.",
+   "Não encolha os ombros.",
+   "Não arredonde a lombar na volta."
+  ],
+  "respiracao": "Solte o ar ao puxar e puxe o ar ao voltar."
+ },
+ "elevacao-frontal": {
+  "ajuste": [
+   "Escolha halteres leves, porque o ombro cansa rápido.",
+   "Fique em pé sem apoio, com espaço livre à frente."
+  ],
+  "posicao": [
+   "Pés na largura dos ombros e abdômen firme.",
+   "Um halter na mão, o outro braço solto ou apoiado na cintura.",
+   "Palma da mão virada para o corpo."
+  ],
+  "execucao": [
+   "Suba o braço esticado à frente até a altura do ombro.",
+   "Segure 1 segundo em cima.",
+   "Desça devagar, sem deixar o halter balançar.",
+   "Termine as repetições de um braço e troque."
+  ],
+  "cuidados": [
+   "Não balance o corpo para subir o peso.",
+   "Não suba acima da linha dos ombros.",
+   "Não arqueie a lombar."
+  ],
+  "respiracao": "Solte o ar ao subir e puxe o ar ao descer."
+ },
+ "elevacao-lateral": {
+  "ajuste": [
+   "Escolha halteres leves e controle o movimento.",
+   "Fique em pé, com espaço dos lados."
+  ],
+  "posicao": [
+   "Pés na largura dos ombros e joelhos levemente dobrados.",
+   "Um halter em cada mão, ao lado do corpo.",
+   "Tronco reto, abdômen firme."
+  ],
+  "execucao": [
+   "Suba os braços para os lados até a altura dos ombros.",
+   "Cotovelos levemente dobrados e um pouco acima das mãos.",
+   "Desça devagar, sem encostar os halteres no corpo."
+  ],
+  "cuidados": [
+   "Não suba os ombros em direção às orelhas.",
+   "Não use embalo com o corpo.",
+   "Não passe da altura dos ombros."
+  ],
+  "respiracao": "Solte o ar ao subir e puxe o ar ao descer."
+ },
+ "biceps-polia": {
+  "ajuste": [
+   "Prenda a barra W na polia baixa.",
+   "Escolha uma carga que deixe os cotovelos parados.",
+   "Fique de frente para a polia, perto o suficiente para o cabo não ficar frouxo."
+  ],
+  "posicao": [
+   "Pés na largura do quadril e joelhos levemente dobrados.",
+   "Pegada com as palmas viradas para cima.",
+   "Cotovelos colados ao corpo."
+  ],
+  "execucao": [
+   "Dobre os cotovelos levando a barra até a altura do peito.",
+   "Aperte o bíceps em cima por 1 segundo.",
+   "Desça devagar até esticar quase todo o braço."
+  ],
+  "cuidados": [
+   "Não balance o tronco para trás.",
+   "Não afaste os cotovelos do corpo.",
+   "Não solte a carga de uma vez."
+  ],
+  "respiracao": "Solte o ar ao subir e puxe o ar ao descer."
+ },
+ "triceps-polia": {
+  "ajuste": [
+   "Prenda a barra W na polia alta.",
+   "Escolha uma carga que não faça o corpo se inclinar sobre a barra.",
+   "Fique de frente para a polia, perto do aparelho."
+  ],
+  "posicao": [
+   "Pés na largura do quadril e tronco levemente inclinado para a frente.",
+   "Cotovelos colados ao corpo.",
+   "Pegada com as palmas viradas para baixo."
+  ],
+  "execucao": [
+   "Estenda os cotovelos até esticar quase todo o braço.",
+   "Aperte o tríceps embaixo por 1 segundo.",
+   "Volte devagar até a altura do peito, sem afastar os cotovelos."
+  ],
+  "cuidados": [
+   "Não deixe os cotovelos abrirem.",
+   "Não use o peso do corpo para empurrar.",
+   "Não suba as mãos acima do peito na volta."
+  ],
+  "respiracao": "Solte o ar ao esticar os braços e puxe o ar ao voltar."
+ },
+ "prancha": {
+  "ajuste": [
+   "Use um colchonete no chão, sem aparelho.",
+   "Deixe um relógio ou cronômetro à vista para contar os segundos."
+  ],
+  "posicao": [
+   "Apoie os antebraços e as pontas dos pés no chão.",
+   "Cotovelos embaixo dos ombros.",
+   "Corpo em linha reta, da cabeça aos calcanhares."
+  ],
+  "execucao": [
+   "Contraia abdômen e glúteos e segure a posição.",
+   "Mantenha o olhar um pouco à frente das mãos.",
+   "Segure pelo tempo da ficha, 30 segundos.",
+   "Desça os joelhos ao chão se perder a postura."
+  ],
+  "cuidados": [
+   "Não deixe o quadril cair e a lombar afundar.",
+   "Não suba o quadril como um morrinho.",
+   "Não prenda a respiração."
+  ],
+  "respiracao": "Respire de forma lenta e constante, sem prender o ar."
+ },
+ "stiff-barra": {
+  "ajuste": [
+   "Coloque a barra na altura do meio da coxa, no suporte.",
+   "Comece leve para aprender o movimento.",
+   "Confira se as anilhas estão bem travadas."
+  ],
+  "posicao": [
+   "Pés na largura do quadril e joelhos levemente dobrados.",
+   "Pegada na barra um pouco mais larga que os ombros.",
+   "Coluna neutra, peito aberto e olhar à frente."
+  ],
+  "execucao": [
+   "Leve o quadril para trás, empurrando a bunda para trás.",
+   "Desça a barra rente às pernas até logo abaixo do joelho.",
+   "Pare quando sentir a parte de trás da coxa alongar.",
+   "Suba empurrando o quadril para a frente, apertando o glúteo."
+  ],
+  "cuidados": [
+   "Não arredonde a lombar.",
+   "Não afaste a barra das pernas.",
+   "Não vire um agachamento dobrando muito os joelhos."
+  ],
+  "respiracao": "Puxe o ar antes de descer e solte o ar na subida."
+ },
+ "elevacao-pelvica": {
+  "ajuste": [
+   "Regule o encosto para as escápulas ficarem apoiadas.",
+   "Posicione o rolo sobre a dobra do quadril, com a almofada.",
+   "Comece com uma carga leve e confira a trava."
+  ],
+  "posicao": [
+   "Escápulas apoiadas no encosto.",
+   "Pés na largura do quadril, com joelhos em 90 graus embaixo.",
+   "Queixo levemente para dentro e olhar para a frente."
+  ],
+  "execucao": [
+   "Empurre o quadril para cima até tronco e coxas ficarem em linha.",
+   "Não arqueie a lombar no alto.",
+   "Contraia o glúteo por 1 segundo em cima.",
+   "Desça controlando, sem deixar a carga bater."
+  ],
+  "cuidados": [
+   "Não force a lombar para subir mais.",
+   "Não deixe os joelhos abrirem ou fecharem.",
+   "Não suba empurrando só pela ponta dos pés."
+  ],
+  "respiracao": "Solte o ar ao subir e puxe o ar ao descer."
+ },
+ "mesa-flexora": {
+  "ajuste": [
+   "Regule o rolo para ficar logo acima dos calcanhares, na parte de trás da perna.",
+   "Alinhe o joelho com o eixo do aparelho.",
+   "Segure nas alças e comece com carga leve."
+  ],
+  "posicao": [
+   "Deite de bruços, com o quadril colado no banco.",
+   "Pernas esticadas e pés relaxados.",
+   "Cabeça em posição neutra."
+  ],
+  "execucao": [
+   "Dobre os joelhos puxando o rolo em direção ao glúteo.",
+   "Segure 1 segundo em cima, apertando a parte de trás da coxa.",
+   "Desça devagar, contando 2 a 3 segundos."
+  ],
+  "cuidados": [
+   "Não levante o quadril do banco.",
+   "Não use embalo.",
+   "Não solte a carga de uma vez."
+  ],
+  "respiracao": "Solte o ar ao puxar o rolo e puxe o ar ao descer."
+ },
+ "agachamento-sumo": {
+  "ajuste": [
+   "Escolha um halter pesado o bastante para ser desafiador.",
+   "Deixe espaço livre à frente e nos lados."
+  ],
+  "posicao": [
+   "Pés bem afastados, mais que a largura dos ombros, com as pontas viradas para fora.",
+   "Segure o halter com as duas mãos na frente do quadril.",
+   "Tronco reto e abdômen firme."
+  ],
+  "execucao": [
+   "Desça sentando entre as pernas, com os joelhos na direção dos pés.",
+   "Desça até as coxas ficarem perto do paralelo ao chão.",
+   "Suba empurrando o chão com os calcanhares e aperte o glúteo."
+  ],
+  "cuidados": [
+   "Não deixe os joelhos entrarem para dentro.",
+   "Não incline o tronco para a frente.",
+   "Não arredonde a lombar na descida."
+  ],
+  "respiracao": "Puxe o ar ao descer e solte o ar ao subir."
+ },
+ "abducao-maquina": {
+  "ajuste": [
+   "Regule o encosto para o quadril ficar bem encaixado.",
+   "Ajuste os apoios das pernas na parte externa dos joelhos.",
+   "Comece com carga leve e a abertura inicial confortável."
+  ],
+  "posicao": [
+   "Costas coladas no encosto e quadril encaixado.",
+   "Pés apoiados nos pedais.",
+   "Segure nas alças laterais."
+  ],
+  "execucao": [
+   "Abra as pernas empurrando os apoios para fora.",
+   "Segure 1 segundo na abertura máxima.",
+   "Volte devagar, sem deixar as almofadas baterem."
+  ],
+  "cuidados": [
+   "Não tire o quadril do assento.",
+   "Não use embalo para abrir.",
+   "Não incline o tronco para a frente."
+  ],
+  "respiracao": "Solte o ar ao abrir e puxe o ar ao fechar."
+ },
+ "coice-maquina": {
+  "ajuste": [
+   "Regule a altura do apoio do peito para o quadril ficar alinhado.",
+   "Posicione a almofada na parte de trás do pé ou da coxa, conforme o aparelho.",
+   "Escolha uma carga leve para começar."
+  ],
+  "posicao": [
+   "Peito apoiado e mãos firmes nas alças.",
+   "Perna de apoio firme no chão.",
+   "Abdômen firme e coluna neutra."
+  ],
+  "execucao": [
+   "Estenda a perna para trás e para cima, empurrando com o glúteo.",
+   "Contraia o glúteo por 1 segundo em cima.",
+   "Volte devagar, sem encostar a carga no apoio.",
+   "Termine todas as repetições de uma perna e troque."
+  ],
+  "cuidados": [
+   "Não arqueie a lombar para subir mais.",
+   "Não gire o quadril para o lado.",
+   "Não use embalo."
+  ],
+  "respiracao": "Solte o ar ao empurrar e puxe o ar ao voltar."
+ },
+ "panturrilha-sentada": {
+  "ajuste": [
+   "Sente no cavalinho e regule o apoio para encaixar nas coxas, logo acima dos joelhos.",
+   "Apoie só a ponta dos pés na plataforma.",
+   "Comece com carga leve e solte a trava."
+  ],
+  "posicao": [
+   "Joelhos dobrados em 90 graus e coluna reta.",
+   "Calcanhares livres, soltos para fora da plataforma.",
+   "Mãos apoiadas no aparelho ou nas coxas."
+  ],
+  "execucao": [
+   "Suba o máximo que conseguir na ponta dos pés.",
+   "Segure 1 segundo em cima, apertando a panturrilha.",
+   "Desça devagar até alongar bem embaixo.",
+   "Faça o movimento completo, sem pressa."
+  ],
+  "cuidados": [
+   "Não faça movimentos curtos e rápidos.",
+   "Não tire os joelhos do apoio.",
+   "Não deixe os pés caírem para dentro ou para fora."
+  ],
+  "respiracao": "Solte o ar ao subir e puxe o ar ao descer."
+ }
+}

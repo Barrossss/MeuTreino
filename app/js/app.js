@@ -15,6 +15,7 @@ const ICONES = {
   halter: '<path d="M7 4h2.5v16H7zM14.5 4H17v16h-2.5zM2.5 8H5v8H2.5zM19 8h2.5v8H19zM9.5 10.8h5v2.4h-5z"/>',
   seta: '<path d="M8.6 3.6 7 5.2 13.8 12 7 18.8l1.6 1.6L17 12z"/>',
   voltar: '<path d="M15.4 3.6 17 5.2 10.2 12 17 18.8l-1.6 1.6L7 12z"/>',
+  ajuda: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 15h2v2h-2zm1-11a3.5 3.5 0 0 1 1.2 6.8c-.5.2-.7.5-.7 1V14h-2v-.3c0-1.3.8-2 1.6-2.3.5-.2.9-.6.9-1.2A1.5 1.5 0 0 0 10.5 9.5H8.6A3.4 3.4 0 0 1 12 6z"/>',
   lixo: '<path d="M9 3h6l1 1.5h4V7H4V4.5h4zM5.5 8.5h13l-1 12.5h-11z"/>'
 };
 function ico(nome, classe = '') {
@@ -278,7 +279,8 @@ function telaExercicio(r) {
     h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/dia/' + encodeURIComponent(t.id) }, ico('voltar'), 'Voltar'),
       h('span', { class: 'mudo cresce' }, `${idx + 1} de ${t.exercicios.length}`), vizinho(-1, 'voltar', 'Exercício anterior'), vizinho(1, 'seta', 'Próximo exercício')),
     h('h1', { class: 'ex-titulo' }, e.nome),
-    h('p', { class: 'sub ex-sub' }, `${e.series} séries × ${e.reps}`),
+    h('div', { class: 'ex-sub-linha' }, h('p', { class: 'sub ex-sub' }, `${e.series} séries × ${e.reps}`),
+      tecnicas?.[e.anim] ? h('button', { class: 'sec como-fazer', onclick: () => abrirTecnica(e) }, ico('ajuda'), 'Como fazer?') : null),
     quadroAnimacao(e.anim),
     h('div', { class: 'ex-campos' },
       h('div', {}, h('label', { for: 'carga' }, 'Carga (kg)'),
@@ -489,16 +491,20 @@ function abrirFolha() {
   const etapa2 = () => zona.replaceChildren(h('div', { class: 'aviso-perigo' }, 'Última confirmação: tudo será apagado agora e o app volta para a tela do nome. Faça um backup antes se quiser guardar uma cópia.'),
     h('div', { class: 'acoes' }, h('button', { class: 'sec', onclick: etapa0 }, 'Voltar'), h('button', { class: 'perigo', onclick: apagarTudo }, 'Apagar tudo agora')));
   etapa0();
-  const cab = h('div', { class: 'folha-cab' }, h('div', { class: 'puxador' }), h('h2', {}, 'Mais opções'));
-  const painel = h('div', { class: 'painel', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Mais opções' }, cab,
-    h('div', { class: 'folha-corpo' },
-      h('h3', {}, 'Trocar nome'), h('div', { class: 'linha' }, campo, salvarNome),
-      h('h3', {}, 'Backup'), h('div', { class: 'mudo' }, 'Exporta ou importa um arquivo com fichas, histórico e nome. Importar substitui tudo.'),
-      h('div', { class: 'acoes' }, h('button', { onclick: exportarArquivo }, 'Exportar'), h('button', { class: 'sec', onclick: () => arq.click() }, 'Importar')), arq, msg,
-      h('h3', {}, 'Som e vibração'), h('div', { class: 'linha' }, h('div', { class: 'cresce mudo' }, 'Avisar o fim do descanso com bipe e vibração'), chave),
-      h('h3', {}, 'Sobre o app'),
-      h('div', { class: 'mudo' }, `MeuTreino, versão ${VERSAO_APP}`), h('div', { class: 'mudo' }, 'Animações: personagem 3D Quaternius (CC0)'), h('div', { class: 'mudo' }, 'Seus dados ficam só neste telefone.'),
-      h('h3', {}, 'Zona de risco'), zona));
+  montarFolha('Mais opções', [
+    h('h3', {}, 'Trocar nome'), h('div', { class: 'linha' }, campo, salvarNome),
+    h('h3', {}, 'Backup'), h('div', { class: 'mudo' }, 'Exporta ou importa um arquivo com fichas, histórico e nome. Importar substitui tudo.'),
+    h('div', { class: 'acoes' }, h('button', { onclick: exportarArquivo }, 'Exportar'), h('button', { class: 'sec', onclick: () => arq.click() }, 'Importar')), arq, msg,
+    h('h3', {}, 'Som e vibração'), h('div', { class: 'linha' }, h('div', { class: 'cresce mudo' }, 'Avisar o fim do descanso com bipe e vibração'), chave),
+    h('h3', {}, 'Sobre o app'),
+    h('div', { class: 'mudo' }, `MeuTreino, versão ${VERSAO_APP}`), h('div', { class: 'mudo' }, 'Animações: personagem 3D Quaternius (CC0)'), h('div', { class: 'mudo' }, 'Seus dados ficam só neste telefone.'),
+    h('h3', {}, 'Zona de risco'), zona]);
+}
+// Monta a folha que sobe de baixo (usada por Mais opções e por Como fazer?).
+function montarFolha(titulo, corpo, rodape = null) {
+  const cab = h('div', { class: 'folha-cab' }, h('div', { class: 'puxador' }), h('h2', {}, titulo));
+  const painel = h('div', { class: 'painel', role: 'dialog', 'aria-modal': 'true', 'aria-label': titulo }, cab,
+    h('div', { class: 'folha-corpo' }, corpo), rodape ? h('div', { class: 'folha-rodape' }, rodape) : null);
   folha.replaceChildren(h('div', { class: 'fundo', onclick: fecharFolha }), painel);
   // arrastar para baixo fecha
   let y0 = null, dy = 0;
@@ -507,6 +513,17 @@ function abrirFolha() {
   const soltar = () => { if (y0 === null) return; painel.style.transition = ''; painel.style.transform = ''; y0 = null; if (dy > 90) fecharFolha(); };
   cab.addEventListener('pointerup', soltar); cab.addEventListener('pointercancel', soltar);
   folha.classList.add('aberta'); folha.setAttribute('aria-hidden', 'false'); document.body.classList.add('trava');
+}
+// ---------- Como fazer? (técnica do exercício) ----------
+let tecnicas = null; // dados/como-fazer.json, chave = id da animação
+const SECOES = [['ajuste', 'Ajuste do aparelho'], ['posicao', 'Posição inicial'], ['execucao', 'Execução'], ['cuidados', 'Cuidados']];
+function abrirTecnica(e) {
+  const t = tecnicas[e.anim];
+  const corpo = [];
+  for (const [chave, rotulo] of SECOES) corpo.push(h('h3', {}, rotulo), h('ul', { class: 'lista-tec' }, t[chave].map((x) => h('li', {}, x))));
+  corpo.push(h('h3', {}, 'Respiração'), h('p', { class: 'resp' }, t.respiracao),
+    h('p', { class: 'mudo nota-tec' }, 'Orientação geral. Em caso de dor, pare e fale com o professor da academia.'));
+  montarFolha('Como fazer: ' + e.nome, corpo, h('button', { class: 'grande', onclick: fecharFolha }, 'Entendi'));
 }
 async function apagarTudo() {
   localStorage.removeItem(CHAVE);
@@ -521,6 +538,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && folha.cl
 // ---------- início ----------
 async function iniciar() {
   await carregar();
+  try { tecnicas = await (await fetch('dados/como-fazer.json')).json(); } catch { tecnicas = null; } // sem o arquivo, o botão não aparece
   if (!location.hash) location.hash = '#/';
   desenhar(true);
   if ('serviceWorker' in navigator) {

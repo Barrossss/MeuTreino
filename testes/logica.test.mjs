@@ -159,3 +159,20 @@ test('config: som ligado por padrão, vai e volta no backup, backup antigo sem c
   const antigo = JSON.parse(L.exportar(e)); delete antigo.config;
   assert.equal(L.importar(JSON.stringify(antigo)).config.som, true);
 });
+
+test('como-fazer.json: os 21 exercícios da ficha têm as 5 seções preenchidas e sem texto repetido', () => {
+  const guia = JSON.parse(readFileSync(new URL('../app/dados/como-fazer.json', import.meta.url), 'utf8'));
+  const anims = ficha.treinos.flatMap((t) => t.exercicios.map((e) => e.anim));
+  assert.equal(anims.length, 21);
+  for (const a of anims) {
+    const g = guia[a];
+    assert.ok(g, 'sem texto para ' + a);
+    for (const k of ['ajuste', 'posicao', 'execucao', 'cuidados']) {
+      assert.ok(Array.isArray(g[k]) && g[k].length >= 1 && g[k].length <= 4, a + ': ' + k + ' deve ter de 1 a 4 itens');
+      assert.ok(g[k].every((x) => typeof x === 'string' && x.trim().length > 5), a + ': item vazio em ' + k);
+    }
+    assert.ok(typeof g.respiracao === 'string' && g.respiracao.trim().length > 5, a + ': sem respiração');
+  }
+  const exec = anims.map((a) => guia[a].execucao.join('|'));
+  assert.equal(new Set(exec).size, 21, 'execução repetida entre exercícios');
+});
