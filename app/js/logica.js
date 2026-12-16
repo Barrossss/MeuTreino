@@ -212,6 +212,7 @@ export function importar(texto) {
     exercicios: t.exercicios.map((e) => ({
       id: e.id, nome: e.nome, series: e.series ?? 3, reps: ehTexto(e.reps) ? e.reps : String(e.reps ?? ''),
       carga: lerCarga(e.carga), descanso: Number.isFinite(e.descanso) ? e.descanso : DESCANSO_PADRAO, anim: ehTexto(e.anim) ? e.anim : '',
+      ...(ehTexto(e.nota) && e.nota.trim() ? { nota: e.nota.trim().slice(0, 140) } : {}),
     })),
   }));
   const sessao = o.sessao && ids.has(o.sessao.treinoId) && o.sessao.feitas && o.sessao.cargas ? o.sessao : null;
