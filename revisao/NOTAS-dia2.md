@@ -19,7 +19,7 @@ Método: folha de 24 quadros (6×4) da versão atual (`*-antes.png`), zoom em qu
 - Halter na mão, sem atravessar coxa ou tronco (conferido também por vista do lado oposto); outro braço pendurado ao lado do corpo sem entrar na coxa. Pés no chão. Nenhuma versão nova gerada.
 
 ## elevacao-lateral — sem erros encontrados
-- Halteres na altura do quadril ficam fora do quadril (folga de ~4 cm) em todos os quadros; mãos fechadas no cabo. Nenhuma versão nova gerada.
+- Halteres na altura do quadril ficam ao lado do quadril, sem entrar nele, em todos os quadros (conferido a olho); mãos fechadas no cabo. Nenhuma versão nova gerada.
 
 ## biceps-polia — corrigida
 - Errado: no alto da rosca a barra W encostava/entrava no peito (conferido por vista lateral).
