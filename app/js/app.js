@@ -17,8 +17,8 @@ const ICONES = {
   voltar: '<path d="M15.4 3.6 17 5.2 10.2 12 17 18.8l-1.6 1.6L7 12z"/>',
   ajuda: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 15h2v2h-2zm1-11a3.5 3.5 0 0 1 1.2 6.8c-.5.2-.7.5-.7 1V14h-2v-.3c0-1.3.8-2 1.6-2.3.5-.2.9-.6.9-1.2A1.5 1.5 0 0 0 10.5 9.5H8.6A3.4 3.4 0 0 1 12 6z"/>',
   lixo: '<path d="M9 3h6l1 1.5h4V7H4V4.5h4zM5.5 8.5h13l-1 12.5h-11z"/>',
-  perna: '<path d="M8.5 2h6.2l1.3 8.2-1.4 4.3.9 5.5 3.4 1.3V23H5.5v-2.7l3.6-1.2-.5-5L7.2 9.4z"/>',
-  braco: '<path d="M2.5 19.5c0-6 2.4-10.5 6.6-11.8L10.4 3l3.2.9-.9 3.3c4.100.5 7.800 3.700 7.800 9.300 0 2.100-1.400 3-3.200 3H5.200c-1.600 0-2.700-.8-2.700-2zM9.800 12.500c-1.200 1.300-1.700 3-1.500 5h8c.1-2.700-1.100-4.600-3.100-5.300z" fill-rule="evenodd"/>'
+  perna: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5 12.5 12" stroke-width="6.5"/><path d="M12.5 12 10.5 19" stroke-width="4.8"/><path d="M9.5 21.5h7" stroke-width="3"/></g>',
+  braco: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 19.5H16" stroke-width="4.5"/><path d="M16.5 19 16 9" stroke-width="4.5"/></g><rect x="12.5" y="2" width="7.5" height="7" rx="3"/><circle cx="9" cy="14.5" r="3.8"/>'
 };
 function ico(nome, classe = '') {
   const el = document.createElement('span');
