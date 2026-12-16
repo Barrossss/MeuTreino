@@ -512,12 +512,8 @@ function telaMais() {
   const etapa2 = () => zona.replaceChildren(h('div', { class: 'aviso-perigo' }, 'Última confirmação: tudo será apagado agora e o app volta para a tela do nome. Faça um backup antes se quiser guardar uma cópia.'),
     h('div', { class: 'acoes' }, h('button', { class: 'sec', onclick: etapa0 }, 'Voltar'), h('button', { class: 'perigo', onclick: apagarTudo }, 'Apagar tudo agora')));
   etapa0();
-  const diag = h('div', { class: 'diag', id: 'diag' });
-  // DIAGNÓSTICO TEMPORÁRIO: remover depois de confirmado no iPhone
-  const sonda = h('div', { style: 'position:fixed;left:0;bottom:0;height:env(safe-area-inset-bottom);width:0;visibility:hidden' });
-  document.body.append(sonda);
-  diag.textContent = textoDiagnostico(sonda.offsetHeight);
-  sonda.remove();
+  const diag = h('div', { class: 'diag', id: 'diag' }); // DIAGNÓSTICO TEMPORÁRIO: remover depois de confirmado no iPhone
+  diag.textContent = textoDiagnostico();
   tela.append(h('h1', {}, 'Mais'), h('p', { class: 'sub' }, 'Nome, backup e ajustes'),
     h('h2', { class: 'mais-sec' }, 'Trocar nome'), h('div', { class: 'card' }, h('div', { class: 'linha' }, campo, salvarNome)),
     h('h2', { class: 'mais-sec' }, 'Backup'), h('div', { class: 'card' }, h('div', { class: 'mudo' }, 'Exporta ou importa um arquivo com fichas, histórico e nome. Importar substitui tudo.'),
@@ -527,42 +523,28 @@ function telaMais() {
       h('div', { class: 'mudo' }, `MeuTreino, versão ${VERSAO_APP}`), h('div', { class: 'mudo' }, 'Animações: personagem 3D Quaternius (CC0)'), h('div', { class: 'mudo' }, 'Seus dados ficam só neste telefone.'), diag),
     h('h2', { class: 'mais-sec' }, 'Zona de risco'), h('div', { class: 'card' }, zona));
 }
-// DIAGNÓSTICO TEMPORÁRIO: remover depois de confirmado no iPhone
-function textoDiagnostico(safeBottom) {
-  const st = document.documentElement.classList.contains('standalone');
-  const aj = document.documentElement.style.getPropertyValue('--ajuste-ios').trim() || '0px';
-  return `standalone=${st} · innerHeight=${innerHeight} · screen.height=${screen.height} · safe-bottom=${safeBottom}px · shell=${ultimaMedida.shell}px · falta=${ultimaMedida.falta}px · --ajuste-ios=${aj}`;
-}
-// Rede de segurança do iOS 26 standalone: soma a diferença que o CSS não cobriu à altura do shell.
-let ultimaMedida = { shell: 0, falta: 0 }; // DIAGNÓSTICO TEMPORÁRIO: remover depois de confirmado no iPhone
-function aplicarAjusteIOS() {
-  const st = navigator.standalone === true;
-  if (st) document.documentElement.classList.add('standalone');
+// Mede em px o que o iOS reserva (env(safe-area-inset-*)) lendo o padding calculado de um elemento de teste.
+const sonda = document.createElement('div');
+sonda.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0';
+let medida = { safeTop: 0, safeBottom: 0, padNav: 0 };
+// Rede de segurança do iOS standalone: se o WebView ficou mais curto que a tela, a nav não reserva o safe-bottom de novo.
+function aplicarPadNav() {
+  if (!sonda.isConnected) document.body.append(sonda);
+  const cs = getComputedStyle(sonda);
+  const safeTop = parseFloat(cs.paddingTop) || 0, safeBottom = parseFloat(cs.paddingBottom) || 0;
   const retrato = innerHeight >= innerWidth;
-  const raiz = document.documentElement.style;
-  raiz.setProperty('--ajuste-ios', '0px'); // zera e mede o que o CSS sozinho cobre (getBoundingClientRect força o reflow)
-  const alturaShell = Math.round(document.body.getBoundingClientRect().height);
-  const alturaTela = Math.max(screen.height, screen.width);
-  const aj = L.ajusteAlturaIOS({ standalone: st, alturaTela, alturaShell, retrato });
-  raiz.setProperty('--ajuste-ios', aj + 'px');
-  ultimaMedida = { shell: alturaShell, falta: alturaTela - alturaShell };
+  const padNav = retrato ? L.paddingInferiorNav({ standalone: navigator.standalone === true, alturaTela: Math.max(screen.height, screen.width), innerH: innerHeight, safeTop, safeBottom }) : safeBottom;
+  document.documentElement.style.setProperty('--pad-nav', padNav + 'px');
+  medida = { safeTop, safeBottom, padNav };
 }
-for (const ev of ['load', 'resize', 'orientationchange', 'pageshow']) window.addEventListener(ev, aplicarAjusteIOS);
-aplicarAjusteIOS();
-// Monta a folha que sobe de baixo (usada por Como fazer?).
-function montarFolha(titulo, corpo, rodape = null) {
-  const cab = h('div', { class: 'folha-cab' }, h('div', { class: 'puxador' }), h('h2', {}, titulo));
-  const painel = h('div', { class: 'painel', role: 'dialog', 'aria-modal': 'true', 'aria-label': titulo }, cab,
-    h('div', { class: 'folha-corpo' }, corpo), rodape ? h('div', { class: 'folha-rodape' }, rodape) : null);
-  folha.replaceChildren(h('div', { class: 'fundo', onclick: fecharFolha }), painel);
-  // arrastar para baixo fecha
-  let y0 = null, dy = 0;
-  cab.addEventListener('pointerdown', (e) => { y0 = e.clientY; dy = 0; painel.style.transition = 'none'; cab.setPointerCapture(e.pointerId); });
-  cab.addEventListener('pointermove', (e) => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); painel.style.transform = `translateY(${dy}px)`; });
-  const soltar = () => { if (y0 === null) return; painel.style.transition = ''; painel.style.transform = ''; y0 = null; if (dy > 90) fecharFolha(); };
-  cab.addEventListener('pointerup', soltar); cab.addEventListener('pointercancel', soltar);
-  folha.classList.add('aberta'); folha.setAttribute('aria-hidden', 'false');
-  tela.style.overflowY = 'hidden'; // trava a rolagem do fundo
+for (const ev of ['load', 'resize', 'orientationchange', 'pageshow']) window.addEventListener(ev, aplicarPadNav);
+aplicarPadNav();
+// DIAGNÓSTICO TEMPORÁRIO: remover depois de confirmado no iPhone
+function textoDiagnostico() {
+  aplicarPadNav();
+  const barra = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.content;
+  const navBottom = Math.round($('#abas').getBoundingClientRect().bottom);
+  return `standalone=${navigator.standalone === true} · innerHeight=${innerHeight} · screen.height=${screen.height} · safeTop=${medida.safeTop} · safeBottom=${medida.safeBottom} · --pad-nav=${medida.padNav}px · navBottom=${navBottom} · barra=${barra}`;
 }
 // ---------- Como fazer? (técnica do exercício) ----------
 let tecnicas = null; // dados/como-fazer.json, chave = id da animação

@@ -245,11 +245,10 @@ export function rotaProgresso(segmento, lembrada = 'historico') {
   return { progresso: false, opcao: null };
 }
 
-// Rede de segurança do iOS 26 (modo standalone): o viewport pode ficar ~47px mais curto que a tela.
-// Mede o que o CSS DEIXOU de cobrir: alturaTela (screen.height em retrato) menos alturaShell (altura real do body).
-// Devolve quantos px somar à altura do shell; 0 fora do iOS standalone, em paisagem ou fora de 20..80.
-export function ajusteAlturaIOS({ standalone, alturaTela, alturaShell, retrato }) {
-  if (!standalone || !retrato) return 0;
-  const dif = Math.round(alturaTela - alturaShell);
-  return dif >= 20 && dif <= 80 ? dif : 0;
+// Rede de segurança do iOS 26 (standalone): com o estilo de barra translúcida, o WebView pode ficar mais curto que a tela
+// (innerH < alturaTela) e a área do indicador de início já fica fora dele. Aí a nav não deve reservar o safeBottom de novo.
+// Tudo medido em tempo de execução (sem números de aparelho). Devolve o padding inferior da nav, em px.
+export function paddingInferiorNav({ standalone, alturaTela, innerH, safeTop, safeBottom }) {
+  const encurtado = standalone && innerH < alturaTela - 20 && safeTop > 0;
+  return encurtado ? 0 : safeBottom;
 }

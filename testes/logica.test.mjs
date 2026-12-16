@@ -185,15 +185,13 @@ test('rotas do Progresso: antigas abrem na opção certa, #/progresso usa a lemb
   assert.equal(L.rotaProgresso('fichas').progresso, false);
 });
 
-test('ajusteAlturaIOS: mede o que o CSS deixou de cobrir; só 20..80, só standalone, só retrato', () => {
-  const base = { standalone: true, retrato: true, alturaTela: 812, alturaShell: 765 };
-  assert.equal(L.ajusteAlturaIOS(base), 47); // shell 47px menor: compensa
-  assert.equal(L.ajusteAlturaIOS({ ...base, alturaShell: 812 }), 0); // CSS já resolveu
-  assert.equal(L.ajusteAlturaIOS({ ...base, alturaShell: 830 }), 0); // shell maior que a tela
-  assert.equal(L.ajusteAlturaIOS({ ...base, alturaShell: 792 }), 20);
-  assert.equal(L.ajusteAlturaIOS({ ...base, alturaShell: 732 }), 80);
-  assert.equal(L.ajusteAlturaIOS({ ...base, alturaShell: 793 }), 0);
-  assert.equal(L.ajusteAlturaIOS({ ...base, alturaShell: 731 }), 0);
-  assert.equal(L.ajusteAlturaIOS({ ...base, standalone: false }), 0);
-  assert.equal(L.ajusteAlturaIOS({ ...base, retrato: false }), 0);
+test('paddingInferiorNav: zera só quando o WebView foi encurtado (standalone, mais curto que a tela, safeTop > 0)', () => {
+  const p = (standalone, alturaTela, innerH, safeTop, safeBottom) => L.paddingInferiorNav({ standalone, alturaTela, innerH, safeTop, safeBottom });
+  assert.equal(p(true, 852, 793, 59, 34), 0); // iPhone 15 bugado
+  assert.equal(p(true, 852, 793, 0, 34), 34); // iPhone 15 sem bug (barra black)
+  assert.equal(p(true, 932, 873, 59, 34), 0); // Pro Max bugado
+  assert.equal(p(true, 667, 647, 20, 0), 0); // SE
+  assert.equal(p(false, 852, 793, 59, 34), 34); // Safari normal
+  assert.equal(p(false, 915, 800, 0, 0), 0); // Android sem standalone
+  assert.equal(p(false, 915, 800, 24, 12), 12); // fora do standalone usa safeBottom
 });
