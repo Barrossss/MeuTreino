@@ -94,10 +94,10 @@ export async function criarCena(renderer, urlModelo) {
     const a = new THREE.Vector3(s * 0.27, SEAT_TOP + 0.01, -0.06);
     const b = new THREE.Vector3(s * 0.30, 0.66, 0.0);
     maq.add(between(a, b, 0.014, M.steel));
-    const g = cyl(0.019, 0.16, M.pad, 'z');
+    const g = cyl(0.019, 0.15, M.pad, 'y');
     g.position.set(s * 0.30, 0.66, 0.07);
     maq.add(g);
-    maq.add(between(new THREE.Vector3(s * 0.30, 0.66, 0.0), new THREE.Vector3(s * 0.30, 0.66, 0.14), 0.013, M.steel));
+    maq.add(between(new THREE.Vector3(s * 0.30, 0.66, 0.0), new THREE.Vector3(s * 0.30, 0.66, 0.07), 0.013, M.steel));
     maq.add(between(new THREE.Vector3(s * 0.12, SEAT_TOP - 0.06, -0.02), a, 0.014, M.steel));
   }
 
@@ -155,7 +155,7 @@ export async function criarCena(renderer, urlModelo) {
   pessoa.traverse((o) => {
     if (o.isBone) bones[o.name] = o;
     if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; }
-    if (o.isSkinnedMesh && o.name === 'SuperHero_Male') corpo = o;
+    if (o.isSkinnedMesh && /superhero/i.test(o.name)) corpo = o;
   });
   // pose de repouso
   const rest = {};
@@ -199,11 +199,37 @@ export async function criarCena(renderer, urlModelo) {
     return Sp.clone().addScaledVector(dir, a).addScaledVector(pp, h);
   }
 
+  // mão segurando a alça vertical: dedos para a frente, polegar para cima, dedos curvados para dentro
+  function segurar(l, xs, dF) {
+    aim('hand_' + l, 'middle_01_' + l, wp('hand_' + l).add(dF));
+    const h = bones['hand_' + l];
+    const hp = wp('hand_' + l);
+    const dm = wp('middle_01_' + l).sub(hp).normalize();
+    const th = wp('thumb_01_' + l).sub(hp);
+    th.addScaledVector(dm, -th.dot(dm)).normalize();
+    const up = v(0, 1, 0); up.addScaledVector(dm, -up.dot(dm)).normalize();
+    let ang = Math.acos(Math.min(1, Math.max(-1, th.dot(up))));
+    if (new THREE.Vector3().crossVectors(th, up).dot(dm) < 0) ang = -ang;
+    const rq = new THREE.Quaternion().setFromAxisAngle(dm, ang);
+    const bq = h.getWorldQuaternion(new THREE.Quaternion());
+    const pq = h.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+    h.quaternion.copy(pq.multiply(rq.multiply(bq)));
+    h.updateWorldMatrix(false, true);
+    const dm2 = wp('middle_01_' + l).sub(wp('hand_' + l)).normalize();
+    for (const f of ['index', 'middle', 'ring', 'pinky']) {
+      const nomes = [f + '_01_' + l, f + '_02_' + l, f + '_03_' + l, f + '_04_leaf_' + l];
+      [60, 130, 190].forEach((deg, i) => {
+        const d = dm2.clone().applyAxisAngle(v(0, 1, 0), -xs * deg * DEG);
+        aim(nomes[i], nomes[i + 1], wp(nomes[i]).add(d));
+      });
+    }
+  }
+
   function ease(t) { return t * t * (3 - 2 * t); }
   // u (0..1) do ciclo -> posição p (0..1): sobe, pausa no topo, desce controlado
   function perfil(u) {
     if (u < 0.38) return ease(u / 0.38);
-    if (u < 0.50) return 1;
+    if (u < 0.50) return 1 - 0.03 * Math.sin(Math.PI * (u - 0.38) / 0.12); // pausa no topo com leve acomodação
     return 1 - ease((u - 0.50) / 0.50);
   }
 
@@ -238,11 +264,13 @@ export async function criarCena(renderer, urlModelo) {
       // braços
       const sh = wp('upperarm_' + l);
       const xs = l === 'l' ? 1 : -1;
-      const alvo = v(xs * 0.30, 0.66, 0.07);
+      const G = v(xs * 0.30, 0.66, 0.07);
+      const dF = v(0, -0.2, 1).normalize();
+      const alvo = G.clone().addScaledVector(dF, -0.095).add(v(xs * 0.035, 0, 0));
       const elb = ik2(sh, alvo, Lupper, Lfore, v(xs * 0.35, -0.8, -0.5));
       aim('upperarm_' + l, 'lowerarm_' + l, elb);
       aim('lowerarm_' + l, 'hand_' + l, alvo);
-      aim('hand_' + l, 'middle_01_' + l, alvo.clone().add(v(xs * -0.05, -0.35, 1)));
+      segurar(l, xs, dF);
     }
     pessoa.updateMatrixWorld(true);
 
@@ -303,7 +331,7 @@ function marcarQuadriceps(corpo, bones) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvQuad = quad;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vQuad;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.04, 0.05), clamp(vQuad * 0.92, 0.0, 0.92) * smoothstep(0.10, 0.22, dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))));');
+      .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.04, 0.05), clamp(vQuad * 0.9, 0.0, 0.9));');
   };
   mat.needsUpdate = true;
 }

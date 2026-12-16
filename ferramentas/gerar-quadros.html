@@ -26,7 +26,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-const cena = await criarCena(renderer, '../assets/modelos/superhero_male.glb');
+const cena = await criarCena(renderer, '../assets/modelos/superhero_female.glb');
 const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 30);
 // câmera FIXA: de cima, em 3/4, de frente para a pessoa (legs apontam para a câmera)
 cam.position.set(2.25, 2.35, 3.0);
