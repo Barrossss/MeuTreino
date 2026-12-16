@@ -364,7 +364,7 @@ function telaExercicio(r) {
     h('h1', { class: 'ex-titulo' }, e.nome),
     e.nota ? h('div', { class: 'ex-nota mudo' }, e.nota) : null,
     h('div', { class: 'ex-sub-linha' }, h('p', { class: 'sub ex-sub' }, `${e.series} séries × ${e.reps}`),
-      h('span', { class: 'ex-botoes' }, h('button', { class: 'sec como-fazer', onclick: () => abrirNota(e) }, ico('lapis'), 'Anotação'),
+      h('span', { class: 'ex-botoes' }, h('button', { class: 'sec como-fazer so-ico', 'aria-label': 'Anotação', onclick: () => abrirNota(e) }, ico('lapis')),
         tecnicas?.[e.anim] ? h('button', { class: 'sec como-fazer', onclick: () => abrirTecnica(e) }, ico('ajuda'), 'Como fazer?') : null)),
     ultima ? h('div', { class: 'ex-ultima' }, h('span', { class: 'mudo' }, `Última vez: ${L.dataCurta(ultima.data)} · ${L.formatarCarga(ultima.carga)} · ${ultima.seriesFeitas}/${ultima.seriesTotal}`),
       sug !== null ? h('button', { class: 'sec sugestao', onclick: () => { estado.sessao = L.definirCarga(estado.sessao, e.id, sug); salvar(); redesenhar(); } }, `Que tal ${String(sug).replace('.', ',')} kg hoje?`) : null) : null,

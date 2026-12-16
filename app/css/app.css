@@ -227,3 +227,10 @@ textarea#nota{width:100%;min-height:84px;resize:none;font:inherit;color:inherit;
 .novo-recorde{align-self:center;text-align:center;margin:0 auto 6px;width:max-content;padding:6px 16px;border-radius:999px;font-weight:800;color:#000;background:var(--laranja);box-shadow:0 0 18px #F7944399;animation:recorde .6s var(--curva) both}
 @keyframes recorde{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.novo-recorde{animation:none}}
+
+.ex-sub{white-space:nowrap}
+.ex-botoes .so-ico{min-width:44px;padding:0 10px}
+.ex-botoes .so-ico:empty{display:none}
+.ex-ultima .mudo{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.ex-ultima .sugestao{flex:none;white-space:nowrap;padding:0 10px;font-size:12px;min-height:32px}
+.ex-fit .anim{min-height:22dvh}
