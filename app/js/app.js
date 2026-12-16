@@ -512,21 +512,18 @@ function telaMais() {
   const etapa2 = () => zona.replaceChildren(h('div', { class: 'aviso-perigo' }, 'Última confirmação: tudo será apagado agora e o app volta para a tela do nome. Faça um backup antes se quiser guardar uma cópia.'),
     h('div', { class: 'acoes' }, h('button', { class: 'sec', onclick: etapa0 }, 'Voltar'), h('button', { class: 'perigo', onclick: apagarTudo }, 'Apagar tudo agora')));
   etapa0();
-  const diag = h('div', { class: 'diag', id: 'diag' }); // DIAGNÓSTICO TEMPORÁRIO: remover depois de confirmado no iPhone
-  diag.textContent = textoDiagnostico();
   tela.append(h('h1', {}, 'Mais'), h('p', { class: 'sub' }, 'Nome, backup e ajustes'),
     h('h2', { class: 'mais-sec' }, 'Trocar nome'), h('div', { class: 'card' }, h('div', { class: 'linha' }, campo, salvarNome)),
     h('h2', { class: 'mais-sec' }, 'Backup'), h('div', { class: 'card' }, h('div', { class: 'mudo' }, 'Exporta ou importa um arquivo com fichas, histórico e nome. Importar substitui tudo.'),
       h('div', { class: 'acoes' }, h('button', { onclick: exportarArquivo }, 'Exportar'), h('button', { class: 'sec', onclick: () => arq.click() }, 'Importar')), arq, msg),
     h('h2', { class: 'mais-sec' }, 'Som e vibração'), h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Avisar o fim do descanso com bipe e vibração'), chave),
     h('h2', { class: 'mais-sec' }, 'Sobre o app'), h('div', { class: 'card' },
-      h('div', { class: 'mudo' }, `MeuTreino, versão ${VERSAO_APP}`), h('div', { class: 'mudo' }, 'Animações: personagem 3D Quaternius (CC0)'), h('div', { class: 'mudo' }, 'Seus dados ficam só neste telefone.'), diag),
+      h('div', { class: 'mudo' }, `MeuTreino, versão ${VERSAO_APP}`), h('div', { class: 'mudo' }, 'Animações: personagem 3D Quaternius (CC0)'), h('div', { class: 'mudo' }, 'Seus dados ficam só neste telefone.')),
     h('h2', { class: 'mais-sec' }, 'Zona de risco'), h('div', { class: 'card' }, zona));
 }
 // Mede em px o que o iOS reserva (env(safe-area-inset-*)) lendo o padding calculado de um elemento de teste.
 const sonda = document.createElement('div');
 sonda.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0';
-let medida = { safeTop: 0, safeBottom: 0, padNav: 0 };
 // Rede de segurança do iOS standalone: se o WebView ficou mais curto que a tela, a nav não reserva o safe-bottom de novo.
 function aplicarPadNav() {
   if (!sonda.isConnected) document.body.append(sonda);
@@ -535,17 +532,9 @@ function aplicarPadNav() {
   const retrato = innerHeight >= innerWidth;
   const padNav = retrato ? L.paddingInferiorNav({ standalone: navigator.standalone === true, alturaTela: Math.max(screen.height, screen.width), innerH: innerHeight, safeTop, safeBottom }) : safeBottom;
   document.documentElement.style.setProperty('--pad-nav', padNav + 'px');
-  medida = { safeTop, safeBottom, padNav };
 }
 for (const ev of ['load', 'resize', 'orientationchange', 'pageshow']) window.addEventListener(ev, aplicarPadNav);
 aplicarPadNav();
-// DIAGNÓSTICO TEMPORÁRIO: remover depois de confirmado no iPhone
-function textoDiagnostico() {
-  aplicarPadNav();
-  const barra = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.content;
-  const navBottom = Math.round($('#abas').getBoundingClientRect().bottom);
-  return `standalone=${navigator.standalone === true} · innerHeight=${innerHeight} · screen.height=${screen.height} · safeTop=${medida.safeTop} · safeBottom=${medida.safeBottom} · --pad-nav=${medida.padNav}px · navBottom=${navBottom} · barra=${barra}`;
-}
 // ---------- Como fazer? (técnica do exercício) ----------
 let tecnicas = null; // dados/como-fazer.json, chave = id da animação
 const SECOES = [['ajuste', 'Ajuste do aparelho'], ['posicao', 'Posição inicial'], ['execucao', 'Execução'], ['cuidados', 'Cuidados']];
