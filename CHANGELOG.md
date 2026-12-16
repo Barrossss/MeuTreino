@@ -41,3 +41,6 @@
 ## 0.6.2 - 2026-12-16
 - Correção da barra de baixo alta no iOS 26 (app instalado): altura própria no modo standalone e ajuste medido no aparelho; linha de diagnóstico temporária em Mais > Sobre.
 - Mais virou uma página própria (#/mais); o nome saiu de Fichas e fica só em Mais.
+
+## 0.6.3 - 2026-12-16
+- Barra de status opaca (black) para evitar o defeito do iOS 26 que encurta a área do app; barra de abas encaixada na área visível medida em cada aparelho (sem números fixos).
