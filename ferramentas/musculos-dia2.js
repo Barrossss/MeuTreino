@@ -1,0 +1,57 @@
+// Músculos em vermelho do Dia 2 (peitoral, dorsais, ombro, bíceps, tríceps).
+// A base (base.js) só conhece pernas e abdômen; aqui está o mesmo método para os membros superiores.
+// Uso dentro de montar(b): marcarMusculosDia2(b, ['peitoral']);  (deixe `musculos: []` no exercício)
+import { THREE } from './base.js';
+
+const sstep = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
+
+export function marcarMusculosDia2(b, lista, { lado } = {}) {   // lado: 'l' (+x) ou 'r' (-x): marca só um lado
+  let corpo = null;
+  b.pessoa.traverse((o) => { if (o.isSkinnedMesh && /superhero/i.test(o.name)) corpo = o; });
+  b.reset();
+  const geo = corpo.geometry;
+  const n = geo.attributes.position.count;
+  const sk = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+  const nomes = corpo.skeleton.bones.map((x) => x.name);
+  const conj = (...ns) => new Set(ns.map((x) => nomes.indexOf(x)));
+  const peso = (i, set) => { let w = 0; for (let k = 0; k < 4; k++) if (set.has(sk.getComponent(i, k))) w += sw.getComponent(i, k); return w; };
+  const nm = new THREE.Matrix3().getNormalMatrix(corpo.matrixWorld);
+  const nor = new THREE.Vector3(), p = new THREE.Vector3();
+  const braco = conj('upperarm_l', 'upperarm_r');
+  const tronco = conj('spine_02', 'spine_03', 'clavicle_l', 'clavicle_r', 'spine_01');
+  const ombro = conj('upperarm_l', 'upperarm_r', 'clavicle_l', 'clavicle_r', 'spine_03');
+  const ax = () => Math.abs(p.x);
+  const waist = conj('spine_01', 'spine_02', 'pelvis');
+  const R = {
+    // core: abdômen e laterais do tronco (aparece mesmo com o corpo de lado)
+    core: (i) => sstep(0.2, 0.6, peso(i, waist)) * sstep(-0.1, 0.25, nor.z) * sstep(1.02, 1.08, p.y) * sstep(1.27, 1.20, p.y) * sstep(0.2, 0.16, ax()),
+    peitoral: (i) => sstep(0.2, 0.6, peso(i, tronco)) * sstep(0.2, 0.6, nor.z) * sstep(1.25, 1.29, p.y) * sstep(1.45, 1.40, p.y) * sstep(0.015, 0.04, ax()) * sstep(0.19, 0.15, ax()),
+    dorsais: (i) => sstep(0.2, 0.6, peso(i, tronco)) * sstep(-0.1, -0.5, nor.z) * sstep(1.12, 1.18, p.y) * sstep(1.40, 1.33, p.y) * sstep(0.2, 0.15, ax()),
+    // deltoide: ombro, a ~0.07-0.22 do centro; anterior = frente, lateral = lado (em T cima/fora)
+    deltoideAnterior: (i) => sstep(0.3, 0.7, peso(i, ombro)) * sstep(0.05, 0.5, nor.z) * sstep(0.06, 0.10, ax()) * sstep(0.30, 0.24, ax()),
+    deltoideLateral: (i) => sstep(0.3, 0.7, peso(i, ombro)) * sstep(0.1, 0.6, nor.y) * sstep(0.09, 0.13, ax()) * sstep(0.27, 0.22, ax()),
+    biceps: (i) => sstep(0.3, 0.7, peso(i, braco)) * sstep(0.1, 0.55, nor.z) * sstep(0.2, 0.25, ax()) * sstep(0.40, 0.35, ax()),
+    triceps: (i) => sstep(0.3, 0.7, peso(i, braco)) * sstep(-0.1, -0.55, nor.z) * sstep(0.2, 0.25, ax()) * sstep(0.40, 0.35, ax()),
+  };
+  const q = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    nor.fromBufferAttribute(geo.attributes.normal, i).applyMatrix3(nm).normalize();
+    corpo.getVertexPosition(i, p).applyMatrix4(corpo.matrixWorld);
+    let m = 0;
+    for (const nome of lista) m = Math.max(m, R[nome](i));
+    if (lado === 'l' && p.x < 0.02) m = 0;
+    if (lado === 'r' && p.x > -0.02) m = 0;
+    q[i] = m;
+  }
+  geo.setAttribute('quad', new THREE.BufferAttribute(q, 1));
+  const mat = corpo.material;
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float quad;\nvarying float vQuad;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvQuad = quad;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vQuad;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.04, 0.05), clamp(vQuad * 0.9, 0.0, 0.9));');
+  };
+  mat.needsUpdate = true;
+}
