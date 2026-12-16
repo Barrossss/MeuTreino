@@ -1,0 +1,22 @@
+{
+  "name": "meutreino-ferramentas",
+  "version": "1.0.0",
+  "description": "Ferramentas de geração das animações (fora do app)",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "servidor": "node ferramentas/servidor.mjs",
+    "montar": "node ferramentas/montar-animacao.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.5.1",
+    "sharp": "^0.35.6",
+    "three": "^0.187.0"
+  },
+  "private": true
+}

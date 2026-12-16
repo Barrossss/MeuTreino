@@ -1,3 +1,5 @@
 # Registro de mídia (fonte e licença de cada vídeo/imagem)
 | Arquivo | Exercício | Fonte (URL) | Licença | Autor |
 |---|---|---|---|---|
+| assets/modelos/superhero_male.glb | cadeira extensora (amostra) | https://quaternius.itch.io/universal-base-characters (pacote "Universal Base Characters [Standard]", arquivo Superhero_Male_FullBody.gltf; convertido para .glb com texturas reduzidas para 1024 px e WebP) | CC0 1.0 (domínio público) | Quaternius |
+| amostras/extensor-quadros/*.png e amostras/extensor.webp | cadeira extensora (amostra) | Renderizados por `ferramentas/` (three.js, MIT, copiado de npm para `vendor/three/`) a partir do modelo acima e de máquina com geometria própria | CC0 (obra derivada do modelo CC0 + geometria própria) | Quaternius (modelo); máquina e cena: projeto |
