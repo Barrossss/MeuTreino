@@ -6,8 +6,8 @@
     "doc": "docs"
   },
   "scripts": {
-    "servidor": "node ferramentas/servidor.mjs",
-    "montar": "node ferramentas/montar-animacao.mjs"
+    "gerar": "node ferramentas/gerar.mjs",
+    "servidor": "node ferramentas/servidor.mjs"
   },
   "keywords": [],
   "author": "",
