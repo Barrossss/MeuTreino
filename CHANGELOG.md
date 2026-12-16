@@ -54,3 +54,8 @@
 
 ## 0.7.1 - 2026-12-16
 - Correção: o botão "Como fazer?" voltou a abrir (a função da folha tinha sido removida sem querer na 0.6.3). Teste de regressão novo.
+
+## 0.8.0 - 2026-12-16
+- No exercício: "Última vez" (data, carga e séries), sugestão de +2,5 kg quando todas as séries foram feitas, e anotação por exercício (também no backup).
+- Resumo com destaque "Novo recorde!".
+- Cronômetro total do treino no cabeçalho do treino do dia.
