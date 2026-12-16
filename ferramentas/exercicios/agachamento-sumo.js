@@ -17,6 +17,8 @@ export default {
     const hal = new THREE.Group(); scene.add(hal);
     hal.add(cyl(0.017, 0.2, M.steel, 'y'));
     for (const s of [-1, 1]) hal.add(mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.085, 6), M.dark, 0, s * 0.125, 0));
+    const corpos = []; b.pessoa.traverse((o) => { if (o.isSkinnedMesh) corpos.push(o); });
+    const tmp = v();
     const XF = 0.31;
     return function pose(u) {
       const p = idaEVolta(u, 0.45, 0.54);
@@ -36,14 +38,32 @@ export default {
       }
       // halter na vertical, cabeça de cima nas mãos
       const sh = wp('upperarm_l').add(wp('upperarm_r')).multiplyScalar(0.5);
-      const Cm = v(0, sh.y - 0.40, sh.z + 0.14 + 0.1 * p);
+      const Cy = sh.y - 0.40;
+      // o halter se afasta do corpo o bastante para nenhuma parte (barriga, pube, coxas) entrar nas cabeças (raio 7 cm)
+      scene.updateMatrixWorld(true);
+      let Cz = sh.z + 0.14 + 0.1 * p;
+      for (const sk of corpos) {
+        const n = sk.geometry.attributes.position.count;
+        for (let k = 0; k < n; k++) {
+          sk.getVertexPosition(k, tmp).applyMatrix4(sk.matrixWorld);
+          if (Math.abs(tmp.x) >= 0.07 || Math.abs(tmp.y - Cy + 0.165) > 0.20) continue;
+          Cz = Math.max(Cz, tmp.z + Math.sqrt(0.07 * 0.07 - tmp.x * tmp.x) + 0.004);
+        }
+      }
+      const Cm = v(0, Cy, Cz);
       hal.position.copy(Cm).add(v(0, -0.125 - 0.04, 0));
       const topo = Cm.clone();                         // centro da cabeça de cima
       for (const s of [-1, 1]) {
         const l = b.lado(s);
-        const W = topo.clone().add(v(s * 0.115, 0.035, 0.0));
+        const PAR = { wx: 0.12, wy: 0, wz: 0, c: [30, 70, 100] };   // palmas nas laterais da cabeça de cima, dedos envolvendo por baixo sem entrar nela
+        const W = topo.clone().add(v(s * PAR.wx, PAR.wy, PAR.wz));
         b.braco(l, W, v(s * 0.7, -0.3, -0.7));
         b.segurar(l, { dedos: v(-s * 0.1, -1, 0.15).normalize(), polegar: v(0, 0, 1), eixo: v(0, 0, 1), giro: -s });
+        const dm = wp('middle_01_' + l).sub(wp('hand_' + l)).normalize();
+        for (const f of ['index', 'middle', 'ring', 'pinky']) {
+          const nomes = [f + '_01_' + l, f + '_02_' + l, f + '_03_' + l, f + '_04_leaf_' + l];
+          PAR.c.forEach((deg, i) => aim(nomes[i], nomes[i + 1], wp(nomes[i]).add(dm.clone().applyAxisAngle(v(0, 0, 1), -s * deg * DEG))));
+        }
       }
       scene.updateMatrixWorld(true);
     };

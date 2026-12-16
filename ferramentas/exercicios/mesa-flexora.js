@@ -35,9 +35,9 @@ export default {
       maq.add(eixo);
       // empunhaduras na frente
       const g = cyl(0.02, 0.15, M.pad, 'z');
-      g.position.set(s * 0.30, PAD + 0.07, 0.66);
+      g.position.set(s * 0.37, PAD + 0.07, 0.66);
       maq.add(g);
-      maq.add(between(v(s * 0.30, PAD + 0.07, 0.60), v(s * 0.26, PAD - 0.02, 0.60), 0.013, M.steel));
+      maq.add(between(v(s * 0.37, PAD + 0.07, 0.60), v(s * 0.33, PAD - 0.02, 0.60), 0.013, M.steel));
     }
     const roloG = new THREE.Group(); scene.add(roloG);
     roloG.add(cyl(0.048, 0.34, M.pad, 'x'), cyl(0.016, 0.44, M.steel, 'x'));
@@ -62,7 +62,7 @@ export default {
         b.pe(l, n.clone().multiplyScalar(-0.85).addScaledVector(d, 0.45));
         tornozeloC = A;
         // braços: mãos nas empunhaduras
-        const G = v(s * 0.30, PAD + 0.07, 0.66);
+        const G = v(s * 0.37, PAD + 0.07, 0.66);
         b.braco(l, G.clone().add(v(-s * 0.03, -0.06, -0.075)), v(s * 0.8, 0.5, -0.2));
         b.segurar(l, { dedos: v(0, -0.6, 0.5).normalize(), polegar: v(0, 0, 1), eixo: v(0, 0, 1), giro: -s });
       }
