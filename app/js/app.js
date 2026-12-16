@@ -175,7 +175,7 @@ function telaNome() {
   const guardar = () => { const n = L.nomeValido(campo.value); if (!n) return; estado.nome = n; salvar(); location.hash = '#/'; desenhar(true); };
   tela.append(h('div', { class: 'boas-vindas' }, ico('halter', 'grande'),
     h('h1', {}, 'Bem-vindo ao MeuTreino'), h('p', { class: 'sub' }, 'Como você quer ser chamada?'), campo,
-    h('p', { class: 'mudo' }, 'O nome fica só neste aparelho. Você troca quando quiser, em Fichas.'),
+    h('p', { class: 'mudo' }, 'O nome fica só neste aparelho. Você troca quando quiser, no menu de 3 pontinhos (Mais opções).'),
     ok));
   campo.addEventListener('input', () => { ok.disabled = !L.nomeValido(campo.value); });
   campo.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') guardar(); });
