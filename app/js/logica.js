@@ -236,3 +236,11 @@ export function excluirTreino(estado, id) {
     sessao: estado.sessao && estado.sessao.treinoId === id ? null : estado.sessao,
   };
 }
+
+// Rotas da aba Progresso: #/progresso, e as antigas #/historico e #/evolucao (abrem Progresso na opção certa).
+export function rotaProgresso(segmento, lembrada = 'historico') {
+  if (segmento === 'historico') return { progresso: true, opcao: 'historico' };
+  if (segmento === 'evolucao') return { progresso: true, opcao: 'evolucao' };
+  if (segmento === 'progresso') return { progresso: true, opcao: lembrada === 'evolucao' ? 'evolucao' : 'historico' };
+  return { progresso: false, opcao: null };
+}

@@ -115,20 +115,25 @@ const irSemHistorico = (caminho) => location.replace('#/' + caminho.map(encodeUR
 const NIVEL = { '': 0, dia: 1, ex: 2 };
 let nivelAnterior = 0;
 let dirPedida = null; // anterior/próximo escolhe sozinho o lado
+let opcaoProgresso = 'historico'; // lembrada durante a sessão
+let abaAtual = 'hoje';
+let maisAberto = false; // a folha Mais opções está aberta
+function marcarAba() {
+  document.querySelectorAll('#abas [data-aba]').forEach((a) => a.classList.toggle('ativa', maisAberto ? a.dataset.aba === 'mais' : a.dataset.aba === abaAtual));
+}
 function desenhar(animar = false) {
   const r = rota();
   if (r[0] === 'backup') { irSemHistorico(['']); return; } // a antiga tela de Backup virou a folha Mais opções
-  const aba = { '': 'hoje', dia: 'hoje', ex: 'hoje', historico: 'historico', evolucao: 'evolucao', fichas: 'fichas' }[r[0]] || 'hoje';
-  document.querySelectorAll('#abas a').forEach((a) => a.classList.toggle('ativa', a.dataset.aba === aba));
+  const prog = L.rotaProgresso(r[0], opcaoProgresso);
+  if (prog.progresso) opcaoProgresso = prog.opcao; // lembra a última opção usada
+  abaAtual = prog.progresso ? 'progresso' : ({ '': 'hoje', dia: 'hoje', ex: 'hoje', fichas: 'fichas' }[r[0]] || 'hoje');
+  marcarAba();
   const semNome = !L.nomeValido(estado.nome); // sem nome o app fica bloqueado na tela do nome
   document.body.classList.toggle('sem-nome', semNome);
-  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, historico: telaHistorico, evolucao: telaEvolucao, fichas: telaFichas };
+  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, progresso: telaProgresso, historico: telaProgresso, evolucao: telaProgresso, fichas: telaFichas };
   const pedida = dirPedida; dirPedida = null;
   tela.replaceChildren();
   if (semNome) telaNome(); else (telas[r[0]] || telaInicio)(r);
-  const principal = !semNome && (r[0] === '' || (['historico', 'evolucao', 'fichas'].includes(r[0]) && !r[1]));
-  $('#mais').hidden = !principal;
-  tela.classList.toggle('com-mais', principal);
   tela.classList.toggle('ex-fit', !semNome && r[0] === 'ex');
   const nivel = r[0] in NIVEL ? NIVEL[r[0]] : -1;
   if (animar) {
@@ -175,7 +180,7 @@ function telaNome() {
   const guardar = () => { const n = L.nomeValido(campo.value); if (!n) return; estado.nome = n; salvar(); location.hash = '#/'; desenhar(true); };
   tela.append(h('div', { class: 'boas-vindas' }, ico('halter', 'grande'),
     h('h1', {}, 'Bem-vindo ao MeuTreino'), h('p', { class: 'sub' }, 'Como você quer ser chamada?'), campo,
-    h('p', { class: 'mudo' }, 'O nome fica só neste aparelho. Você troca quando quiser, no menu de 3 pontinhos (Mais opções).'),
+    h('p', { class: 'mudo' }, 'O nome fica só neste aparelho. Você troca quando quiser, na aba Mais.'),
     ok));
   campo.addEventListener('input', () => { ok.disabled = !L.nomeValido(campo.value); });
   campo.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') guardar(); });
@@ -304,11 +309,10 @@ function telaExercicio(r) {
 }
 
 // ---------- Histórico ----------
-function telaHistorico() {
-  tela.append(h('h1', {}, 'Histórico'), h('p', { class: 'sub' }, 'Treinos concluídos'));
-  if (!estado.historico.length) { tela.append(h('div', { class: 'vazio' }, 'Nada por aqui ainda. Conclua um treino para ele aparecer.')); return; }
+function telaHistorico(alvo = tela) {
+  if (!estado.historico.length) { alvo.append(h('div', { class: 'vazio' }, 'Nada por aqui ainda. Conclua um treino para ele aparecer.')); return; }
   for (const reg of estado.historico) {
-    tela.append(h('div', { class: 'card' },
+    alvo.append(h('div', { class: 'card' },
       h('div', { class: 'linha' }, h('div', { class: 'cresce' }, h('div', { class: 'nome' }, reg.treinoNome), h('div', { class: 'mudo' }, dataBonita(reg.data))),
         h('button', { class: 'sec perigo mini', 'aria-label': 'Excluir registro', onclick: () => {
           if (!confirm('Excluir este treino do histórico?')) return;
@@ -344,25 +348,47 @@ function grafico(pontos) {
   svg.append(n('text', { x: 4, y: 12, 'font-size': 11, fill: '#B3B3B3' }, 'kg'));
   return svg;
 }
-function telaEvolucao(r) {
+function telaEvolucao(r, alvo = tela) {
   const nome = r[1];
   if (nome) {
     const ev = L.evolucao(estado.historico, nome);
-    tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/evolucao' }, '‹ Voltar')), h('h1', { style: 'font-size:24px' }, nome));
+    tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/progresso' }, '‹ Voltar')), h('h1', { style: 'font-size:24px' }, nome));
     if (!ev.pontos.length) { tela.append(h('div', { class: 'vazio' }, 'Sem cargas registradas para este exercício.')); return; }
     const sinal = ev.variacao > 0 ? '+' : '';
     tela.append(h('p', { class: 'sub' }, `Maior carga: ${L.formatarCarga(ev.maior)} · Variação: ${sinal}${String(ev.variacao).replace('.', ',')} kg`), grafico(ev.pontos), h('h2', {}, 'Registros'));
     [...ev.pontos].reverse().forEach((p) => tela.append(h('div', { class: 'card linha' }, h('div', { class: 'cresce' }, dataBonita(p.data)), h('b', {}, L.formatarCarga(p.carga)))));
     return;
   }
-  tela.append(h('h1', {}, 'Evolução'), h('p', { class: 'sub' }, 'Carga de cada exercício ao longo do tempo'));
   const lista = L.exerciciosNoHistorico(estado.historico);
-  if (!lista.length) { tela.append(h('div', { class: 'vazio' }, 'Conclua treinos anotando a carga para ver o gráfico aqui.')); return; }
+  if (!lista.length) { alvo.append(h('div', { class: 'vazio' }, 'Conclua treinos anotando a carga para ver o gráfico aqui.')); return; }
   for (const it of lista) {
     const ev = L.evolucao(estado.historico, it.nome);
-    tela.append(h('a', { class: 'card linha', href: '#/evolucao/' + encodeURIComponent(it.nome) },
+    alvo.append(h('a', { class: 'card linha', href: '#/evolucao/' + encodeURIComponent(it.nome) },
       h('div', { class: 'cresce' }, h('div', { class: 'nome' }, it.nome), h('div', { class: 'mudo' }, `${it.n} registro${it.n > 1 ? 's' : ''}`)), h('b', {}, L.formatarCarga(ev.ultimo))));
   }
+}
+
+// ---------- Progresso (Histórico + Evolução) ----------
+function telaProgresso(r) {
+  if (r[0] === 'evolucao' && r[1]) return telaEvolucao(r); // detalhe de um exercício, com seu botão Voltar
+  const corpo = h('div', { id: 'progresso-corpo' });
+  const botoes = {};
+  const seg = h('div', { class: 'seg', role: 'tablist', 'aria-label': 'Histórico ou Evolução' });
+  const mostrar = (op, animar) => {
+    opcaoProgresso = op;
+    seg.dataset.op = op;
+    for (const k in botoes) botoes[k].setAttribute('aria-selected', String(k === op));
+    corpo.replaceChildren();
+    if (op === 'historico') telaHistorico(corpo); else telaEvolucao([], corpo);
+    if (animar) { corpo.classList.remove('troca'); void corpo.offsetWidth; corpo.classList.add('troca'); }
+    history.replaceState(null, '', '#/' + op); // a rota acompanha a opção, sem empilhar histórico
+  };
+  for (const [op, rot] of [['historico', 'Histórico'], ['evolucao', 'Evolução']]) {
+    botoes[op] = h('button', { type: 'button', role: 'tab', onclick: () => { if (op !== opcaoProgresso) mostrar(op, true); } }, rot);
+    seg.append(botoes[op]);
+  }
+  tela.append(h('h1', {}, 'Progresso'), seg, corpo);
+  mostrar(L.rotaProgresso(r[0], opcaoProgresso).opcao, false);
 }
 
 // ---------- Fichas ----------
@@ -469,9 +495,11 @@ async function importarArquivo(ev, msg) {
 const folha = $('#folha');
 function fecharFolha() {
   folha.classList.remove('aberta'); folha.setAttribute('aria-hidden', 'true'); document.body.classList.remove('trava');
+  maisAberto = false; marcarAba();
   $('#mais').focus?.();
 }
 function abrirFolha() {
+  maisAberto = true; marcarAba();
   const msg = h('div', { class: 'mudo', style: 'margin-top:10px' });
   const campo = h('input', { id: 'nome-folha', maxlength: 30, autocomplete: 'off', placeholder: 'Seu nome', value: estado.nome || '', 'aria-label': 'Como você quer ser chamada?' });
   const salvarNome = h('button', { class: 'mini', style: 'min-width:96px', disabled: true, onclick: () => {

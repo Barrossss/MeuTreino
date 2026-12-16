@@ -176,3 +176,11 @@ test('como-fazer.json: os 21 exercícios da ficha têm as 5 seções preenchidas
   const exec = anims.map((a) => guia[a].execucao.join('|'));
   assert.equal(new Set(exec).size, 21, 'execução repetida entre exercícios');
 });
+
+test('rotas do Progresso: antigas abrem na opção certa, #/progresso usa a lembrada', () => {
+  assert.deepEqual(L.rotaProgresso('historico', 'evolucao'), { progresso: true, opcao: 'historico' });
+  assert.deepEqual(L.rotaProgresso('evolucao'), { progresso: true, opcao: 'evolucao' });
+  assert.equal(L.rotaProgresso('progresso', 'evolucao').opcao, 'evolucao');
+  assert.equal(L.rotaProgresso('progresso').opcao, 'historico');
+  assert.equal(L.rotaProgresso('fichas').progresso, false);
+});
