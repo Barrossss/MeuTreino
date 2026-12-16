@@ -185,14 +185,15 @@ test('rotas do Progresso: antigas abrem na opção certa, #/progresso usa a lemb
   assert.equal(L.rotaProgresso('fichas').progresso, false);
 });
 
-test('ajusteAlturaIOS: só entre 20 e 80, só standalone, só retrato', () => {
-  const base = { standalone: true, retrato: true, screenH: 812, innerH: 764 };
-  assert.equal(L.ajusteAlturaIOS(base), 48);
-  assert.equal(L.ajusteAlturaIOS({ ...base, innerH: 792 }), 20);
-  assert.equal(L.ajusteAlturaIOS({ ...base, innerH: 732 }), 80);
-  assert.equal(L.ajusteAlturaIOS({ ...base, innerH: 793 }), 0);
-  assert.equal(L.ajusteAlturaIOS({ ...base, innerH: 731 }), 0);
-  assert.equal(L.ajusteAlturaIOS({ ...base, innerH: 812 }), 0);
+test('ajusteAlturaIOS: mede o que o CSS deixou de cobrir; só 20..80, só standalone, só retrato', () => {
+  const base = { standalone: true, retrato: true, alturaTela: 812, alturaShell: 765 };
+  assert.equal(L.ajusteAlturaIOS(base), 47); // shell 47px menor: compensa
+  assert.equal(L.ajusteAlturaIOS({ ...base, alturaShell: 812 }), 0); // CSS já resolveu
+  assert.equal(L.ajusteAlturaIOS({ ...base, alturaShell: 830 }), 0); // shell maior que a tela
+  assert.equal(L.ajusteAlturaIOS({ ...base, alturaShell: 792 }), 20);
+  assert.equal(L.ajusteAlturaIOS({ ...base, alturaShell: 732 }), 80);
+  assert.equal(L.ajusteAlturaIOS({ ...base, alturaShell: 793 }), 0);
+  assert.equal(L.ajusteAlturaIOS({ ...base, alturaShell: 731 }), 0);
   assert.equal(L.ajusteAlturaIOS({ ...base, standalone: false }), 0);
   assert.equal(L.ajusteAlturaIOS({ ...base, retrato: false }), 0);
 });

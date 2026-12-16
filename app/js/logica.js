@@ -246,9 +246,10 @@ export function rotaProgresso(segmento, lembrada = 'historico') {
 }
 
 // Rede de segurança do iOS 26 (modo standalone): o viewport pode ficar ~47px mais curto que a tela.
+// Mede o que o CSS DEIXOU de cobrir: alturaTela (screen.height em retrato) menos alturaShell (altura real do body).
 // Devolve quantos px somar à altura do shell; 0 fora do iOS standalone, em paisagem ou fora de 20..80.
-export function ajusteAlturaIOS({ standalone, screenH, innerH, retrato }) {
+export function ajusteAlturaIOS({ standalone, alturaTela, alturaShell, retrato }) {
   if (!standalone || !retrato) return 0;
-  const dif = Math.round(screenH - innerH);
+  const dif = Math.round(alturaTela - alturaShell);
   return dif >= 20 && dif <= 80 ? dif : 0;
 }

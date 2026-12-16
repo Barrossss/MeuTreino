@@ -531,15 +531,21 @@ function telaMais() {
 function textoDiagnostico(safeBottom) {
   const st = document.documentElement.classList.contains('standalone');
   const aj = document.documentElement.style.getPropertyValue('--ajuste-ios').trim() || '0px';
-  return `standalone=${st} · innerHeight=${innerHeight} · screen.height=${screen.height} · safe-bottom=${safeBottom}px · --ajuste-ios=${aj}`;
+  return `standalone=${st} · innerHeight=${innerHeight} · screen.height=${screen.height} · safe-bottom=${safeBottom}px · shell=${ultimaMedida.shell}px · falta=${ultimaMedida.falta}px · --ajuste-ios=${aj}`;
 }
 // Rede de segurança do iOS 26 standalone: soma a diferença que o CSS não cobriu à altura do shell.
+let ultimaMedida = { shell: 0, falta: 0 }; // DIAGNÓSTICO TEMPORÁRIO: remover depois de confirmado no iPhone
 function aplicarAjusteIOS() {
   const st = navigator.standalone === true;
   if (st) document.documentElement.classList.add('standalone');
   const retrato = innerHeight >= innerWidth;
-  const aj = L.ajusteAlturaIOS({ standalone: st, screenH: Math.max(screen.height, screen.width), innerH: innerHeight, retrato });
-  document.documentElement.style.setProperty('--ajuste-ios', aj + 'px');
+  const raiz = document.documentElement.style;
+  raiz.setProperty('--ajuste-ios', '0px'); // zera e mede o que o CSS sozinho cobre (getBoundingClientRect força o reflow)
+  const alturaShell = Math.round(document.body.getBoundingClientRect().height);
+  const alturaTela = Math.max(screen.height, screen.width);
+  const aj = L.ajusteAlturaIOS({ standalone: st, alturaTela, alturaShell, retrato });
+  raiz.setProperty('--ajuste-ios', aj + 'px');
+  ultimaMedida = { shell: alturaShell, falta: alturaTela - alturaShell };
 }
 for (const ev of ['load', 'resize', 'orientationchange', 'pageshow']) window.addEventListener(ev, aplicarAjusteIOS);
 aplicarAjusteIOS();
