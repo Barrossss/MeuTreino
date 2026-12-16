@@ -1,6 +1,7 @@
 import * as L from './logica.js';
 
 const CHAVE = 'meutreino:v1';
+const VERSAO_APP = '0.5.0'; // mostrada em Mais opções > Sobre
 let estado = null;
 const $ = (s) => document.querySelector(s);
 const tela = $('#tela');
@@ -69,6 +70,7 @@ function audio() {
   try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch { /* sem áudio */ }
 }
 function bip() {
+  if (!estado.config.som) return;
   try {
     const o = audioCtx.createOscillator(), g = audioCtx.createGain();
     o.connect(g); g.connect(audioCtx.destination); o.frequency.value = 880; g.gain.value = 0.15;
@@ -87,7 +89,7 @@ function tickDescanso() {
   if (!desc) { el.classList.remove('aberto'); el.dataset.modo = ''; return; }
   const resta = Math.ceil((desc.fim - Date.now()) / 1000);
   if (resta <= 0) {
-    if (!desc.avisou) { desc.avisou = true; navigator.vibrate?.([300, 150, 300, 150, 300]); bip(); }
+    if (!desc.avisou) { desc.avisou = true; if (estado.config.som) navigator.vibrate?.([300, 150, 300, 150, 300]); bip(); }
     if (el.dataset.modo !== 'fim') {
       el.dataset.modo = 'fim'; el.className = 'descanso fim aberto';
       el.replaceChildren(h('div', { class: 'tempo' }, 'Hora da próxima série!'), h('button', { onclick: fecharDescanso }, 'OK'));
@@ -114,12 +116,19 @@ let nivelAnterior = 0;
 let dirPedida = null; // anterior/próximo escolhe sozinho o lado
 function desenhar(animar = false) {
   const r = rota();
-  const aba = { '': 'hoje', dia: 'hoje', ex: 'hoje', historico: 'historico', evolucao: 'evolucao', fichas: 'fichas', backup: 'backup' }[r[0]] || 'hoje';
+  if (r[0] === 'backup') { irSemHistorico(['']); return; } // a antiga tela de Backup virou a folha Mais opções
+  const aba = { '': 'hoje', dia: 'hoje', ex: 'hoje', historico: 'historico', evolucao: 'evolucao', fichas: 'fichas' }[r[0]] || 'hoje';
   document.querySelectorAll('#abas a').forEach((a) => a.classList.toggle('ativa', a.dataset.aba === aba));
-  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, historico: telaHistorico, evolucao: telaEvolucao, fichas: telaFichas, backup: telaBackup };
+  const semNome = !L.nomeValido(estado.nome); // sem nome o app fica bloqueado na tela do nome
+  document.body.classList.toggle('sem-nome', semNome);
+  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, historico: telaHistorico, evolucao: telaEvolucao, fichas: telaFichas };
   const pedida = dirPedida; dirPedida = null;
   tela.replaceChildren();
-  (telas[r[0]] || telaInicio)(r);
+  if (semNome) telaNome(); else (telas[r[0]] || telaInicio)(r);
+  const principal = !semNome && (r[0] === '' || (['historico', 'evolucao', 'fichas'].includes(r[0]) && !r[1]));
+  $('#mais').hidden = !principal;
+  tela.classList.toggle('com-mais', principal);
+  tela.classList.toggle('ex-fit', !semNome && r[0] === 'ex');
   const nivel = r[0] in NIVEL ? NIVEL[r[0]] : -1;
   if (animar) {
     let dir = 'fade';
@@ -160,17 +169,17 @@ function abrirSessao(t) {
 
 // ---------- Página inicial ----------
 function telaNome() {
-  const campo = h('input', { id: 'nome', maxlength: 30, autocomplete: 'off', placeholder: 'Seu nome ou apelido', 'aria-label': 'Como você quer ser chamada?' });
-  const guardar = (valor) => { estado.nome = L.limparNome(valor); salvar(); desenhar(true); };
+  const campo = h('input', { id: 'nome', maxlength: 30, autocomplete: 'off', placeholder: 'Seu nome', 'aria-label': 'Como você quer ser chamada?' });
+  const ok = h('button', { class: 'grande', disabled: true, onclick: () => guardar() }, 'Continuar');
+  const guardar = () => { const n = L.nomeValido(campo.value); if (!n) return; estado.nome = n; salvar(); location.hash = '#/'; desenhar(true); };
   tela.append(h('div', { class: 'boas-vindas' }, ico('halter', 'grande'),
     h('h1', {}, 'Bem-vindo ao MeuTreino'), h('p', { class: 'sub' }, 'Como você quer ser chamada?'), campo,
     h('p', { class: 'mudo' }, 'O nome fica só neste aparelho. Você troca quando quiser, em Fichas.'),
-    h('button', { class: 'grande', onclick: () => guardar(campo.value) }, 'Continuar'),
-    h('button', { class: 'sec grande', style: 'margin-top:10px', onclick: () => guardar('') }, 'Agora não')));
-  campo.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') guardar(campo.value); });
+    ok));
+  campo.addEventListener('input', () => { ok.disabled = !L.nomeValido(campo.value); });
+  campo.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') guardar(); });
 }
 function telaInicio() {
-  if (estado.nome === null || estado.nome === undefined) { telaNome(); return; }
   limparSessaoVelha();
   tela.append(h('h1', {}, L.saudacao(estado.nome)), h('p', { class: 'sub' }, 'Selecione o seu dia de treino'));
   if (!estado.treinos.length) {
@@ -260,20 +269,27 @@ function telaExercicio(r) {
   if (idx < 0) { irSemHistorico(['']); return; }
   const e = t.exercicios[idx];
   const marcas = s.feitas[e.id];
-  const vizinho = (d, rotulo) => {
+  const vizinho = (d, icone, rotulo) => {
     const o = t.exercicios[idx + d];
-    return o ? h('a', { class: 'btn sec', href: '#/ex/' + encodeURIComponent(o.id), onclick: () => { dirPedida = d > 0 ? 'frente' : 'volta'; } }, rotulo) : h('span');
+    return o ? h('a', { class: 'btn sec mini', 'aria-label': rotulo, href: '#/ex/' + encodeURIComponent(o.id), onclick: () => { dirPedida = d > 0 ? 'frente' : 'volta'; } }, ico(icone))
+      : h('button', { class: 'sec mini', 'aria-label': rotulo, disabled: true }, ico(icone));
   };
   tela.append(
-    h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/dia/' + encodeURIComponent(t.id) }, ico('voltar'), 'Voltar'), h('span', { class: 'mudo' }, `${idx + 1} de ${t.exercicios.length}`)),
-    h('h1', { style: 'font-size:24px' }, e.nome),
-    h('p', { class: 'sub' }, `${e.series} séries × ${e.reps}`),
+    h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/dia/' + encodeURIComponent(t.id) }, ico('voltar'), 'Voltar'),
+      h('span', { class: 'mudo cresce' }, `${idx + 1} de ${t.exercicios.length}`), vizinho(-1, 'voltar', 'Exercício anterior'), vizinho(1, 'seta', 'Próximo exercício')),
+    h('h1', { class: 'ex-titulo' }, e.nome),
+    h('p', { class: 'sub ex-sub' }, `${e.series} séries × ${e.reps}`),
     quadroAnimacao(e.anim),
-    h('label', { for: 'carga' }, 'Carga usada (kg)'),
-    h('input', { id: 'carga', inputmode: 'decimal', placeholder: 'ex.: 35', value: s.cargas[e.id] ?? '',
-      onchange: (ev) => { estado.sessao = L.definirCarga(estado.sessao, e.id, ev.target.value); salvar(); } }),
-    h('label', {}, 'Séries (toque ao terminar cada uma)'),
-    h('div', { class: 'series' }, marcas.map((f, i) => h('button', { class: 'serie' + (f ? ' feita' : '') + (recemMarcada === e.id + ':' + i ? ' pop' : ''), 'aria-pressed': f, 'aria-label': `Série ${i + 1}`,
+    h('div', { class: 'ex-campos' },
+      h('div', {}, h('label', { for: 'carga' }, 'Carga (kg)'),
+        h('input', { id: 'carga', inputmode: 'decimal', placeholder: 'ex.: 35', value: s.cargas[e.id] ?? '',
+          onchange: (ev) => { estado.sessao = L.definirCarga(estado.sessao, e.id, ev.target.value); salvar(); } })),
+      h('div', {}, h('label', { for: 'desc' }, 'Descanso (s)'),
+        h('input', { id: 'desc', inputmode: 'numeric', value: e.descanso, onchange: (ev) => {
+          const n = parseInt(ev.target.value, 10);
+          if (!(n > 0 && n < 1800)) { ev.target.value = e.descanso; return; }
+          e.descanso = n; salvar(); avisar('Descanso salvo para este exercício.'); } }))),
+    h('div', { class: 'series', role: 'group', 'aria-label': 'Séries (toque ao terminar cada uma)' }, marcas.map((f, i) => h('button', { class: 'serie' + (f ? ' feita' : '') + (recemMarcada === e.id + ':' + i ? ' pop' : ''), 'aria-pressed': String(f), 'aria-label': `Série ${i + 1}`,
       onclick: () => {
         const ss = L.definirCarga(estado.sessao, e.id, document.getElementById('carga').value);
         const res = L.alternarSerie(ss, e.id, i);
@@ -282,13 +298,7 @@ function telaExercicio(r) {
         if (res.marcada && i < marcas.length - 1) iniciarDescanso(e.descanso);
         redesenhar();
       } }, f ? ico('check') : i + 1))),
-    h('label', { for: 'desc' }, 'Descanso entre séries (segundos)'),
-    h('input', { id: 'desc', inputmode: 'numeric', value: e.descanso, onchange: (ev) => {
-      const n = parseInt(ev.target.value, 10);
-      if (!(n > 0 && n < 1800)) { ev.target.value = e.descanso; return; }
-      e.descanso = n; salvar(); avisar('Descanso salvo para este exercício.'); } }),
-    h('button', { class: 'sec grande', style: 'margin-top:12px', onclick: () => iniciarDescanso(e.descanso) }, `Iniciar descanso (${e.descanso} s)`),
-    h('div', { class: 'acoes' }, vizinho(-1, [ico('voltar'), 'Anterior']), vizinho(1, ['Próximo', ico('seta')])));
+    h('button', { class: 'ex-descanso', onclick: () => iniciarDescanso(e.descanso) }, `Iniciar descanso (${e.descanso} s)`));
 }
 
 // ---------- Histórico ----------
@@ -359,8 +369,8 @@ function telaFichas(r) {
   if (r[1]) return telaTreino(r);
   tela.append(h('h1', {}, 'Fichas'), h('p', { class: 'sub' }, 'Seus treinos e a semana'),
     h('div', { class: 'card' }, h('label', { for: 'meu-nome', style: 'margin-top:0' }, 'Como você quer ser chamada?'),
-      h('input', { id: 'meu-nome', maxlength: 30, autocomplete: 'off', placeholder: 'Deixe vazio para só “Olá!”', value: estado.nome || '',
-        onchange: (e) => { estado.nome = L.limparNome(e.target.value); e.target.value = estado.nome; salvar(); avisar('Nome salvo.'); } })),
+      h('input', { id: 'meu-nome', maxlength: 30, autocomplete: 'off', placeholder: 'Seu nome', value: estado.nome || '',
+        onchange: (e) => { const n = L.nomeValido(e.target.value); if (n) { estado.nome = n; salvar(); avisar('Nome salvo.'); } else avisar('O nome não pode ficar vazio.'); e.target.value = estado.nome; } })),
     h('h2', {}, 'Treino de cada dia'));
   L.DIAS.forEach((nome, d) => tela.append(h('div', { class: 'card linha' }, h('div', { style: 'width:90px;font-weight:600' }, nome),
     h('select', { 'aria-label': nome, onchange: (e) => { estado.semana[d] = e.target.value || null; salvar(); avisar('Semana salva.'); } },
@@ -427,17 +437,7 @@ function telaFormExercicio(r) {
       ir(['fichas', t.id]); } }, 'Salvar'));
 }
 
-// ---------- Backup ----------
-function telaBackup() {
-  const msg = h('div', { class: 'mudo', style: 'margin-top:10px' });
-  telaBackup.msg = msg;
-  tela.append(h('h1', {}, 'Backup'), h('p', { class: 'sub' }, 'Seus dados ficam só neste aparelho. Guarde uma cópia de vez em quando.'),
-    h('div', { class: 'card' }, h('div', { class: 'nome' }, 'Exportar'), h('div', { class: 'mudo' }, 'Gera um arquivo com fichas e histórico. Escolha “Salvar em Arquivos” ou envie para você mesmo.'),
-      h('button', { class: 'grande', style: 'margin-top:10px', onclick: exportarArquivo }, 'Exportar backup')),
-    h('div', { class: 'card' }, h('div', { class: 'nome' }, 'Importar'), h('div', { class: 'mudo' }, 'Substitui tudo que está no app pelo conteúdo do arquivo.'),
-      h('input', { type: 'file', id: 'arq', accept: 'application/json,.json', style: 'display:none', onchange: importarArquivo }),
-      h('button', { class: 'sec grande', style: 'margin-top:10px', onclick: () => $('#arq').click() }, 'Importar backup'), msg));
-}
+// ---------- Backup (usado pela folha Mais opções) ----------
 async function exportarArquivo() {
   const texto = L.exportar(estado);
   const nome = `meutreino-backup-${L.dataLocal()}.json`;
@@ -450,17 +450,73 @@ async function exportarArquivo() {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
   avisar('Backup baixado.');
 }
-async function importarArquivo(ev) {
+async function importarArquivo(ev, msg) {
   const arq = ev.target.files[0]; ev.target.value = '';
   if (!arq) return;
-  const msg = telaBackup.msg;
   try {
     const novo = L.importar(await arq.text());
     const resumo = `${novo.treinos.length} treinos e ${novo.historico.length} registros de histórico`;
     if (!confirm(`Importar vai SUBSTITUIR tudo que está no app por: ${resumo}. Continuar?`)) { msg.textContent = 'Importação cancelada.'; return; }
-    estado = novo; salvar(); msg.className = 'ok'; msg.textContent = 'Backup importado com sucesso.'; avisar('Backup importado.');
+    estado = novo; salvar(); ultimaBarra.clear(); msg.className = 'ok'; msg.textContent = 'Backup importado com sucesso.'; avisar('Backup importado.');
+    if (!L.nomeValido(estado.nome)) fecharFolha(); // backup sem nome: o app pede o nome de novo
+    redesenhar();
   } catch (e) { msg.className = 'erro'; msg.textContent = e.message; }
 }
+
+// ---------- Folha "Mais opções" (sobe de baixo) ----------
+const folha = $('#folha');
+function fecharFolha() {
+  folha.classList.remove('aberta'); folha.setAttribute('aria-hidden', 'true'); document.body.classList.remove('trava');
+  $('#mais').focus?.();
+}
+function abrirFolha() {
+  const msg = h('div', { class: 'mudo', style: 'margin-top:10px' });
+  const campo = h('input', { id: 'nome-folha', maxlength: 30, autocomplete: 'off', placeholder: 'Seu nome', value: estado.nome || '', 'aria-label': 'Como você quer ser chamada?' });
+  const salvarNome = h('button', { class: 'mini', style: 'min-width:96px', disabled: true, onclick: () => {
+    const n = L.nomeValido(campo.value); if (!n) return;
+    estado.nome = n; salvar(); campo.value = n; salvarNome.disabled = true; avisar('Nome salvo.'); redesenhar();
+  } }, 'Salvar');
+  campo.addEventListener('input', () => { const n = L.nomeValido(campo.value); salvarNome.disabled = !n || n === estado.nome; });
+  const chave = h('button', { class: 'chave', role: 'switch', 'aria-checked': String(estado.config.som), 'aria-label': 'Som e vibração ao fim do descanso', onclick: () => {
+    estado.config.som = !estado.config.som; salvar(); chave.setAttribute('aria-checked', estado.config.som);
+  } }, h('i'));
+  const arq = h('input', { type: 'file', accept: 'application/json,.json', style: 'display:none', onchange: (ev) => importarArquivo(ev, msg) });
+  // apagar tudo: duas etapas, com texto claro de que não tem volta
+  const zona = h('div', { class: 'apagar' });
+  const etapa0 = () => zona.replaceChildren(h('button', { class: 'perigo grande', onclick: etapa1 }, 'Apagar todos os dados'));
+  const etapa1 = () => zona.replaceChildren(h('div', { class: 'aviso-perigo' }, 'Isso apaga o seu nome, as fichas, o histórico e as cargas deste telefone. Não dá para desfazer.'),
+    h('div', { class: 'acoes' }, h('button', { class: 'sec', onclick: etapa0 }, 'Cancelar'), h('button', { class: 'perigo', onclick: etapa2 }, 'Continuar')));
+  const etapa2 = () => zona.replaceChildren(h('div', { class: 'aviso-perigo' }, 'Última confirmação: tudo será apagado agora e o app volta para a tela do nome. Faça um backup antes se quiser guardar uma cópia.'),
+    h('div', { class: 'acoes' }, h('button', { class: 'sec', onclick: etapa0 }, 'Voltar'), h('button', { class: 'perigo', onclick: apagarTudo }, 'Apagar tudo agora')));
+  etapa0();
+  const cab = h('div', { class: 'folha-cab' }, h('div', { class: 'puxador' }), h('h2', {}, 'Mais opções'));
+  const painel = h('div', { class: 'painel', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Mais opções' }, cab,
+    h('div', { class: 'folha-corpo' },
+      h('h3', {}, 'Trocar nome'), h('div', { class: 'linha' }, campo, salvarNome),
+      h('h3', {}, 'Backup'), h('div', { class: 'mudo' }, 'Exporta ou importa um arquivo com fichas, histórico e nome. Importar substitui tudo.'),
+      h('div', { class: 'acoes' }, h('button', { onclick: exportarArquivo }, 'Exportar'), h('button', { class: 'sec', onclick: () => arq.click() }, 'Importar')), arq, msg,
+      h('h3', {}, 'Som e vibração'), h('div', { class: 'linha' }, h('div', { class: 'cresce mudo' }, 'Avisar o fim do descanso com bipe e vibração'), chave),
+      h('h3', {}, 'Sobre o app'),
+      h('div', { class: 'mudo' }, `MeuTreino, versão ${VERSAO_APP}`), h('div', { class: 'mudo' }, 'Animações: personagem 3D Quaternius (CC0)'), h('div', { class: 'mudo' }, 'Seus dados ficam só neste telefone.'),
+      h('h3', {}, 'Zona de risco'), zona));
+  folha.replaceChildren(h('div', { class: 'fundo', onclick: fecharFolha }), painel);
+  // arrastar para baixo fecha
+  let y0 = null, dy = 0;
+  cab.addEventListener('pointerdown', (e) => { y0 = e.clientY; dy = 0; painel.style.transition = 'none'; cab.setPointerCapture(e.pointerId); });
+  cab.addEventListener('pointermove', (e) => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); painel.style.transform = `translateY(${dy}px)`; });
+  const soltar = () => { if (y0 === null) return; painel.style.transition = ''; painel.style.transform = ''; y0 = null; if (dy > 90) fecharFolha(); };
+  cab.addEventListener('pointerup', soltar); cab.addEventListener('pointercancel', soltar);
+  folha.classList.add('aberta'); folha.setAttribute('aria-hidden', 'false'); document.body.classList.add('trava');
+}
+async function apagarTudo() {
+  localStorage.removeItem(CHAVE);
+  try { desc = null; tickDescanso(); } catch { /* sem cronômetro */ }
+  const r = await fetch('dados/ficha-inicial.json');
+  estado = L.estadoDaFichaInicial(await r.json());
+  ultimaBarra.clear(); salvar(); fecharFolha(); irSemHistorico(['']); desenhar(true);
+}
+$('#mais').addEventListener('click', abrirFolha);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && folha.classList.contains('aberta')) fecharFolha(); });
 
 // ---------- início ----------
 async function iniciar() {

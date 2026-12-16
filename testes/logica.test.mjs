@@ -123,12 +123,15 @@ test('mover e excluir treino', () => {
   assert.deepEqual(e.semana.filter((d) => d === 'dia-1'), []);
 });
 
-test('saudação com e sem nome, e limpeza do nome', () => {
-  assert.equal(L.saudacao('Carolina'), 'Olá, Carolina,');
+test('saudação e limpeza do nome', () => {
+  assert.equal(L.saudacao('Nome de teste'), 'Olá, Nome de teste,');
   assert.equal(L.saudacao('  Ana   Paula '), 'Olá, Ana Paula,');
-  assert.equal(L.saudacao(''), 'Olá!');
-  assert.equal(L.saudacao(null), 'Olá!');
   assert.equal(L.limparNome('x'.repeat(50)).length, 30);
+});
+
+test('nome obrigatório: vazio, só espaços ou inválido é recusado', () => {
+  for (const ruim of ['', '   ', '\t \n', null, undefined]) assert.equal(L.nomeValido(ruim), null);
+  assert.equal(L.nomeValido('  Ana  '), 'Ana');
 });
 
 test('dia recomendado segue a semana cadastrada (fim de semana sem recomendação)', () => {
@@ -140,10 +143,19 @@ test('dia recomendado segue a semana cadastrada (fim de semana sem recomendaçã
 test('nome: vem vazio (não perguntado), vai e volta no backup, backup antigo sem nome continua válido', () => {
   const e = novo();
   assert.equal(e.nome, null);
-  e.nome = 'Carolina';
-  assert.equal(L.importar(L.exportar(e)).nome, 'Carolina');
+  e.nome = 'Nome de teste';
+  assert.equal(L.importar(L.exportar(e)).nome, 'Nome de teste');
   const antigo = JSON.parse(L.exportar(e)); delete antigo.nome;
   assert.equal(L.importar(JSON.stringify(antigo)).nome, null);
-  e.nome = '';
-  assert.equal(L.importar(L.exportar(e)).nome, '');
+  e.nome = '   ';
+  assert.equal(L.importar(L.exportar(e)).nome, null); // backup com nome vazio: pede de novo
+});
+
+test('config: som ligado por padrão, vai e volta no backup, backup antigo sem config continua válido', () => {
+  const e = novo();
+  assert.equal(e.config.som, true);
+  e.config.som = false;
+  assert.equal(L.importar(L.exportar(e)).config.som, false);
+  const antigo = JSON.parse(L.exportar(e)); delete antigo.config;
+  assert.equal(L.importar(JSON.stringify(antigo)).config.som, true);
 });

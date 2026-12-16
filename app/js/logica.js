@@ -4,6 +4,9 @@ export const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'
 export const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 export const DESCANSO_PADRAO = 60;
 
+/** Preferências do app. som: bipe e vibração ao fim do descanso. */
+export const CONFIG_PADRAO = { som: true };
+
 export function novoId(prefixo = 'id') {
   return prefixo + '-' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
 }
@@ -29,8 +32,8 @@ export function formatarCarga(n) {
 }
 
 export function estadoVazio() {
-  // nome: null = ainda não perguntado; '' = a pessoa preferiu não informar.
-  return { versao: VERSAO_ESQUEMA, nome: null, treinos: [], semana: [null, null, null, null, null, null, null], historico: [], sessao: null };
+  // nome: obrigatório. null = ainda não informado (o app bloqueia até a pessoa preencher).
+  return { versao: VERSAO_ESQUEMA, nome: null, config: { ...CONFIG_PADRAO }, treinos: [], semana: [null, null, null, null, null, null, null], historico: [], sessao: null };
 }
 
 /** Monta o estado inicial a partir do JSON da ficha inicial. */
@@ -60,10 +63,15 @@ export function limparNome(texto) {
   return String(texto ?? '').replace(/\s+/g, ' ').trim().slice(0, 30);
 }
 
-/** Frase de saudação da página inicial. Sem nome: só "Olá!". */
+/** Nome aceito: limpo e não vazio; texto vazio ou só com espaços vira null (recusado). */
+export function nomeValido(texto) {
+  const n = limparNome(texto);
+  return n || null;
+}
+
+/** Frase de saudação da página inicial (o nome é obrigatório). */
 export function saudacao(nome) {
-  const n = limparNome(nome);
-  return n ? `Olá, ${n},` : 'Olá!';
+  return `Olá, ${limparNome(nome)},`;
 }
 
 /** Id do treino recomendado para a data (regra da semana cadastrada) ou null no descanso. */
@@ -206,8 +214,9 @@ export function importar(texto) {
     })),
   }));
   const sessao = o.sessao && ids.has(o.sessao.treinoId) && o.sessao.feitas && o.sessao.cargas ? o.sessao : null;
-  const nome = ehTexto(o.nome) ? limparNome(o.nome) : null;
-  return { versao: VERSAO_ESQUEMA, nome, treinos, semana: o.semana, historico: o.historico, sessao };
+  const nome = ehTexto(o.nome) ? nomeValido(o.nome) : null;
+  const config = { som: o.config?.som !== false };
+  return { versao: VERSAO_ESQUEMA, nome, config, treinos, semana: o.semana, historico: o.historico, sessao };
 }
 
 // ---------- Edição de fichas ----------
