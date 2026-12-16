@@ -307,7 +307,7 @@ function telaResumo(r) {
   const veio = resumoVeioDoHistorico; resumoVeioDoHistorico = false;
   const sf = L.seriesDoRegistro(reg), dur = L.duracaoSegundos(reg), recs = L.recordesDoDia(estado.historico, reg);
   const dado = (rot, val) => h('div', { class: 'card dado' }, h('div', { class: 'valor' }, val), h('div', { class: 'mudo' }, rot));
-  tela.append(
+  tela.append(...[
     veio ? h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/historico' }, ico('voltar'), 'Histórico')) : null,
     anelFesta(),
     h('h1', { class: 'centro' }, veio ? reg.treinoNome : 'Treino concluído!'),
@@ -315,10 +315,10 @@ function telaResumo(r) {
     h('div', { class: 'dados' }, dado('Duração', L.formatarDuracao(dur)), dado('Séries feitas', `${sf.feitas}/${sf.total}`),
       dado('Volume total', L.formatarVolume(L.volumeTotal(reg))), dado('Recordes', String(recs.length))),
     h('h2', {}, 'Recordes do dia'),
-    recs.length ? recs.map((x) => h('div', { class: 'card linha' }, h('div', { class: 'cresce' }, h('div', { class: 'nome' }, x.nome),
+    ...(recs.length ? recs.map((x) => h('div', { class: 'card linha' }, h('div', { class: 'cresce' }, h('div', { class: 'nome' }, x.nome),
         h('div', { class: 'mudo' }, `antes: ${L.formatarCarga(x.anterior)}`)), h('span', { class: 'chip' }, L.formatarCarga(x.carga))))
-      : h('div', { class: 'card mudo' }, 'Nenhum recorde de carga neste treino. Continue firme.'),
-    h('a', { class: 'btn grande', style: 'margin-top:8px;width:100%', href: '#/' }, 'Voltar ao início'));
+      : [h('div', { class: 'card mudo' }, 'Nenhum recorde de carga neste treino. Continue firme.')]),
+    h('a', { class: 'btn grande', style: 'margin-top:8px;width:100%', href: '#/' }, 'Voltar ao início')].filter(Boolean));
 }
 
 // ---------- Detalhe do exercício ----------

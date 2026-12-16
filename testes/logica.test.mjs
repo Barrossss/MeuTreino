@@ -226,7 +226,7 @@ test('duração: de iniciadoEm a concluidoEm; registro antigo fica sem duração
   assert.equal(L.duracaoSegundos(r), 65 * 60 + 30);
   assert.equal(L.formatarDuracao(65 * 60 + 30), '1 h 05 min');
   assert.equal(L.formatarDuracao(42 * 60), '42 min');
-  assert.equal(L.formatarDuracao(20), 'menos de 1 min');
+  assert.equal(L.formatarDuracao(20), '< 1 min');
   assert.equal(L.duracaoSegundos(reg('b', '2026-12-14T11:05:30Z', [])), null);
   assert.equal(L.formatarDuracao(null), '—');
 });

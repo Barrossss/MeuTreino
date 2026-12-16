@@ -288,11 +288,11 @@ export function duracaoSegundos(registro) {
   return Math.round((b - a) / 1000);
 }
 
-/** "1 h 05 min", "42 min" ou "menos de 1 min"; null vira "—". */
+/** "1 h 05 min", "42 min" ou "< 1 min"; null vira "—". */
 export function formatarDuracao(seg) {
   if (seg === null || seg === undefined) return '—';
   const min = Math.floor(seg / 60);
-  if (min < 1) return 'menos de 1 min';
+  if (min < 1) return '< 1 min';
   if (min < 60) return `${min} min`;
   return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min`;
 }
