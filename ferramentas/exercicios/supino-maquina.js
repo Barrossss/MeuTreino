@@ -56,7 +56,7 @@ export default {
       b.cabeca(2);
       for (const s of [-1, 1]) {   // pés no chão
         const l = b.lado(s);
-        b.perna(l, v(s * 0.16, Ay, PZ + 0.46), v(s * 0.1, 1, 0.4));
+        b.perna(l, v(s * 0.16, Ay, PZ + 0.39), v(s * 0.1, 1, 0.4));
         b.pe(l, v(s * 0.05 * Lpe, bolaY - Ay, 0.99 * Lpe));
       }
       const shM = wp('upperarm_l').add(wp('upperarm_r')).multiplyScalar(0.5);

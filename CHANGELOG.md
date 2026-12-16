@@ -19,3 +19,8 @@
 ## 0.4.0 - 2026-12-16
 - Corrigidas 7 animações: prancha, coice, abdução, stiff, elevação pélvica, abdominal e panturrilha em pé.
 - App publicado em https://barrossss.github.io/MeuTreino/ (GitHub Pages, publicação automática). Service worker meutreino-v4.
+
+## 0.5.0 - 2026-12-16
+- Revisão quadro a quadro de colisões (partes do corpo atravessando máquinas e pesos). Por escolha do usuário, 12 animações novas: agachamento no smith, cadeira extensora, panturrilha em pé, abdominal, supino, remada baixa, bíceps, tríceps, mesa flexora, agachamento sumô, abdução e panturrilha sentada.
+- Mantidas as versões anteriores de leg press, afundo, puxada frontal, elevação pélvica e coice.
+- Service worker meutreino-v5.

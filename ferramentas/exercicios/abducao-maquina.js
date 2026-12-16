@@ -28,11 +28,11 @@ export default {
     for (const s of [-1, 1]) {
       maq.add(rbox(0.09, 0.62, 0.09, 0.02, M.white, s * PX, 0.35, PZ));
       maq.add(rbox(0.09, 0.06, 0.26, 0.02, M.gray, s * PX, 0.03, -0.04));
-      const g1 = v(s * 0.30, HY + 0.17, 0.24);
-      maq.add(between(v(s * 0.25, SEAT + 0.02, 0.0), v(g1.x, g1.y - 0.01, g1.z - 0.09), 0.013, M.steel));
+      const g1 = v(s * 0.43, HY + 0.22, 0.24);
+      maq.add(between(v(g1.x, SEAT + 0.02, g1.z + 0.07), v(g1.x, g1.y - 0.01, g1.z + 0.07), 0.013, M.steel));
       const grip = cyl(0.02, 0.15, M.pad, 'z'); grip.position.copy(g1); maq.add(grip);
     }
-    const almofadas = [-1, 1].map(() => { const a = rbox(0.06, 0.30, 0.22, 0.025, M.pad); scene.add(a); return a; });
+    const almofadas = [-1, 1].map(() => { const a = rbox(0.06, 0.24, 0.22, 0.025, M.pad); scene.add(a); return a; });
     const bracos = [-1, 1].map(() => { const a = between(v(0, 0, 0), v(0, 1, 0), 0.02, M.white); scene.add(a); return a; });
 
     return function pose(u) {
@@ -55,12 +55,15 @@ export default {
         const kk = wp('calf_' + l);
         const pad = almofadas[s > 0 ? 1 : 0];
         const P = hip.clone().lerp(kk, 0.78);
-        pad.position.set(P.x + s * 0.095 * Math.cos(gam), P.y, P.z - 0.095 * Math.sin(gam));
+        const OFF = 0.16;   // folga: a almofada encosta na face externa da coxa, sem entrar nela
+        pad.position.set(P.x + s * OFF * Math.cos(gam), P.y - 0.04, P.z - OFF * Math.sin(gam));
         pad.rotation.y = s * gam;
         const bar = bracos[s > 0 ? 1 : 0];
-        esticar(bar, v(P.x + s * 0.12, P.y - 0.14, P.z), v(s * PX, P.y - 0.14, PZ));
+        // a haste sai da ponta de trás da almofada (longe da canela) e vai ao pivô
+        const zTras = pad.position.z - Math.cos(gam) * 0.11;
+        esticar(bar, v(pad.position.x + s * 0.04, P.y - 0.12, zTras), v(s * PX, P.y - 0.12, PZ));
         // mãos nas empunhaduras laterais
-        const G = v(s * 0.30, HY + 0.17, 0.24);
+        const G = v(s * 0.43, HY + 0.22, 0.24);
         b.braco(l, G.clone().add(v(-s * 0.03, -0.06, -0.075)), v(s * 0.8, -0.4, -0.5));
         b.segurar(l, { dedos: v(0, -0.6, 0.5).normalize(), polegar: v(0, 0, 1), eixo: v(0, 0, 1), giro: -s });
       }

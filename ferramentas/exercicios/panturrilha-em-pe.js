@@ -3,7 +3,7 @@
 // Joelhos quase estendidos, tronco reto; só o tornozelo se move. Câmera por trás para mostrar a panturrilha.
 import { THREE, DEG, M, v, rbox, box, cyl, between, mesh, idaEVolta, lerp } from '../base.js';
 
-const ALFA_BAIXO = -15, ALFA_ALTO = 62;   // ângulo do pé em relação ao chão (graus); negativo = calcanhar abaixo do degrau
+const ALFA_BAIXO = -9, ALFA_ALTO = 62;   // ângulo do pé em relação ao chão (graus); negativo = calcanhar abaixo do degrau
 const DEGRAU = 0.12;                      // altura do degrau
 const HZ = -0.03;
 
@@ -81,7 +81,7 @@ export default {
         (s > 0 ? padL : padR).position.copy(pp).sub(v(0, yPad - 0.02, 0));
         const gy = yPad - 0.19, gz = 0.30;
         const G = v(s * 0.31, gy, gz);
-        b.braco(l, G.clone().add(v(-s * 0.03, 0, -0.07)), v(s * 0.8, -0.6, -0.3));
+        b.braco(l, G.clone().add(v(s * 0.035, 0, -0.065)), v(s * 0.8, -0.6, -0.3));
         b.segurar(l, { dedos: v(0, -0.2, 1).normalize(), polegar: v(0, 1, 0), eixo: v(0, 1, 0), giro: -s });
         (s > 0 ? gripL : gripR).position.set(G.x, G.y - (yPad - 0.02), G.z);
         // ligação do grip até o trilho superior
