@@ -278,3 +278,26 @@ test('registro antigo (sem iniciadoEm) continua importando e fica sem duração'
   const lido = L.importar(L.exportar(e));
   assert.equal(L.duracaoSegundos(lido.historico[0]), null);
 });
+
+test('última vez: pega o registro mais recente pelo nome', () => {
+  const h = [{ id: 'a', data: '2026-01-01', concluidoEm: '2026-01-01T10:00:00Z', exercicios: [{ nome: 'Supino', carga: 30, seriesFeitas: 3, seriesTotal: 3 }] },
+    { id: 'b', data: '2026-01-08', concluidoEm: '2026-01-08T10:00:00Z', exercicios: [{ nome: 'Supino', carga: 40, seriesFeitas: 2, seriesTotal: 3 }] }];
+  assert.deepEqual(L.ultimaVez(h, 'Supino'), { data: '2026-01-08', carga: 40, seriesFeitas: 2, seriesTotal: 3 });
+  assert.equal(L.ultimaVez(h, 'Remada'), null);
+  assert.equal(L.dataCurta('2026-01-08'), '08/01');
+});
+test('sugestaoCarga: +2,5 só com todas as séries e carga; some se a atual já é maior', () => {
+  const u = (c, f, t) => ({ carga: c, seriesFeitas: f, seriesTotal: t });
+  assert.equal(L.sugestaoCarga(u(40, 3, 3)), 42.5);
+  assert.equal(L.sugestaoCarga(u(40, 2, 3)), null);
+  assert.equal(L.sugestaoCarga(u(null, 3, 3)), null);
+  assert.equal(L.sugestaoCarga(u(40, 3, 3), 42.5), null);
+  assert.equal(L.sugestaoCarga(u(40, 3, 3), 41), 42.5);
+  assert.equal(L.sugestaoCarga(null), null);
+});
+test('backup antigo sem nota importa; nota é mantida e limitada a 140', () => {
+  const e = novo(); const bk = JSON.parse(L.exportar(e));
+  assert.equal(L.importar(JSON.stringify(bk)).treinos[0].exercicios[0].nota, undefined);
+  bk.treinos[0].exercicios[0].nota = 'x'.repeat(200);
+  assert.equal(L.importar(JSON.stringify(bk)).treinos[0].exercicios[0].nota.length, 140);
+});

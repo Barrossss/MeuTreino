@@ -329,3 +329,31 @@ export function iconeDoTreino(treino) {
   if (/superior|bra[çc]o|b[ií]ceps|tr[ií]ceps|peito|costas|ombro|tronco/.test(txt)) return 'braco';
   return 'halter';
 }
+
+// ---------- Sprint 8: treino mais inteligente ----------
+/** Última vez que o exercício (por nome, como o histórico e os recordes) apareceu no histórico, ou null. */
+export function ultimaVez(historico, nome) {
+  let melhor = null;
+  for (const r of historico) for (const e of r.exercicios || []) {
+    if (e.nome !== nome) continue;
+    if (!melhor || (r.concluidoEm || r.data) > (melhor.quando)) melhor = { quando: r.concluidoEm || r.data, data: r.data, carga: typeof e.carga === 'number' ? e.carga : null, seriesFeitas: e.seriesFeitas || 0, seriesTotal: e.seriesTotal || 0 };
+  }
+  if (!melhor) return null;
+  const { quando, ...res } = melhor;
+  return res;
+}
+
+/** Data curta dd/mm a partir de AAAA-MM-DD. */
+export function dataCurta(iso) {
+  const [, m, d] = String(iso).split('-');
+  return `${d}/${m}`;
+}
+
+/** Sugestão de carga: +2,5 kg sobre a última, se todas as séries foram feitas com carga registrada e a atual ainda é menor. Senão null. */
+export function sugestaoCarga(ultima, cargaAtual = null) {
+  if (!ultima || typeof ultima.carga !== 'number' || !(ultima.carga > 0)) return null;
+  if (!(ultima.seriesTotal > 0) || ultima.seriesFeitas < ultima.seriesTotal) return null;
+  const s = Math.round((ultima.carga + 2.5) * 100) / 100;
+  if (typeof cargaAtual === 'number' && cargaAtual >= s) return null;
+  return s;
+}
