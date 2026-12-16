@@ -1,7 +1,7 @@
 import * as L from './logica.js';
 
 const CHAVE = 'meutreino:v1';
-const VERSAO_APP = '0.6.3'; // mostrada em Mais > Sobre
+const VERSAO_APP = '0.7.0'; // mostrada em Mais > Sobre
 let estado = null;
 const $ = (s) => document.querySelector(s);
 const tela = $('#tela');
@@ -16,7 +16,9 @@ const ICONES = {
   seta: '<path d="M8.6 3.6 7 5.2 13.8 12 7 18.8l1.6 1.6L17 12z"/>',
   voltar: '<path d="M15.4 3.6 17 5.2 10.2 12 17 18.8l-1.6 1.6L7 12z"/>',
   ajuda: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 15h2v2h-2zm1-11a3.5 3.5 0 0 1 1.2 6.8c-.5.2-.7.5-.7 1V14h-2v-.3c0-1.3.8-2 1.6-2.3.5-.2.9-.6.9-1.2A1.5 1.5 0 0 0 10.5 9.5H8.6A3.4 3.4 0 0 1 12 6z"/>',
-  lixo: '<path d="M9 3h6l1 1.5h4V7H4V4.5h4zM5.5 8.5h13l-1 12.5h-11z"/>'
+  lixo: '<path d="M9 3h6l1 1.5h4V7H4V4.5h4zM5.5 8.5h13l-1 12.5h-11z"/>',
+  perna: '<path d="M8.5 2h6.2l1.3 8.2-1.4 4.3.9 5.5 3.4 1.3V23H5.5v-2.7l3.6-1.2-.5-5L7.2 9.4z"/>',
+  braco: '<path d="M2.5 19.5c0-6 2.4-10.5 6.6-11.8L10.4 3l3.2.9-.9 3.3c4.100.5 7.800 3.700 7.800 9.300 0 2.100-1.400 3-3.200 3H5.200c-1.600 0-2.700-.8-2.700-2zM9.800 12.500c-1.200 1.300-1.700 3-1.500 5h8c.1-2.700-1.100-4.600-3.100-5.300z" fill-rule="evenodd"/>'
 };
 function ico(nome, classe = '') {
   const el = document.createElement('span');
@@ -52,6 +54,7 @@ const dataBonita = (iso) => {
 function salvar() {
   try { localStorage.setItem(CHAVE, JSON.stringify({ app: 'MeuTreino', ...estado })); }
   catch { avisar('Não consegui salvar (armazenamento cheio?).'); }
+  atualizarTela();
 }
 async function carregar() {
   const bruto = localStorage.getItem(CHAVE);
@@ -63,6 +66,24 @@ async function carregar() {
   estado = L.estadoDaFichaInicial(await r.json());
   salvar();
 }
+
+// ---------- tela acesa durante o treino (Screen Wake Lock) ----------
+let wake = null, pedindoTela = false;
+function querTelaAcesa() {
+  return !!(estado && estado.config.telaAcesa && L.sessaoTemMarcas(estado.sessao) && document.visibilityState === 'visible');
+}
+async function atualizarTela() {
+  if (pedindoTela) return;
+  pedindoTela = true;
+  try {
+    if (querTelaAcesa() && !wake && navigator.wakeLock) {
+      const w = await navigator.wakeLock.request('screen');
+      wake = w; w.addEventListener('release', () => { if (wake === w) wake = null; });
+    }
+    if (!querTelaAcesa() && wake) { const w = wake; wake = null; await w.release(); }
+  } catch { /* sem a API, ou o sistema recusou: segue sem tela acesa, em silêncio */ } finally { pedindoTela = false; }
+}
+document.addEventListener('visibilitychange', atualizarTela);
 
 // ---------- cronômetro de descanso ----------
 let desc = null; // {fim, total, avisou}
@@ -78,13 +99,17 @@ function bip() {
     o.start(); o.stop(audioCtx.currentTime + 0.3);
   } catch { /* sem áudio */ }
 }
+const RAIO_ANEL = 46, CIRC_ANEL = 2 * Math.PI * RAIO_ANEL;
 function iniciarDescanso(segundos) {
   if (!(segundos >= 1)) return;
   audio();
-  desc = { fim: Date.now() + segundos * 1000, avisou: false, modo: '' };
+  desc = { fim: Date.now() + segundos * 1000, total: segundos, avisou: false };
   tickDescanso();
 }
 function fecharDescanso() { desc = null; tickDescanso(); }
+function ajustarDescanso(ms) { if (!desc) return; desc.fim += ms; desc.total = Math.max(desc.total, Math.ceil((desc.fim - Date.now()) / 1000)); tickDescanso(); }
+const textoTempo = (s) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : String(s));
+// O tempo vem sempre da hora de término (Date.now), nunca de contagem de ticks: não atrasa com a tela apagada.
 function tickDescanso() {
   const el = $('#descanso');
   if (!desc) { el.classList.remove('aberto'); el.dataset.modo = ''; return; }
@@ -93,16 +118,25 @@ function tickDescanso() {
     if (!desc.avisou) { desc.avisou = true; if (estado.config.som) navigator.vibrate?.([300, 150, 300, 150, 300]); bip(); }
     if (el.dataset.modo !== 'fim') {
       el.dataset.modo = 'fim'; el.className = 'descanso fim aberto';
-      el.replaceChildren(h('div', { class: 'tempo' }, 'Hora da próxima série!'), h('button', { onclick: fecharDescanso }, 'OK'));
+      el.replaceChildren(h('div', { class: 'tempo-fim' }, 'Hora da próxima série!'), h('button', { onclick: fecharDescanso }, 'OK'));
     }
     return;
   }
-  const texto = `${String(Math.floor(resta / 60)).padStart(2, '0')}:${String(resta % 60).padStart(2, '0')}`;
-  if (el.dataset.modo === 'conta') { el.querySelector('.tempo').textContent = texto; return; }
-  el.dataset.modo = 'conta'; el.className = 'descanso aberto';
-  el.replaceChildren(h('div', { class: 'tempo' }, texto),
-    h('button', { onclick: () => { desc.fim += 15000; tickDescanso(); } }, '+15 s'),
-    h('button', { onclick: fecharDescanso }, 'Pular'));
+  const frac = Math.max(0, Math.min(1, (desc.fim - Date.now()) / (desc.total * 1000)));
+  if (el.dataset.modo !== 'conta') {
+    el.dataset.modo = 'conta'; el.className = 'descanso aberto';
+    const anel = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    anel.setAttribute('viewBox', '0 0 100 100'); anel.setAttribute('aria-hidden', 'true');
+    anel.innerHTML = `<circle class="anel-fundo" cx="50" cy="50" r="${RAIO_ANEL}"/><circle class="anel-resta" cx="50" cy="50" r="${RAIO_ANEL}" stroke-dasharray="${CIRC_ANEL}"/>`;
+    el.replaceChildren(
+      h('div', { class: 'relogio', role: 'timer', 'aria-label': 'Tempo de descanso' }, anel, h('div', { class: 'tempo' }, h('b'), h('small', {}, 'segundos'))),
+      h('div', { class: 'desc-botoes' },
+        h('div', { class: 'acoes' }, h('button', { class: 'mini', 'aria-label': 'Menos 15 segundos', onclick: () => ajustarDescanso(-15000) }, '−15 s'),
+          h('button', { class: 'mini', 'aria-label': 'Mais 15 segundos', onclick: () => ajustarDescanso(15000) }, '+15 s')),
+        h('button', { class: 'pular', onclick: fecharDescanso }, 'Pular')));
+  }
+  el.querySelector('.tempo b').textContent = textoTempo(resta);
+  el.querySelector('.anel-resta').style.strokeDashoffset = String(CIRC_ANEL * (1 - frac));
 }
 setInterval(() => { if (desc) tickDescanso(); }, 250);
 document.addEventListener('visibilitychange', () => { if (desc) tickDescanso(); });
@@ -125,15 +159,16 @@ function desenhar(animar = false) {
   if (r[0] === 'backup') { irSemHistorico(['mais']); return; } // a antiga tela de Backup virou a página Mais
   const prog = L.rotaProgresso(r[0], opcaoProgresso);
   if (prog.progresso) opcaoProgresso = prog.opcao; // lembra a última opção usada
-  abaAtual = prog.progresso ? 'progresso' : ({ '': 'hoje', dia: 'hoje', ex: 'hoje', fichas: 'fichas', mais: 'mais' }[r[0]] || 'hoje');
+  abaAtual = prog.progresso ? 'progresso' : ({ '': 'hoje', dia: 'hoje', ex: 'hoje', fichas: 'fichas', mais: 'mais', resumo: 'progresso' }[r[0]] || 'hoje');
   marcarAba();
   const semNome = !L.nomeValido(estado.nome); // sem nome o app fica bloqueado na tela do nome
   document.body.classList.toggle('sem-nome', semNome);
-  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, progresso: telaProgresso, historico: telaProgresso, evolucao: telaProgresso, fichas: telaFichas, mais: telaMais };
+  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, progresso: telaProgresso, historico: telaProgresso, evolucao: telaProgresso, fichas: telaFichas, mais: telaMais, resumo: telaResumo };
   const pedida = dirPedida; dirPedida = null;
   tela.replaceChildren();
   if (semNome) telaNome(); else (telas[r[0]] || telaInicio)(r);
   tela.classList.toggle('ex-fit', !semNome && r[0] === 'ex');
+  tela.classList.toggle('com-brilho', !semNome && !r[0]);
   const nivel = r[0] in NIVEL ? NIVEL[r[0]] : -1;
   if (animar) {
     let dir = 'fade';
@@ -184,6 +219,14 @@ function telaNome() {
   campo.addEventListener('input', () => { ok.disabled = !L.nomeValido(campo.value); });
   campo.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') guardar(); });
 }
+// anel de progresso em SVG (o traço cresce com stroke-dashoffset)
+function anelProgresso(feitas, total) {
+  const f = total ? feitas / total : 0, c = 2 * Math.PI * 21;
+  const d = h('div', { class: 'anel-prog', role: 'img', 'aria-label': `${feitas} de ${total} séries` });
+  d.innerHTML = `<svg viewBox="0 0 50 50" aria-hidden="true"><circle class="anel-fundo" cx="25" cy="25" r="21"/><circle class="anel-resta" cx="25" cy="25" r="21" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - f)}"/></svg>`;
+  d.append(h('span', {}, h('b', {}, `${feitas}/${total}`), h('small', {}, 'séries')));
+  return d;
+}
 function telaInicio() {
   limparSessaoVelha();
   tela.append(h('h1', {}, L.saudacao(estado.nome)), h('p', { class: 'sub' }, 'Selecione o seu dia de treino'));
@@ -192,8 +235,9 @@ function telaInicio() {
     return;
   }
   const s = estado.sessao;
-  if (s && L.sessaoTemMarcas(s)) {
-    const t = L.acharTreino(estado, s.treinoId), p = L.progresso(s);
+  const andamento = s && L.sessaoTemMarcas(s) ? { id: s.treinoId, p: L.progresso(s) } : null;
+  if (andamento) {
+    const t = L.acharTreino(estado, andamento.id), p = andamento.p;
     tela.append(h('a', { class: 'card destaque continuar', href: '#/dia/' + encodeURIComponent(t.id) },
       h('div', { class: 'cresce' }, h('div', { class: 'etiqueta' }, 'Continuar treino'), h('div', { class: 'nome grande-nome' }, t.nome),
         h('div', { class: 'mudo' }, `${p.feitas} de ${p.total} séries feitas`), barra(p.feitas, p.total)), ico('seta')));
@@ -202,10 +246,12 @@ function telaInicio() {
   if (!rec) tela.append(h('div', { class: 'descanso-aviso' }, ico('lua'), h('span', {}, 'Hoje é dia de descanso. Se quiser, treine mesmo assim:')));
   for (const t of estado.treinos) {
     const eh = t.id === rec;
+    const lado = andamento && andamento.id === t.id ? anelProgresso(andamento.p.feitas, andamento.p.total) : ico('seta');
     tela.append(h('a', { class: 'card linha dia' + (eh ? ' recomendado' : ''), href: '#/dia/' + encodeURIComponent(t.id) },
+      h('span', { class: 'musculo' }, ico(L.iconeDoTreino(t))),
       h('div', { class: 'cresce' }, eh ? h('div', { class: 'etiqueta' }, 'Recomendado hoje') : null,
         h('div', { class: 'nome grande-nome' }, t.nome), h('div', { class: 'mudo' }, t.descricao),
-        h('div', { class: 'mudo' }, `${t.exercicios.length} exercício${t.exercicios.length === 1 ? '' : 's'}`)), ico('seta')));
+        h('div', { class: 'mudo' }, `${t.exercicios.length} exercício${t.exercicios.length === 1 ? '' : 's'}`)), lado));
   }
 }
 // barra de progresso: a largura é um scaleX, então cresce suave (só transform)
@@ -225,8 +271,9 @@ function telaDia(r) {
   if (!abrirSessao(t)) { irSemHistorico(['']); return; }
   const s = estado.sessao, p = L.progresso(s);
   tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/' }, ico('voltar'), 'Início')),
-    h('h1', {}, t.nome), h('p', { class: 'sub' }, t.descricao),
-    h('div', { class: 'card destaque' }, barra(p.feitas, p.total, 'dia-' + t.id), h('div', { class: 'mudo' }, `${p.feitas} de ${p.total} séries feitas`)));
+    h('div', { class: 'cab-dia' }, h('h1', {}, t.nome), h('p', { class: 'sub' }, t.descricao),
+      h('div', { class: 'mudo' }, `${t.exercicios.length} exercício${t.exercicios.length === 1 ? '' : 's'}`),
+      barra(p.feitas, p.total, 'dia-' + t.id), h('div', { class: 'mudo' }, `${p.feitas} de ${p.total} séries feitas`)));
   for (const e of t.exercicios) {
     const marcas = s.feitas[e.id] || [];
     const feitas = marcas.filter(Boolean).length;
@@ -245,16 +292,33 @@ function concluir() {
   estado = L.concluirSessao(estado);
   salvar(); fecharDescanso();
   ultimaBarra.clear();
-  celebrar(() => { avisar('Treino salvo no histórico!'); irSemHistorico(['historico']); });
+  irSemHistorico(['resumo', estado.historico[0].id]);
 }
-// Comemoração discreta: um anel laranja que se completa, com o check no meio. Sem emoji.
-function celebrar(depois) {
-  const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const f = h('div', { class: 'festa' + (reduz ? ' reduz' : ''), role: 'status' });
-  f.innerHTML = '<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="anel-fundo" cx="60" cy="60" r="52"/><circle class="anel" cx="60" cy="60" r="52" pathLength="100"/><path class="visto" d="M38 62l16 16 30-34" pathLength="100"/></svg>';
-  f.append(h('div', { class: 'festa-txt' }, 'Treino concluído!'));
-  document.body.append(f);
-  setTimeout(() => { f.remove(); depois(); }, reduz ? 700 : 1500);
+// Anel laranja que se completa, com o check no meio (a comemoração). Sem emoji.
+function anelFesta() {
+  const f = h('div', { class: 'festa cabeca', 'aria-hidden': 'true' });
+  f.innerHTML = '<svg viewBox="0 0 120 120"><circle class="anel-fundo" cx="60" cy="60" r="52"/><circle class="anel" cx="60" cy="60" r="52" pathLength="100"/><path class="visto" d="M38 62l16 16 30-34" pathLength="100"/></svg>';
+  return f;
+}
+let resumoVeioDoHistorico = false;
+function telaResumo(r) {
+  const reg = estado.historico.find((x) => x.id === r[1]);
+  if (!reg) { irSemHistorico(['historico']); return; }
+  const veio = resumoVeioDoHistorico; resumoVeioDoHistorico = false;
+  const sf = L.seriesDoRegistro(reg), dur = L.duracaoSegundos(reg), recs = L.recordesDoDia(estado.historico, reg);
+  const dado = (rot, val) => h('div', { class: 'card dado' }, h('div', { class: 'valor' }, val), h('div', { class: 'mudo' }, rot));
+  tela.append(
+    veio ? h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/historico' }, ico('voltar'), 'Histórico')) : null,
+    anelFesta(),
+    h('h1', { class: 'centro' }, veio ? reg.treinoNome : 'Treino concluído!'),
+    h('p', { class: 'sub centro' }, veio ? dataBonita(reg.data) : `${reg.treinoNome} · ${dataBonita(reg.data)}`),
+    h('div', { class: 'dados' }, dado('Duração', L.formatarDuracao(dur)), dado('Séries feitas', `${sf.feitas}/${sf.total}`),
+      dado('Volume total', L.formatarVolume(L.volumeTotal(reg))), dado('Recordes', String(recs.length))),
+    h('h2', {}, 'Recordes do dia'),
+    recs.length ? recs.map((x) => h('div', { class: 'card linha' }, h('div', { class: 'cresce' }, h('div', { class: 'nome' }, x.nome),
+        h('div', { class: 'mudo' }, `antes: ${L.formatarCarga(x.anterior)}`)), h('span', { class: 'chip' }, L.formatarCarga(x.carga))))
+      : h('div', { class: 'card mudo' }, 'Nenhum recorde de carga neste treino. Continue firme.'),
+    h('a', { class: 'btn grande', style: 'margin-top:8px;width:100%', href: '#/' }, 'Voltar ao início'));
 }
 
 // ---------- Detalhe do exercício ----------
@@ -312,7 +376,8 @@ function telaHistorico(alvo = tela) {
   if (!estado.historico.length) { alvo.append(h('div', { class: 'vazio' }, 'Nada por aqui ainda. Conclua um treino para ele aparecer.')); return; }
   for (const reg of estado.historico) {
     alvo.append(h('div', { class: 'card' },
-      h('div', { class: 'linha' }, h('div', { class: 'cresce' }, h('div', { class: 'nome' }, reg.treinoNome), h('div', { class: 'mudo' }, dataBonita(reg.data))),
+      h('div', { class: 'linha' }, h('a', { class: 'cresce reg-link', href: '#/resumo/' + encodeURIComponent(reg.id), 'aria-label': 'Ver resumo de ' + reg.treinoNome, onclick: () => { resumoVeioDoHistorico = true; } },
+          h('div', { class: 'nome' }, reg.treinoNome), h('div', { class: 'mudo' }, dataBonita(reg.data))),
         h('button', { class: 'sec perigo mini', 'aria-label': 'Excluir registro', onclick: () => {
           if (!confirm('Excluir este treino do histórico?')) return;
           estado.historico = estado.historico.filter((x) => x.id !== reg.id); salvar(); redesenhar(); } }, ico('lixo'))),
@@ -503,6 +568,9 @@ function telaMais() {
   const chave = h('button', { class: 'chave', role: 'switch', 'aria-checked': String(estado.config.som), 'aria-label': 'Som e vibração ao fim do descanso', onclick: () => {
     estado.config.som = !estado.config.som; salvar(); chave.setAttribute('aria-checked', estado.config.som);
   } }, h('i'));
+  const chaveTela = h('button', { class: 'chave', role: 'switch', 'aria-checked': String(estado.config.telaAcesa), 'aria-label': 'Manter a tela acesa durante o treino', onclick: () => {
+    estado.config.telaAcesa = !estado.config.telaAcesa; salvar(); chaveTela.setAttribute('aria-checked', estado.config.telaAcesa);
+  } }, h('i'));
   const arq = h('input', { type: 'file', accept: 'application/json,.json', style: 'display:none', onchange: (ev) => importarArquivo(ev, msg) });
   // apagar tudo: duas etapas, com texto claro de que não tem volta
   const zona = h('div', { class: 'apagar' });
@@ -517,6 +585,7 @@ function telaMais() {
     h('h2', { class: 'mais-sec' }, 'Backup'), h('div', { class: 'card' }, h('div', { class: 'mudo' }, 'Exporta ou importa um arquivo com fichas, histórico e nome. Importar substitui tudo.'),
       h('div', { class: 'acoes' }, h('button', { onclick: exportarArquivo }, 'Exportar'), h('button', { class: 'sec', onclick: () => arq.click() }, 'Importar')), arq, msg),
     h('h2', { class: 'mais-sec' }, 'Som e vibração'), h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Avisar o fim do descanso com bipe e vibração'), chave),
+    h('h2', { class: 'mais-sec' }, 'Tela'), h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Manter a tela acesa durante o treino'), chaveTela),
     h('h2', { class: 'mais-sec' }, 'Sobre o app'), h('div', { class: 'card' },
       h('div', { class: 'mudo' }, `MeuTreino, versão ${VERSAO_APP}`), h('div', { class: 'mudo' }, 'Animações: personagem 3D Quaternius (CC0)'), h('div', { class: 'mudo' }, 'Seus dados ficam só neste telefone.')),
     h('h2', { class: 'mais-sec' }, 'Zona de risco'), h('div', { class: 'card' }, zona));

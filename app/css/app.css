@@ -47,11 +47,22 @@ label{display:block;font-weight:700;font-size:15px;margin:12px 0 4px}
 .ico svg{width:1.2em;height:1.2em;fill:currentColor}
 .ico.grande{display:block;margin:0 auto 8px;color:var(--laranja)}
 .ico.grande svg{width:56px;height:56px}
-.descanso{position:fixed;left:12px;right:12px;bottom:calc(76px + var(--pad-nav));background:var(--card2);border:2px solid var(--laranja);color:#fff;border-radius:var(--r);padding:10px 14px;display:flex;align-items:center;gap:10px;z-index:6;box-shadow:0 4px 18px #000;transform:translateY(160%);opacity:0;pointer-events:none;transition:transform .35s var(--curva),opacity .25s}
+.descanso{position:fixed;left:12px;right:12px;bottom:calc(76px + var(--pad-nav));max-width:540px;margin:0 auto;background:var(--card2);border:2px solid var(--laranja);color:#fff;border-radius:20px;padding:12px 14px;display:flex;align-items:center;gap:14px;z-index:6;box-shadow:0 4px 18px #000;transform:translateY(160%);opacity:0;pointer-events:none;transition:transform .35s var(--curva),opacity .25s}
 .descanso.aberto{transform:none;opacity:1;pointer-events:auto}
-.descanso .tempo{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;flex:1}
+.relogio{position:relative;flex:none;width:112px;height:112px}
+.relogio svg{width:100%;height:100%;transform:rotate(-90deg)}
+.relogio circle{fill:none;stroke-width:7;stroke-linecap:round}
+.relogio .anel-fundo{stroke:var(--linha)}
+.relogio .anel-resta{stroke:var(--laranja);stroke-dashoffset:0;transition:stroke-dashoffset .3s linear}
+.relogio .tempo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.relogio .tempo b{font-size:38px;line-height:1;font-weight:800}
+.relogio .tempo small{font-size:11px;color:var(--mudo);letter-spacing:.06em;text-transform:uppercase;margin-top:2px}
+.desc-botoes{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.desc-botoes .acoes{margin:0}
+.descanso .tempo-fim{font-size:22px;font-weight:800;flex:1}
 .descanso.fim{background:var(--laranja);color:#000;animation:pisca .6s 6 alternate}
-.descanso button{background:transparent;color:var(--laranja);box-shadow:inset 0 0 0 2px var(--laranja);min-height:44px}
+.descanso button{background:transparent;color:var(--laranja);box-shadow:inset 0 0 0 2px var(--laranja);min-height:44px;padding:0 10px}
+.descanso button.pular{background:var(--laranja);color:#000;box-shadow:none}
 .descanso.fim button{color:#000;box-shadow:inset 0 0 0 2px #000}
 @keyframes pisca{to{filter:brightness(1.25)}}
 .toast{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 10px);background:var(--laranja);color:#000;font-weight:700;border-radius:var(--pilula);padding:12px 14px;z-index:9;text-align:center}
@@ -102,6 +113,7 @@ svg.graf{width:100%;height:auto;background:var(--card);border:1px solid var(--li
 .festa-txt{font-size:22px;font-weight:800;animation:surge .5s var(--curva) .8s both}
 @keyframes anel{to{stroke-dashoffset:0}}
 @media (prefers-reduced-motion:reduce){
+  .relogio .anel-resta{transition:none}
   #tela .surge,#tela.entra-frente>.surge,#tela.entra-volta>.surge{animation:entra-fade .15s linear both;animation-delay:0s}
   .serie.pop,.serie.pop svg,.festa-txt{animation:entra-fade .15s linear both}
   .festa .anel,.festa .visto{animation:none;stroke-dashoffset:0}
@@ -171,3 +183,34 @@ body.sem-nome #abas{display:none}
 
 /* ---------- página Mais ---------- */
 .mais-sec{font-size:15px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--laranja);margin:22px 0 8px}
+
+/* ---------- enfeites (Sprint 7): sem vidro, sem blur ---------- */
+main{position:relative;isolation:isolate}
+/* brilho radial laranja, fixo no topo da página inicial */
+#tela.com-brilho::before{content:"";position:absolute;left:0;right:0;top:0;height:260px;z-index:-1;pointer-events:none;opacity:.18;background:radial-gradient(ellipse 80% 100% at 25% 0,var(--laranja) 0,#F7944300 70%)}
+.card.dia{gap:14px}
+.musculo{flex:none;width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#F794431f;box-shadow:inset 0 0 0 1.5px #F7944359;color:var(--laranja)}
+.card.dia .musculo .ico{color:var(--laranja)}
+.card.dia .musculo .ico svg{width:26px;height:26px}
+.anel-prog{position:relative;flex:none;width:58px;height:58px}
+.anel-prog svg{width:100%;height:100%;transform:rotate(-90deg)}
+.anel-prog circle{fill:none;stroke-width:5;stroke-linecap:round}
+.anel-prog .anel-fundo{stroke:var(--linha)}
+.anel-prog .anel-resta{stroke:var(--laranja)}
+.anel-prog span{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
+.anel-prog b{font-size:13px;font-weight:800}
+.anel-prog small{font-size:9px;color:var(--mudo);text-transform:uppercase;letter-spacing:.04em}
+/* cabeçalho do treino do dia: faixa em gradiente do laranja ao transparente */
+.cab-dia{margin:0 0 14px;padding:14px 14px 4px;border-radius:var(--r);border:1px solid var(--linha);background:linear-gradient(135deg,#F7944373 0,#F7944300 85%),var(--card)}
+.cab-dia h1{margin:0}
+.cab-dia .sub{margin:2px 0 4px}
+.cab-dia .barra{margin:10px 0 8px}
+.cab-dia>.mudo:last-child{margin-bottom:10px}
+/* resumo do treino */
+.centro{text-align:center}
+.festa.cabeca{position:static;inset:auto;z-index:auto;background:none;animation:none;padding:4px 0 0;gap:0}
+.festa.cabeca svg{width:104px;height:104px}
+.dados{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card.dado{text-align:center;margin:0;padding:14px 8px}
+.card.dado .valor{font-size:24px;font-weight:800;color:var(--laranja);font-variant-numeric:tabular-nums}
+.reg-link{color:inherit;text-decoration:none;min-height:44px;display:block}
