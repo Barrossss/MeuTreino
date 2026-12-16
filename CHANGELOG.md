@@ -5,3 +5,9 @@
 ## 0.1.0 - 2026-12-16
 - Amostra aprovada do banco extensor: personagem 3D CC0 (Quaternius) com cabelo em coque, câmera fixa de cima em 3/4, quadríceps em vermelho, animação WebP de 24 quadros (`amostras/extensor.webp`).
 - Ferramenta de geração dos quadros em `ferramentas/` (three.js local em `vendor/`).
+
+## 0.2.0 - 2026-12-16
+- App v1 em `app/`: treino do dia (Seg D1, Ter D2, Qua D3, Qui D1, Sex D2), detalhe com animação, marcação de séries, cronômetro de descanso, histórico, evolução de carga, cadastro de fichas, backup JSON, PWA offline.
+- Ficha inicial do usuário (3 dias, 21 exercícios).
+- Animações do Dia 1 (6) em `app/animacoes/` e gerador reutilizável em `ferramentas/` (`node ferramentas/gerar.mjs <id>|todos`).
+- Pendente: animações dos Dias 2 e 3; hospedagem para instalar no iPhone.
