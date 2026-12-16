@@ -32,7 +32,7 @@ export default {
       for (const s of [-1, 1]) {
         const l = b.lado(s);
         const sh = wp('upperarm_' + l);
-        const E = sh.clone().add(v(s * 0.035, -Ub, 0.03));
+        const E = sh.clone().add(v(s * 0.035, -Ub, 0.045 + 0.06 * p));
         const f = v(0, -Math.cos(theta), Math.sin(theta));
         const punho = E.clone().addScaledVector(f, Lf);
         const d = f.clone(), palma = v(0, Math.sin(theta), Math.cos(theta));
