@@ -3,7 +3,7 @@
 // Joelhos quase estendidos, tronco reto; só o tornozelo se move. Câmera por trás para mostrar a panturrilha.
 import { THREE, DEG, M, v, rbox, box, cyl, between, mesh, idaEVolta, lerp } from '../base.js';
 
-const ALFA_BAIXO = -15, ALFA_ALTO = 50;   // ângulo do pé em relação ao chão (graus); negativo = calcanhar abaixo do degrau
+const ALFA_BAIXO = -15, ALFA_ALTO = 62;   // ângulo do pé em relação ao chão (graus); negativo = calcanhar abaixo do degrau
 const DEGRAU = 0.12;                      // altura do degrau
 const HZ = -0.03;
 
@@ -11,7 +11,7 @@ export default {
   id: 'panturrilha-em-pe',
   titulo: 'Panturrilha em pé',
   musculos: ['panturrilha'],
-  camera: { pos: [2.3, 2.4, -3.1], alvo: [0, 0.85, 0.2], fov: 36 },
+  camera: { pos: [3.4, 1.5, -1.6], alvo: [0, 0.8, 0.2], fov: 38 },
   async montar(b) {
     const { scene, wp, aim, medidas } = b;
     b.sombra(2.2, [0, 0.6, 0.1]);

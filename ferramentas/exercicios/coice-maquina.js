@@ -9,7 +9,7 @@ export default {
   id: 'coice-maquina',
   titulo: 'Coice na máquina',
   musculos: ['gluteo'],
-  camera: { pos: [2.3, 2.1, -2.9], alvo: [0, 0.82, 0.12], fov: 36 },
+  camera: { pos: [3.3, 1.5, -1.5], alvo: [0, 0.78, -0.1], fov: 36 },
   async montar(b) {
     const { scene, wp, aim, medidas } = b;
     const { coxa: L1, canela: L2, tornozeloY: Ay, bolaY, pe: Lpe } = medidas;
@@ -49,7 +49,7 @@ export default {
       b.perna('r', v(-0.115, PL + Ay, 0.0), v(-0.05, 0.2, 1));
       b.pe('r', v(0, bolaY - Ay, Lpe));
       // perna de trabalho (lado +x)
-      const phi = lerp(25, -32, p) * DEG, kap = lerp(95, 25, p) * DEG;
+      const phi = lerp(15, -42, p) * DEG, kap = lerp(80, 12, p) * DEG;
       const hip = wp('thigh_l');
       const K = hip.clone().add(v(0, -Math.cos(phi), Math.sin(phi)).multiplyScalar(L1));
       const sg = phi - kap;
