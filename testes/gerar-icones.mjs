@@ -1,4 +1,4 @@
-// Gera os ícones PNG do app (halter desenhado por código). Uso: node testes/gerar-icones.mjs
+// Gera os ícones PNG do app (halter laranja sobre preto). Uso: node testes/gerar-icones.mjs
 import { deflateSync } from 'node:zlib';
 import { writeFileSync, mkdirSync } from 'node:fs';
 const crcT = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
@@ -15,7 +15,7 @@ function png(n) {
       const x = (i + 0.5) / n, y = (j + 0.5) / n;
       const branco = rr(x, y, 0.30, 0.46, 0.70, 0.54, 0.04) || rr(x, y, 0.20, 0.34, 0.30, 0.66, 0.04) || rr(x, y, 0.70, 0.34, 0.80, 0.66, 0.04)
         || rr(x, y, 0.12, 0.41, 0.20, 0.59, 0.03) || rr(x, y, 0.80, 0.41, 0.88, 0.59, 0.03);
-      const c = branco ? [255, 255, 255] : [15, 118, 110];
+      const c = branco ? [247, 148, 67] : [0, 0, 0];
       const o = j * (n * 4 + 1) + 1 + i * 4; raw[o] = c[0]; raw[o + 1] = c[1]; raw[o + 2] = c[2]; raw[o + 3] = 255;
     }
   }

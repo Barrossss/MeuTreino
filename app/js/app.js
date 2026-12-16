@@ -5,6 +5,21 @@ let estado = null;
 const $ = (s) => document.querySelector(s);
 const tela = $('#tela');
 
+// ---------- ícones (SVG chapado, desenhado aqui) ----------
+const ICONES = {
+  lua: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
+  check: '<path d="M9.2 16.6 5 12.4l-1.9 1.9 6.1 6.1L21 8.6l-1.9-1.9z"/>',
+  cima: '<path d="M12 6 4.5 17h15z"/>',
+  baixo: '<path d="M12 18 4.5 7h15z"/>',
+  lixo: '<path d="M9 3h6l1 1.5h4V7H4V4.5h4zM5.5 8.5h13l-1 12.5h-11z"/>'
+};
+function ico(nome, classe = '') {
+  const el = document.createElement('span');
+  el.className = 'ico ' + classe; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = '<svg viewBox="0 0 24 24">' + ICONES[nome] + '</svg>';
+  return el;
+}
+
 // ---------- utilidades de DOM ----------
 function h(tag, attrs = {}, ...filhos) {
   const el = document.createElement(tag);
@@ -138,13 +153,13 @@ function telaHoje() {
   }
   const s = estado.sessao;
   if (!s) {
-    tela.append(h('div', { class: 'card vazio' }, h('div', { style: 'font-size:40px' }, '😴'), h('div', { class: 'nome' }, 'Hoje é dia de descanso'),
+    tela.append(h('div', { class: 'card vazio' }, ico('lua', 'grande'), h('div', { class: 'nome' }, 'Hoje é dia de descanso'),
       h('div', { class: 'mudo' }, 'Se quiser treinar mesmo assim, escolha um treino:')), seletorTreino());
     return;
   }
   const t = L.acharTreino(estado, s.treinoId);
   const p = L.progresso(s);
-  tela.append(h('div', { class: 'card' }, h('div', { class: 'nome', style: 'font-size:20px' }, t.nome), h('div', { class: 'mudo' }, t.descricao),
+  tela.append(h('div', { class: 'card destaque' }, h('div', { class: 'nome', style: 'font-size:20px' }, t.nome), h('div', { class: 'mudo' }, t.descricao),
     h('div', { class: 'barra' }, h('i', { style: `width:${p.total ? (100 * p.feitas) / p.total : 0}%` })),
     h('div', { class: 'mudo' }, `${p.feitas} de ${p.total} séries feitas`)));
   for (const e of t.exercicios) {
@@ -153,7 +168,7 @@ function telaHoje() {
     const completo = feitas === marcas.length;
     tela.append(h('a', { class: 'card linha', href: '#/ex/' + encodeURIComponent(e.id) },
       h('div', { class: 'cresce' }, h('div', { class: 'nome' }, e.nome), h('div', { class: 'mudo' }, `${e.series} × ${e.reps} · ${L.formatarCarga(s.cargas[e.id])}`)),
-      h('span', { class: 'chip' }, completo ? '✓ feito' : `${feitas}/${marcas.length}`)));
+      h('span', { class: 'chip' }, completo ? [ico('check'), 'feito'] : `${feitas}/${marcas.length}`)));
   }
   tela.append(h('button', { class: 'grande', style: 'margin-top:8px', disabled: p.feitas === 0, onclick: concluir }, 'Concluir treino'),
     h('h2', {}, 'Outro treino'), seletorTreino(),
@@ -165,7 +180,7 @@ function concluir() {
   if (p.feitas < p.total && !confirm(`Você fez ${p.feitas} de ${p.total} séries. Concluir assim mesmo?`)) return;
   estado = L.concluirSessao(estado);
   salvar(); fecharDescanso();
-  avisar('Treino salvo no histórico! 💪');
+  avisar('Treino salvo no histórico!');
   ir(['historico']);
 }
 
@@ -205,7 +220,7 @@ function telaExercicio(r) {
         estado.sessao = res.sessao; salvar();
         if (res.marcada && i < marcas.length - 1) iniciarDescanso(e.descanso);
         redesenhar();
-      } }, f ? '✓' : i + 1))),
+      } }, f ? ico('check') : i + 1))),
     h('label', { for: 'desc' }, 'Descanso entre séries (segundos)'),
     h('input', { id: 'desc', inputmode: 'numeric', value: e.descanso, onchange: (ev) => {
       const n = parseInt(ev.target.value, 10);
@@ -224,7 +239,7 @@ function telaHistorico() {
       h('div', { class: 'linha' }, h('div', { class: 'cresce' }, h('div', { class: 'nome' }, reg.treinoNome), h('div', { class: 'mudo' }, dataBonita(reg.data))),
         h('button', { class: 'sec perigo mini', 'aria-label': 'Excluir registro', onclick: () => {
           if (!confirm('Excluir este treino do histórico?')) return;
-          estado.historico = estado.historico.filter((x) => x.id !== reg.id); salvar(); redesenhar(); } }, '🗑')),
+          estado.historico = estado.historico.filter((x) => x.id !== reg.id); salvar(); redesenhar(); } }, ico('lixo'))),
       reg.exercicios.map((e) => h('div', { class: 'mudo', style: 'margin-top:6px' }, h('b', { style: 'color:var(--txt)' }, e.nome), ` — ${e.seriesFeitas}/${e.seriesTotal} séries · ${L.formatarCarga(e.carga)}`))));
   }
 }
@@ -245,15 +260,15 @@ function grafico(pontos) {
   const svg = n('svg', { viewBox: `0 0 ${W} ${H}`, class: 'graf', role: 'img', 'aria-label': 'Gráfico da carga ao longo do tempo' });
   for (let k = 0; k <= 3; k++) {
     const v = min + ((max - min) * k) / 3, yy = y(v);
-    svg.append(n('line', { x1: ml, x2: W - mr, y1: yy, y2: yy, stroke: '#dbe5e3' }),
-      n('text', { x: ml - 6, y: yy + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#5b6f6c' }, String(Math.round(v * 10) / 10).replace('.', ',')));
+    svg.append(n('line', { x1: ml, x2: W - mr, y1: yy, y2: yy, stroke: '#333333' }),
+      n('text', { x: ml - 6, y: yy + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#B3B3B3' }, String(Math.round(v * 10) / 10).replace('.', ',')));
   }
-  svg.append(n('polyline', { points: pontos.map((p, i) => `${x(i)},${y(p.carga)}`).join(' '), fill: 'none', stroke: '#0f766e', 'stroke-width': 3, 'stroke-linejoin': 'round' }));
-  pontos.forEach((p, i) => svg.append(n('circle', { cx: x(i), cy: y(p.carga), r: 5, fill: '#14b8a6', stroke: '#fff', 'stroke-width': 2 })));
-  const rot = (i, anc) => svg.append(n('text', { x: x(i), y: H - 10, 'text-anchor': anc, 'font-size': 11, fill: '#5b6f6c' }, dataBonita(pontos[i].data).slice(5)));
+  svg.append(n('polyline', { points: pontos.map((p, i) => `${x(i)},${y(p.carga)}`).join(' '), fill: 'none', stroke: '#F79443', 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+  pontos.forEach((p, i) => svg.append(n('circle', { cx: x(i), cy: y(p.carga), r: 5, fill: '#F79443', stroke: '#000', 'stroke-width': 2 })));
+  const rot = (i, anc) => svg.append(n('text', { x: x(i), y: H - 10, 'text-anchor': anc, 'font-size': 11, fill: '#B3B3B3' }, dataBonita(pontos[i].data).slice(5)));
   rot(0, pontos.length === 1 ? 'middle' : 'start');
   if (pontos.length > 1) rot(pontos.length - 1, 'end');
-  svg.append(n('text', { x: 4, y: 12, 'font-size': 11, fill: '#5b6f6c' }, 'kg'));
+  svg.append(n('text', { x: 4, y: 12, 'font-size': 11, fill: '#B3B3B3' }, 'kg'));
   return svg;
 }
 function telaEvolucao(r) {
@@ -289,8 +304,8 @@ function telaFichas(r) {
   tela.append(h('h2', {}, 'Treinos'));
   estado.treinos.forEach((t, i) => tela.append(h('div', { class: 'card linha' },
     h('a', { class: 'cresce', href: '#/fichas/' + encodeURIComponent(t.id), style: 'color:inherit;text-decoration:none' }, h('div', { class: 'nome' }, t.nome), h('div', { class: 'mudo' }, `${t.descricao} · ${t.exercicios.length} exercícios`)),
-    h('button', { class: 'sec mini', 'aria-label': 'Subir', disabled: i === 0, onclick: () => { estado.treinos = L.mover(estado.treinos, i, -1); salvar(); redesenhar(); } }, '▲'),
-    h('button', { class: 'sec mini', 'aria-label': 'Descer', disabled: i === estado.treinos.length - 1, onclick: () => { estado.treinos = L.mover(estado.treinos, i, 1); salvar(); redesenhar(); } }, '▼'))));
+    h('button', { class: 'sec mini', 'aria-label': 'Subir', disabled: i === 0, onclick: () => { estado.treinos = L.mover(estado.treinos, i, -1); salvar(); redesenhar(); } }, ico('cima')),
+    h('button', { class: 'sec mini', 'aria-label': 'Descer', disabled: i === estado.treinos.length - 1, onclick: () => { estado.treinos = L.mover(estado.treinos, i, 1); salvar(); redesenhar(); } }, ico('baixo')))));
   tela.append(h('button', { class: 'grande', onclick: () => {
     const t = { id: L.novoId('t'), nome: `Treino ${estado.treinos.length + 1}`, descricao: '', exercicios: [] };
     estado.treinos.push(t); salvar(); ir(['fichas', t.id]); } }, '+ Novo treino'));
@@ -305,12 +320,12 @@ function telaTreino(r) {
   t.exercicios.forEach((e, i) => tela.append(h('div', { class: 'card' },
     h('div', { class: 'nome' }, e.nome), h('div', { class: 'mudo' }, `${e.series} × ${e.reps} · ${L.formatarCarga(e.carga)} · ${e.descanso} s`),
     h('div', { class: 'acoes' },
-      h('button', { class: 'sec mini', 'aria-label': 'Subir', disabled: i === 0, onclick: () => { t.exercicios = L.mover(t.exercicios, i, -1); semSessao(t); redesenhar(); } }, '▲'),
-      h('button', { class: 'sec mini', 'aria-label': 'Descer', disabled: i === t.exercicios.length - 1, onclick: () => { t.exercicios = L.mover(t.exercicios, i, 1); semSessao(t); redesenhar(); } }, '▼'),
+      h('button', { class: 'sec mini', 'aria-label': 'Subir', disabled: i === 0, onclick: () => { t.exercicios = L.mover(t.exercicios, i, -1); semSessao(t); redesenhar(); } }, ico('cima')),
+      h('button', { class: 'sec mini', 'aria-label': 'Descer', disabled: i === t.exercicios.length - 1, onclick: () => { t.exercicios = L.mover(t.exercicios, i, 1); semSessao(t); redesenhar(); } }, ico('baixo')),
       h('a', { class: 'btn sec mini', href: `#/fichas/${encodeURIComponent(t.id)}/ex/${encodeURIComponent(e.id)}` }, 'Editar'),
       h('button', { class: 'perigo mini', 'aria-label': 'Excluir', onclick: () => {
         if (!confirm(`Excluir "${e.nome}"?`)) return;
-        t.exercicios = t.exercicios.filter((x) => x !== e); semSessao(t); redesenhar(); } }, '🗑')))));
+        t.exercicios = t.exercicios.filter((x) => x !== e); semSessao(t); redesenhar(); } }, ico('lixo'))))));
   tela.append(h('a', { class: 'btn grande', href: `#/fichas/${encodeURIComponent(t.id)}/ex/novo` }, '+ Novo exercício'),
     h('button', { class: 'perigo grande', style: 'margin-top:20px', onclick: () => {
       if (!confirm(`Excluir o treino "${t.nome}" e seus exercícios? O histórico é mantido.`)) return;

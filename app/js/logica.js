@@ -54,7 +54,7 @@ export function estadoDaFichaInicial(ficha) {
   return est;
 }
 
-/** dia da semana (0=Dom..6=Sáb) → treino ou null (descanso). */
+/** dia da semana (0=Dom..6=Sáb) -> treino ou null (descanso). */
 export function treinoDoDia(estado, data = new Date()) {
   const id = estado.semana[data.getDay()];
   if (!id) return null;
