@@ -15,3 +15,7 @@
 ## 0.3.0 - 2026-12-16
 - Animações dos Dias 2 (8) e 3 (7): as 21 da ficha estão prontas em `app/animacoes/`.
 - Service worker na versão meutreino-v3, para os aparelhos receberem as animações novas.
+
+## 0.4.0 - 2026-12-16
+- Corrigidas 7 animações: prancha, coice, abdução, stiff, elevação pélvica, abdominal e panturrilha em pé.
+- App publicado em https://barrossss.github.io/MeuTreino/ (GitHub Pages, publicação automática). Service worker meutreino-v4.
