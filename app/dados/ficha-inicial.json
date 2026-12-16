@@ -1,0 +1,32 @@
+{
+  "treinos": [
+    { "id": "dia-1", "nome": "Dia 1", "descricao": "Superior de perna (quadríceps e panturrilha)", "exercicios": [
+      { "nome": "Leg press 45°", "series": 4, "reps": "10-12", "anim": "leg-press-45" },
+      { "nome": "Agachamento no smith", "series": 3, "reps": "10-12", "anim": "agachamento-smith" },
+      { "nome": "Cadeira extensora", "series": 3, "reps": "12-15", "anim": "cadeira-extensora" },
+      { "nome": "Passada/afundo com halteres", "series": 3, "reps": "10 por perna", "anim": "afundo-halteres" },
+      { "nome": "Panturrilha em pé", "series": 4, "reps": "15", "anim": "panturrilha-em-pe" },
+      { "nome": "Abdominal no solo", "series": 3, "reps": "15", "anim": "abdominal-solo" }
+    ]},
+    { "id": "dia-2", "nome": "Dia 2", "descricao": "Membros superiores", "exercicios": [
+      { "nome": "Supino na máquina", "series": 3, "reps": "10-12", "anim": "supino-maquina" },
+      { "nome": "Puxada frontal aberta na máquina", "series": 3, "reps": "10-12", "anim": "puxada-frontal" },
+      { "nome": "Remada baixa (triângulo)", "series": 3, "reps": "10-12", "anim": "remada-baixa" },
+      { "nome": "Elevação frontal unilateral com halteres", "series": 3, "reps": "12 por braço", "anim": "elevacao-frontal" },
+      { "nome": "Elevação lateral", "series": 3, "reps": "12-15", "anim": "elevacao-lateral" },
+      { "nome": "Bíceps na polia com barra W", "series": 3, "reps": "12", "anim": "biceps-polia" },
+      { "nome": "Tríceps na polia com barra W", "series": 3, "reps": "12", "anim": "triceps-polia" },
+      { "nome": "Prancha", "series": 3, "reps": "30 segundos", "anim": "prancha" }
+    ]},
+    { "id": "dia-3", "nome": "Dia 3", "descricao": "Posterior de perna e glúteo", "exercicios": [
+      { "nome": "Stiff com barra", "series": 4, "reps": "10-12", "anim": "stiff-barra" },
+      { "nome": "Elevação pélvica na máquina", "series": 4, "reps": "10-12", "anim": "elevacao-pelvica" },
+      { "nome": "Mesa flexora", "series": 3, "reps": "12", "anim": "mesa-flexora" },
+      { "nome": "Agachamento sumô com halter", "series": 3, "reps": "12", "anim": "agachamento-sumo" },
+      { "nome": "Abdução na máquina", "series": 3, "reps": "15", "anim": "abducao-maquina" },
+      { "nome": "Coice na máquina", "series": 3, "reps": "12-15 por perna", "anim": "coice-maquina" },
+      { "nome": "Panturrilha sentada", "series": 3, "reps": "15", "anim": "panturrilha-sentada" }
+    ]}
+  ],
+  "semana": { "0": null, "1": "dia-1", "2": "dia-2", "3": "dia-3", "4": "dia-1", "5": "dia-2", "6": null }
+}
