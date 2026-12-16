@@ -1,7 +1,7 @@
 import * as L from './logica.js';
 
 const CHAVE = 'meutreino:v1';
-const VERSAO_APP = '0.6.1'; // mostrada em Mais opções > Sobre
+const VERSAO_APP = '0.6.1'; // mostrada em Mais > Sobre
 let estado = null;
 const $ = (s) => document.querySelector(s);
 const tela = $('#tela');
@@ -117,20 +117,19 @@ let nivelAnterior = 0;
 let dirPedida = null; // anterior/próximo escolhe sozinho o lado
 let opcaoProgresso = 'historico'; // lembrada durante a sessão
 let abaAtual = 'hoje';
-let maisAberto = false; // a folha Mais opções está aberta
 function marcarAba() {
-  document.querySelectorAll('#abas [data-aba]').forEach((a) => a.classList.toggle('ativa', maisAberto ? a.dataset.aba === 'mais' : a.dataset.aba === abaAtual));
+  document.querySelectorAll('#abas [data-aba]').forEach((a) => a.classList.toggle('ativa', a.dataset.aba === abaAtual));
 }
 function desenhar(animar = false) {
   const r = rota();
-  if (r[0] === 'backup') { irSemHistorico(['']); return; } // a antiga tela de Backup virou a folha Mais opções
+  if (r[0] === 'backup') { irSemHistorico(['mais']); return; } // a antiga tela de Backup virou a página Mais
   const prog = L.rotaProgresso(r[0], opcaoProgresso);
   if (prog.progresso) opcaoProgresso = prog.opcao; // lembra a última opção usada
-  abaAtual = prog.progresso ? 'progresso' : ({ '': 'hoje', dia: 'hoje', ex: 'hoje', fichas: 'fichas' }[r[0]] || 'hoje');
+  abaAtual = prog.progresso ? 'progresso' : ({ '': 'hoje', dia: 'hoje', ex: 'hoje', fichas: 'fichas', mais: 'mais' }[r[0]] || 'hoje');
   marcarAba();
   const semNome = !L.nomeValido(estado.nome); // sem nome o app fica bloqueado na tela do nome
   document.body.classList.toggle('sem-nome', semNome);
-  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, progresso: telaProgresso, historico: telaProgresso, evolucao: telaProgresso, fichas: telaFichas };
+  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, progresso: telaProgresso, historico: telaProgresso, evolucao: telaProgresso, fichas: telaFichas, mais: telaMais };
   const pedida = dirPedida; dirPedida = null;
   tela.replaceChildren();
   if (semNome) telaNome(); else (telas[r[0]] || telaInicio)(r);
@@ -150,7 +149,7 @@ function animarEntrada(dir) {
   void tela.offsetWidth; // reinicia a animação
   tela.classList.add('entra-' + dir);
 }
-window.addEventListener('hashchange', () => { desenhar(true); tela.scrollTop = 0; });
+window.addEventListener('hashchange', () => { if (folha.classList.contains('aberta')) fecharFolha(); desenhar(true); tela.scrollTop = 0; });
 const redesenhar = () => { const y = tela.scrollTop; desenhar(); tela.scrollTop = y; };
 
 // ---------- Sessão (treino em andamento) ----------
@@ -396,9 +395,6 @@ function telaFichas(r) {
   if (r[1] && r[2] === 'ex') return telaFormExercicio(r);
   if (r[1]) return telaTreino(r);
   tela.append(h('h1', {}, 'Fichas'), h('p', { class: 'sub' }, 'Seus treinos e a semana'),
-    h('div', { class: 'card' }, h('label', { for: 'meu-nome', style: 'margin-top:0' }, 'Como você quer ser chamada?'),
-      h('input', { id: 'meu-nome', maxlength: 30, autocomplete: 'off', placeholder: 'Seu nome', value: estado.nome || '',
-        onchange: (e) => { const n = L.nomeValido(e.target.value); if (n) { estado.nome = n; salvar(); avisar('Nome salvo.'); } else avisar('O nome não pode ficar vazio.'); e.target.value = estado.nome; } })),
     h('h2', {}, 'Treino de cada dia'));
   L.DIAS.forEach((nome, d) => tela.append(h('div', { class: 'card linha' }, h('div', { style: 'width:90px;font-weight:600' }, nome),
     h('select', { 'aria-label': nome, onchange: (e) => { estado.semana[d] = e.target.value || null; salvar(); avisar('Semana salva.'); } },
@@ -465,7 +461,7 @@ function telaFormExercicio(r) {
       ir(['fichas', t.id]); } }, 'Salvar'));
 }
 
-// ---------- Backup (usado pela folha Mais opções) ----------
+// ---------- Backup (usado pela página Mais) ----------
 async function exportarArquivo() {
   const texto = L.exportar(estado);
   const nome = `meutreino-backup-${L.dataLocal()}.json`;
@@ -486,25 +482,22 @@ async function importarArquivo(ev, msg) {
     const resumo = `${novo.treinos.length} treinos e ${novo.historico.length} registros de histórico`;
     if (!confirm(`Importar vai SUBSTITUIR tudo que está no app por: ${resumo}. Continuar?`)) { msg.textContent = 'Importação cancelada.'; return; }
     estado = novo; salvar(); ultimaBarra.clear(); msg.className = 'ok'; msg.textContent = 'Backup importado com sucesso.'; avisar('Backup importado.');
-    if (!L.nomeValido(estado.nome)) fecharFolha(); // backup sem nome: o app pede o nome de novo
-    redesenhar();
+    redesenhar(); // backup sem nome: o app pede o nome de novo
   } catch (e) { msg.className = 'erro'; msg.textContent = e.message; }
 }
 
-// ---------- Folha "Mais opções" (sobe de baixo) ----------
+// ---------- Página Mais ----------
 const folha = $('#folha');
 function fecharFolha() {
   folha.classList.remove('aberta'); folha.setAttribute('aria-hidden', 'true'); tela.style.overflowY = ''; // volta a rolar
-  maisAberto = false; marcarAba();
-  $('#mais').focus?.();
 }
-function abrirFolha() {
-  maisAberto = true; marcarAba();
+function telaMais() {
   const msg = h('div', { class: 'mudo', style: 'margin-top:10px' });
-  const campo = h('input', { id: 'nome-folha', maxlength: 30, autocomplete: 'off', placeholder: 'Seu nome', value: estado.nome || '', 'aria-label': 'Como você quer ser chamada?' });
+  const campo = h('input', { id: 'nome-mais', maxlength: 30, autocomplete: 'off', placeholder: 'Seu nome', value: estado.nome || '', 'aria-label': 'Como você quer ser chamada?' });
   const salvarNome = h('button', { class: 'mini', style: 'min-width:96px', disabled: true, onclick: () => {
-    const n = L.nomeValido(campo.value); if (!n) return;
-    estado.nome = n; salvar(); campo.value = n; salvarNome.disabled = true; avisar('Nome salvo.'); redesenhar();
+    const n = L.nomeValido(campo.value);
+    if (!n) { avisar('O nome não pode ficar vazio.'); return; }
+    estado.nome = n; salvar(); campo.value = n; salvarNome.disabled = true; avisar('Nome salvo.');
   } }, 'Salvar');
   campo.addEventListener('input', () => { const n = L.nomeValido(campo.value); salvarNome.disabled = !n || n === estado.nome; });
   const chave = h('button', { class: 'chave', role: 'switch', 'aria-checked': String(estado.config.som), 'aria-label': 'Som e vibração ao fim do descanso', onclick: () => {
@@ -519,16 +512,38 @@ function abrirFolha() {
   const etapa2 = () => zona.replaceChildren(h('div', { class: 'aviso-perigo' }, 'Última confirmação: tudo será apagado agora e o app volta para a tela do nome. Faça um backup antes se quiser guardar uma cópia.'),
     h('div', { class: 'acoes' }, h('button', { class: 'sec', onclick: etapa0 }, 'Voltar'), h('button', { class: 'perigo', onclick: apagarTudo }, 'Apagar tudo agora')));
   etapa0();
-  montarFolha('Mais opções', [
-    h('h3', {}, 'Trocar nome'), h('div', { class: 'linha' }, campo, salvarNome),
-    h('h3', {}, 'Backup'), h('div', { class: 'mudo' }, 'Exporta ou importa um arquivo com fichas, histórico e nome. Importar substitui tudo.'),
-    h('div', { class: 'acoes' }, h('button', { onclick: exportarArquivo }, 'Exportar'), h('button', { class: 'sec', onclick: () => arq.click() }, 'Importar')), arq, msg,
-    h('h3', {}, 'Som e vibração'), h('div', { class: 'linha' }, h('div', { class: 'cresce mudo' }, 'Avisar o fim do descanso com bipe e vibração'), chave),
-    h('h3', {}, 'Sobre o app'),
-    h('div', { class: 'mudo' }, `MeuTreino, versão ${VERSAO_APP}`), h('div', { class: 'mudo' }, 'Animações: personagem 3D Quaternius (CC0)'), h('div', { class: 'mudo' }, 'Seus dados ficam só neste telefone.'),
-    h('h3', {}, 'Zona de risco'), zona]);
+  const diag = h('div', { class: 'diag', id: 'diag' });
+  // DIAGNÓSTICO TEMPORÁRIO: remover depois de confirmado no iPhone
+  const sonda = h('div', { style: 'position:fixed;left:0;bottom:0;height:env(safe-area-inset-bottom);width:0;visibility:hidden' });
+  document.body.append(sonda);
+  diag.textContent = textoDiagnostico(sonda.offsetHeight);
+  sonda.remove();
+  tela.append(h('h1', {}, 'Mais'), h('p', { class: 'sub' }, 'Nome, backup e ajustes'),
+    h('h2', { class: 'mais-sec' }, 'Trocar nome'), h('div', { class: 'card' }, h('div', { class: 'linha' }, campo, salvarNome)),
+    h('h2', { class: 'mais-sec' }, 'Backup'), h('div', { class: 'card' }, h('div', { class: 'mudo' }, 'Exporta ou importa um arquivo com fichas, histórico e nome. Importar substitui tudo.'),
+      h('div', { class: 'acoes' }, h('button', { onclick: exportarArquivo }, 'Exportar'), h('button', { class: 'sec', onclick: () => arq.click() }, 'Importar')), arq, msg),
+    h('h2', { class: 'mais-sec' }, 'Som e vibração'), h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Avisar o fim do descanso com bipe e vibração'), chave),
+    h('h2', { class: 'mais-sec' }, 'Sobre o app'), h('div', { class: 'card' },
+      h('div', { class: 'mudo' }, `MeuTreino, versão ${VERSAO_APP}`), h('div', { class: 'mudo' }, 'Animações: personagem 3D Quaternius (CC0)'), h('div', { class: 'mudo' }, 'Seus dados ficam só neste telefone.'), diag),
+    h('h2', { class: 'mais-sec' }, 'Zona de risco'), h('div', { class: 'card' }, zona));
 }
-// Monta a folha que sobe de baixo (usada por Mais opções e por Como fazer?).
+// DIAGNÓSTICO TEMPORÁRIO: remover depois de confirmado no iPhone
+function textoDiagnostico(safeBottom) {
+  const st = document.documentElement.classList.contains('standalone');
+  const aj = document.documentElement.style.getPropertyValue('--ajuste-ios').trim() || '0px';
+  return `standalone=${st} · innerHeight=${innerHeight} · screen.height=${screen.height} · safe-bottom=${safeBottom}px · --ajuste-ios=${aj}`;
+}
+// Rede de segurança do iOS 26 standalone: soma a diferença que o CSS não cobriu à altura do shell.
+function aplicarAjusteIOS() {
+  const st = navigator.standalone === true;
+  if (st) document.documentElement.classList.add('standalone');
+  const retrato = innerHeight >= innerWidth;
+  const aj = L.ajusteAlturaIOS({ standalone: st, screenH: Math.max(screen.height, screen.width), innerH: innerHeight, retrato });
+  document.documentElement.style.setProperty('--ajuste-ios', aj + 'px');
+}
+for (const ev of ['load', 'resize', 'orientationchange', 'pageshow']) window.addEventListener(ev, aplicarAjusteIOS);
+aplicarAjusteIOS();
+// Monta a folha que sobe de baixo (usada por Como fazer?).
 function montarFolha(titulo, corpo, rodape = null) {
   const cab = h('div', { class: 'folha-cab' }, h('div', { class: 'puxador' }), h('h2', {}, titulo));
   const painel = h('div', { class: 'painel', role: 'dialog', 'aria-modal': 'true', 'aria-label': titulo }, cab,
@@ -559,9 +574,8 @@ async function apagarTudo() {
   try { desc = null; tickDescanso(); } catch { /* sem cronômetro */ }
   const r = await fetch('dados/ficha-inicial.json');
   estado = L.estadoDaFichaInicial(await r.json());
-  ultimaBarra.clear(); salvar(); fecharFolha(); irSemHistorico(['']); desenhar(true);
+  ultimaBarra.clear(); salvar(); irSemHistorico(['']); desenhar(true);
 }
-$('#mais').addEventListener('click', abrirFolha);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && folha.classList.contains('aberta')) fecharFolha(); });
 
 // ---------- início ----------

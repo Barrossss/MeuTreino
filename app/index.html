@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="stylesheet" href="css/app.css">
+<script>if(navigator.standalone===true||matchMedia("(display-mode: standalone)").matches)document.documentElement.classList.add("standalone")</script>
 </head>
 <body>
 <main id="tela" aria-live="polite"></main>
@@ -21,7 +22,7 @@
   <a href="#/" data-aba="hoje"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h2.5v16H7zM14.5 4H17v16h-2.5zM2.5 8H5v8H2.5zM19 8h2.5v8H19zM9.5 10.8h5v2.4h-5z"/></svg>Hoje</a>
   <a href="#/progresso" data-aba="progresso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2.2v15.8H21V21H3z"/><path d="M7.5 15.5l4-5 3 2.8 5-6.3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.2 6.2h4.2v4.2z"/></svg>Progresso</a>
   <a href="#/fichas" data-aba="fichas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.2V21h3.8L18 9.8 14.2 6zM20.7 7.1a1 1 0 0 0 0-1.4l-2.4-2.4a1 1 0 0 0-1.4 0L15 5.2 18.8 9z"/></svg>Fichas</a>
-  <button id="mais" class="aba-mais" type="button" data-aba="mais" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="4.5" cy="12" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="19.5" cy="12" r="2.4"/></svg>Mais</button>
+  <a href="#/mais" data-aba="mais"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="4.5" cy="12" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="19.5" cy="12" r="2.4"/></svg>Mais</a>
 </nav>
 <div id="folha" class="folha" aria-hidden="true"></div>
 <div id="aviso" class="toast" hidden></div>

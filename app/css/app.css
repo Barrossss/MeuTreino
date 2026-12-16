@@ -2,7 +2,14 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;margin:0;background:var(--fundo);color:var(--txt);font:17px/1.35 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
 /* app shell: a janela não rola; só o main#tela rola e a barra de abas é um item normal no fim */
-body{position:fixed;inset:0;display:flex;flex-direction:column}
+body{position:fixed;top:0;left:0;right:0;height:calc(100dvh + var(--ajuste-ios,0px));display:flex;flex-direction:column}
+/* iOS 26 standalone: o viewport fica ~47px curto; 100vh/lvh chegam à borda real */
+@media (display-mode:standalone),(display-mode:fullscreen){body{height:calc(100vh + var(--ajuste-ios,0px))}}
+html.standalone body{height:calc(100vh + var(--ajuste-ios,0px))}
+@supports (height:min(100lvh,100%)){
+  @media (display-mode:standalone),(display-mode:fullscreen){body{height:calc(min(100lvh,calc(100% + env(safe-area-inset-top))) + var(--ajuste-ios,0px))}}
+  html.standalone body{height:calc(min(100lvh,calc(100% + env(safe-area-inset-top))) + var(--ajuste-ios,0px))}
+}
 main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top) + 14px) max(16px,calc(50% - 264px)) 28px}
 h1{font-size:28px;font-weight:800;margin:4px 0 2px}h2{font-size:19px;font-weight:800;margin:20px 0 8px}
 .sub{color:var(--mudo);margin:0 0 14px}
@@ -156,11 +163,7 @@ body.sem-nome #abas{display:none}
 .nota-tec{margin-top:18px;font-size:13px}
 .folha-corpo{flex:1 1 auto;min-height:0}
 
-/* ---------- aba Mais (na barra) e seletor Histórico/Evolução ---------- */
-.abas .aba-mais{flex:1;min-width:0;min-height:54px;padding:0;border-radius:0;background:none;text-transform:none;letter-spacing:0;font-size:12px;font-weight:600;color:var(--mudo);flex-direction:column;gap:2px;transition:color .25s}
-.abas .aba-mais svg{width:28px;height:28px;fill:currentColor;transition:transform .3s var(--curva)}
-.abas .aba-mais.ativa{color:var(--laranja);font-weight:800}
-.abas .aba-mais.ativa svg{transform:translateY(-2px) scale(1.12)}
+/* ---------- seletor Histórico/Evolução ---------- */
 .seg{position:relative;display:flex;background:var(--card2);border-radius:var(--pilula);padding:4px;margin:0 0 16px;box-shadow:inset 0 0 0 1px var(--linha)}
 .seg::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:var(--pilula);background:var(--laranja);transition:transform .3s var(--curva)}
 .seg[data-op="evolucao"]::before{transform:translateX(100%)}
@@ -169,3 +172,7 @@ body.sem-nome #abas{display:none}
 .seg button:active:not(:disabled){transform:none}
 #progresso-corpo.troca{animation:entra-fade .25s ease-out backwards}
 @media (prefers-reduced-motion:reduce){.seg::before{transition:none}}
+
+/* ---------- página Mais ---------- */
+.mais-sec{font-size:15px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--laranja);margin:22px 0 8px}
+.diag{margin-top:10px;font-size:11px;color:var(--mudo);opacity:.7;word-break:break-word}

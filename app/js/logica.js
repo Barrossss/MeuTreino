@@ -244,3 +244,11 @@ export function rotaProgresso(segmento, lembrada = 'historico') {
   if (segmento === 'progresso') return { progresso: true, opcao: lembrada === 'evolucao' ? 'evolucao' : 'historico' };
   return { progresso: false, opcao: null };
 }
+
+// Rede de segurança do iOS 26 (modo standalone): o viewport pode ficar ~47px mais curto que a tela.
+// Devolve quantos px somar à altura do shell; 0 fora do iOS standalone, em paisagem ou fora de 20..80.
+export function ajusteAlturaIOS({ standalone, screenH, innerH, retrato }) {
+  if (!standalone || !retrato) return 0;
+  const dif = Math.round(screenH - innerH);
+  return dif >= 20 && dif <= 80 ? dif : 0;
+}
