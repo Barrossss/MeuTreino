@@ -150,8 +150,8 @@ function animarEntrada(dir) {
   void tela.offsetWidth; // reinicia a animação
   tela.classList.add('entra-' + dir);
 }
-window.addEventListener('hashchange', () => { desenhar(true); window.scrollTo(0, 0); });
-const redesenhar = () => { const y = window.scrollY; desenhar(); window.scrollTo(0, y); };
+window.addEventListener('hashchange', () => { desenhar(true); tela.scrollTop = 0; });
+const redesenhar = () => { const y = tela.scrollTop; desenhar(); tela.scrollTop = y; };
 
 // ---------- Sessão (treino em andamento) ----------
 function limparSessaoVelha() {
@@ -493,10 +493,8 @@ async function importarArquivo(ev, msg) {
 
 // ---------- Folha "Mais opções" (sobe de baixo) ----------
 const folha = $('#folha');
-let yTravado = null; // rolagem guardada enquanto a folha trava o fundo (no iOS só overflow:hidden não basta)
 function fecharFolha() {
-  folha.classList.remove('aberta'); folha.setAttribute('aria-hidden', 'true'); document.body.classList.remove('trava'); document.body.style.top = '';
-  if (yTravado !== null) { window.scrollTo(0, yTravado); yTravado = null; }
+  folha.classList.remove('aberta'); folha.setAttribute('aria-hidden', 'true'); tela.style.overflowY = ''; // volta a rolar
   maisAberto = false; marcarAba();
   $('#mais').focus?.();
 }
@@ -543,8 +541,7 @@ function montarFolha(titulo, corpo, rodape = null) {
   const soltar = () => { if (y0 === null) return; painel.style.transition = ''; painel.style.transform = ''; y0 = null; if (dy > 90) fecharFolha(); };
   cab.addEventListener('pointerup', soltar); cab.addEventListener('pointercancel', soltar);
   folha.classList.add('aberta'); folha.setAttribute('aria-hidden', 'false');
-  if (yTravado === null) { yTravado = window.scrollY; document.body.style.top = `-${yTravado}px`; }
-  document.body.classList.add('trava');
+  tela.style.overflowY = 'hidden'; // trava a rolagem do fundo
 }
 // ---------- Como fazer? (técnica do exercício) ----------
 let tecnicas = null; // dados/como-fazer.json, chave = id da animação
