@@ -82,7 +82,7 @@ export default {
         b.perna(l, tornozelo, v(s * 0.3, 0.25, 1));
         b.pe(l, v(s * 0.26 * Lpe, bolaY - Ay, 0.96 * Lpe));
         // mãos na barra, pegada um pouco mais larga que os ombros
-        const mao = v(s * 0.36, barraPos.y, 0.0);
+        const mao = v(s * 0.36, barraPos.y - 0.035, -0.045);
         b.braco(l, mao, v(s * 0.5, -1, -0.5));
         b.segurar(l, { dedos: v(0, 1, 0.3), polegar: v(-s, 0, 0), eixo: v(1, 0, 0), giro: 1 });
       }

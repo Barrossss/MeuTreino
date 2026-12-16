@@ -43,7 +43,7 @@ export default {
       for (const s of [-1, 1]) {
         const l = b.lado(s);
         const sh = wp('upperarm_' + l);
-        const mao = sh.clone().add(v(s * 0.09, -(braco + antebraco) * 0.97, 0.0));
+        const mao = sh.clone().add(v(s * 0.12, -(braco + antebraco) * 0.97, 0.0));
         b.braco(l, mao, v(s * 0.3, -0.2, -1));
         b.segurar(l, { dedos: v(0, -1, 0.1), polegar: v(0, 0, 1), eixo: v(0, 0, 1), giro: -s });
         const dm = wp('middle_01_' + l).sub(wp('hand_' + l)).normalize();

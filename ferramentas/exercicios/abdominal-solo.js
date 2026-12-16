@@ -15,9 +15,9 @@ export default {
     const { scene, wp, aim, medidas, giroDe } = b;
     b.sombra(2.2, [0, 0.1, 0]);
     const { tornozeloY: Ay, bolaY, pe: Lpe } = medidas;
-    const mat = rbox(0.78, MAT_TOPO, 2.0, 0.02, M.mat, 0, MAT_TOPO / 2, 0.1);
+    const mat = rbox(0.78, MAT_TOPO, 2.3, 0.02, M.mat, 0, MAT_TOPO / 2, -0.05);
     scene.add(mat);
-    scene.add(rbox(0.82, 0.012, 2.04, 0.005, M.gray, 0, 0.006, 0.1));
+    scene.add(rbox(0.82, 0.012, 2.34, 0.005, M.gray, 0, 0.006, -0.05));
 
     return function pose(u) {
       const p = idaEVolta(u, 0.45, 0.52);
@@ -27,7 +27,7 @@ export default {
       b.pelve(H);
       const dir = (beta) => v(0, Math.sin(beta), -Math.cos(beta));  // cabeça fica em -z
       const seq = [['pelvis', 'spine_01', 0], ['spine_01', 'spine_02', f * 0.12], ['spine_02', 'spine_03', f * 0.5],
-        ['spine_03', 'neck_01', f * 0.95], ['neck_01', 'Head', f * 1.05]];
+        ['spine_03', 'neck_01', f * 0.95], ['neck_01', 'Head', f * 1.05 + 8 * DEG]];
       for (const [a, c, beta] of seq) aim(a, c, wp(a).add(dir(beta)));
       b.bones.Head.rotateX(32 * DEG * p);   // queixo aproximando do peito
       scene.updateMatrixWorld(true);
