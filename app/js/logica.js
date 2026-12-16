@@ -358,3 +358,10 @@ export function sugestaoCarga(ultima, cargaAtual = null) {
   if (typeof cargaAtual === 'number' && cargaAtual >= s) return null;
   return s;
 }
+
+/** mm:ss, ou h:mm:ss acima de 1 hora. */
+export function formatarRelogio(seg) {
+  const s = Math.max(0, Math.floor(seg)), p = (n) => String(n).padStart(2, '0');
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return h ? `${h}:${p(m)}:${p(s % 60)}` : `${p(m)}:${p(s % 60)}`;
+}

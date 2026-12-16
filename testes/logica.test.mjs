@@ -301,3 +301,9 @@ test('backup antigo sem nota importa; nota é mantida e limitada a 140', () => {
   bk.treinos[0].exercicios[0].nota = 'x'.repeat(200);
   assert.equal(L.importar(JSON.stringify(bk)).treinos[0].exercicios[0].nota.length, 140);
 });
+
+test('formatarRelogio: mm:ss e h:mm:ss', () => {
+  assert.equal(L.formatarRelogio(5), '00:05');
+  assert.equal(L.formatarRelogio(754), '12:34');
+  assert.equal(L.formatarRelogio(3725), '1:02:05');
+});

@@ -1,7 +1,7 @@
 import * as L from './logica.js';
 
 const CHAVE = 'meutreino:v1';
-const VERSAO_APP = '0.7.1'; // mostrada em Mais > Sobre
+const VERSAO_APP = '0.8.0'; // mostrada em Mais > Sobre
 let estado = null;
 const $ = (s) => document.querySelector(s);
 const tela = $('#tela');
@@ -16,6 +16,8 @@ const ICONES = {
   seta: '<path d="M8.6 3.6 7 5.2 13.8 12 7 18.8l1.6 1.6L17 12z"/>',
   voltar: '<path d="M15.4 3.6 17 5.2 10.2 12 17 18.8l-1.6 1.6L7 12z"/>',
   ajuda: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 15h2v2h-2zm1-11a3.5 3.5 0 0 1 1.2 6.8c-.5.2-.7.5-.7 1V14h-2v-.3c0-1.3.8-2 1.6-2.3.5-.2.9-.6.9-1.2A1.5 1.5 0 0 0 10.5 9.5H8.6A3.4 3.4 0 0 1 12 6z"/>',
+  lapis: '<path d="M3 17.3V21h3.7L17.8 9.9l-3.7-3.7zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7z"/>',
+  relogio: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5v4.6l3.4 2-1 1.7L11 12.6V7z"/>',
   lixo: '<path d="M9 3h6l1 1.5h4V7H4V4.5h4zM5.5 8.5h13l-1 12.5h-11z"/>',
   perna: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5 12.5 12" stroke-width="6.5"/><path d="M12.5 12 10.5 19" stroke-width="4.8"/><path d="M9.5 21.5h7" stroke-width="3"/></g>',
   braco: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 19.5H16" stroke-width="4.5"/><path d="M16.5 19 16 9" stroke-width="4.5"/></g><rect x="12.5" y="2" width="7.5" height="7" rx="3"/><circle cx="9" cy="14.5" r="3.8"/>'
@@ -165,6 +167,7 @@ function desenhar(animar = false) {
   document.body.classList.toggle('sem-nome', semNome);
   const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, progresso: telaProgresso, historico: telaProgresso, evolucao: telaProgresso, fichas: telaFichas, mais: telaMais, resumo: telaResumo };
   const pedida = dirPedida; dirPedida = null;
+  pararTempoTotal();
   tela.replaceChildren();
   if (semNome) telaNome(); else (telas[r[0]] || telaInicio)(r);
   tela.classList.toggle('ex-fit', !semNome && r[0] === 'ex');
@@ -271,9 +274,10 @@ function telaDia(r) {
   if (!abrirSessao(t)) { irSemHistorico(['']); return; }
   const s = estado.sessao, p = L.progresso(s);
   tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/' }, ico('voltar'), 'Início')),
-    h('div', { class: 'cab-dia' }, h('h1', {}, t.nome), h('p', { class: 'sub' }, t.descricao),
+    h('div', { class: 'cab-dia' }, h('div', { class: 'tempo-total', role: 'timer', 'aria-label': 'Tempo de treino' }, ico('relogio'), h('b', { id: 'tempo-total' }, '00:00')), h('h1', {}, t.nome), h('p', { class: 'sub' }, t.descricao),
       h('div', { class: 'mudo' }, `${t.exercicios.length} exercício${t.exercicios.length === 1 ? '' : 's'}`),
       barra(p.feitas, p.total, 'dia-' + t.id), h('div', { class: 'mudo' }, `${p.feitas} de ${p.total} séries feitas`)));
+  iniciarTempoTotal(s.iniciadoEm);
   for (const e of t.exercicios) {
     const marcas = s.feitas[e.id] || [];
     const feitas = marcas.filter(Boolean).length;
@@ -285,6 +289,15 @@ function telaDia(r) {
   tela.append(h('button', { class: 'grande', style: 'margin-top:8px', disabled: p.feitas === 0, onclick: concluir }, 'Concluir treino'),
     h('button', { class: 'sec perigo grande', style: 'margin-top:10px', disabled: p.feitas === 0, onclick: () => {
       if (confirm('Limpar todas as séries marcadas?')) { estado.sessao = L.iniciarSessao(t); ultimaBarra.delete('dia-' + t.id); salvar(); redesenhar(); } } }, 'Limpar marcações'));
+}
+// Cronômetro total: calculado por Date.now(), só roda com a tela do treino aberta.
+let tempoTotal = null;
+function pararTempoTotal() { clearInterval(tempoTotal); tempoTotal = null; }
+function iniciarTempoTotal(inicio) {
+  pararTempoTotal();
+  const t0 = Date.parse(inicio);
+  const pinta = () => { const el = document.getElementById('tempo-total'); if (!el) { pararTempoTotal(); return; } el.textContent = L.formatarRelogio(Math.max(0, Math.floor((Date.now() - t0) / 1000))); };
+  pinta(); tempoTotal = setInterval(pinta, 1000);
 }
 function concluir() {
   const p = L.progresso(estado.sessao);
@@ -310,6 +323,7 @@ function telaResumo(r) {
   tela.append(...[
     veio ? h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/historico' }, ico('voltar'), 'Histórico')) : null,
     anelFesta(),
+    recs.length ? h('div', { class: 'novo-recorde', role: 'status' }, 'Novo recorde!') : null,
     h('h1', { class: 'centro' }, veio ? reg.treinoNome : 'Treino concluído!'),
     h('p', { class: 'sub centro' }, veio ? dataBonita(reg.data) : `${reg.treinoNome} · ${dataBonita(reg.data)}`),
     h('div', { class: 'dados' }, dado('Duração', L.formatarDuracao(dur)), dado('Séries feitas', `${sf.feitas}/${sf.total}`),
@@ -338,6 +352,7 @@ function telaExercicio(r) {
   if (idx < 0) { irSemHistorico(['']); return; }
   const e = t.exercicios[idx];
   const marcas = s.feitas[e.id];
+  const ultima = L.ultimaVez(estado.historico, e.nome), sug = L.sugestaoCarga(ultima, s.cargas[e.id]);
   const vizinho = (d, icone, rotulo) => {
     const o = t.exercicios[idx + d];
     return o ? h('a', { class: 'btn sec mini', 'aria-label': rotulo, href: '#/ex/' + encodeURIComponent(o.id), onclick: () => { dirPedida = d > 0 ? 'frente' : 'volta'; } }, ico(icone))
@@ -347,8 +362,12 @@ function telaExercicio(r) {
     h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/dia/' + encodeURIComponent(t.id) }, ico('voltar'), 'Voltar'),
       h('span', { class: 'mudo cresce' }, `${idx + 1} de ${t.exercicios.length}`), vizinho(-1, 'voltar', 'Exercício anterior'), vizinho(1, 'seta', 'Próximo exercício')),
     h('h1', { class: 'ex-titulo' }, e.nome),
+    e.nota ? h('div', { class: 'ex-nota mudo' }, e.nota) : null,
     h('div', { class: 'ex-sub-linha' }, h('p', { class: 'sub ex-sub' }, `${e.series} séries × ${e.reps}`),
-      tecnicas?.[e.anim] ? h('button', { class: 'sec como-fazer', onclick: () => abrirTecnica(e) }, ico('ajuda'), 'Como fazer?') : null),
+      h('span', { class: 'ex-botoes' }, h('button', { class: 'sec como-fazer', onclick: () => abrirNota(e) }, ico('lapis'), 'Anotação'),
+        tecnicas?.[e.anim] ? h('button', { class: 'sec como-fazer', onclick: () => abrirTecnica(e) }, ico('ajuda'), 'Como fazer?') : null)),
+    ultima ? h('div', { class: 'ex-ultima' }, h('span', { class: 'mudo' }, `Última vez: ${L.dataCurta(ultima.data)} · ${L.formatarCarga(ultima.carga)} · ${ultima.seriesFeitas}/${ultima.seriesTotal}`),
+      sug !== null ? h('button', { class: 'sec sugestao', onclick: () => { estado.sessao = L.definirCarga(estado.sessao, e.id, sug); salvar(); redesenhar(); } }, `Que tal ${String(sug).replace('.', ',')} kg hoje?`) : null) : null,
     quadroAnimacao(e.anim),
     h('div', { class: 'ex-campos' },
       h('div', {}, h('label', { for: 'carga' }, 'Carga (kg)'),
@@ -369,6 +388,18 @@ function telaExercicio(r) {
         redesenhar();
       } }, f ? ico('check') : i + 1))),
     h('button', { class: 'ex-descanso', onclick: () => iniciarDescanso(e.descanso) }, `Iniciar descanso (${e.descanso} s)`));
+}
+
+function abrirNota(e) {
+  const campo = h('textarea', { id: 'nota', maxlength: 140, rows: 3, placeholder: 'ex.: banco na posição 4', 'aria-label': 'Anotação do exercício' });
+  campo.value = e.nota || '';
+  const cont = h('div', { class: 'mudo', style: 'text-align:right' }, '');
+  const conta = () => { cont.textContent = campo.value.length + '/140'; };
+  campo.addEventListener('input', conta); conta();
+  montarFolha('Anotação: ' + e.nome, [campo, cont], h('button', { class: 'grande', onclick: () => {
+    const n = campo.value.replace(/\s+/g, ' ').trim().slice(0, 140);
+    if (n) e.nota = n; else delete e.nota;
+    fecharFolha(); salvar(); redesenhar(); } }, 'Salvar'));
 }
 
 // ---------- Histórico ----------
