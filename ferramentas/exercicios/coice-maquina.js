@@ -27,7 +27,7 @@ export default {
       maq.add(between(v(s * 0.27, 1.14, 0.62), v(g1.x, g1.y, g1.z + 0.1), 0.014, M.steel));
       const grip = cyl(0.02, 0.15, M.pad, 'z'); grip.position.copy(g1); maq.add(grip);
     }
-    const peito = rbox(0.26, 0.36, 0.10, 0.04, M.pad); scene.add(peito);
+    const peito = rbox(0.34, 0.36, 0.10, 0.04, M.pad); scene.add(peito);
     const haste = between(v(0, 0, 0), v(0, 1, 0), 0.02, M.white); scene.add(haste);
     // trilho lateral e placa que acompanha o pé da perna de trabalho (lado +x)
     const RX = 0.26, RY = 0.40;
@@ -68,7 +68,7 @@ export default {
       // peito no estofado
       const sp = wp('spine_03');
       const n = v(0, -Math.sin(LEAN), Math.cos(LEAN));
-      const Pc = sp.clone().addScaledVector(n, 0.205).add(v(0, 0.02, 0));
+      const Pc = sp.clone().addScaledVector(n, 0.155).add(v(0, 0.02, 0));
       peito.position.copy(Pc);
       peito.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(v(1, 0, 0), t, n));
       esticar(haste, v(0, Pc.y, Pc.z + 0.06), v(0, Pc.y + 0.02, 0.62));

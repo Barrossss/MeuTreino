@@ -111,9 +111,9 @@ export default {
       for (const s of [-1, 1]) {
         const l = b.lado(s);
         const xo = s * 0.145;
-        const tornozelo = centro.clone().addScaledVector(R, -0.058).addScaledVector(U, -0.02); tornozelo.x = xo;
+        const tornozelo = centro.clone().addScaledVector(R, -0.095).addScaledVector(U, -0.02); tornozelo.x = xo;
         const joelho = b.perna(l, tornozelo, U.clone().multiplyScalar(1).add(v(s * 0.30, 0, 0)));
-        b.pe(l, U.clone().addScaledVector(R, 0.08));
+        b.pe(l, U.clone().multiplyScalar(0.92).addScaledVector(R, 0.38));
         // braços: mãos nas alças laterais
         const G = v(s * 0.315, H.y + 0.15, H.z + 0.02);
         const dF = v(0, -0.6, 0.5).normalize();
