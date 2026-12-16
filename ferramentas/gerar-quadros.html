@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Gerador de quadros - cadeira extensora (ferramenta)</title>
+<title>Gerador de quadros (ferramenta)</title>
 <style>html,body{margin:0;background:#fff;font:14px sans-serif}#c{display:block}#info{position:fixed;left:8px;top:8px;color:#444}</style>
 <script type="importmap">
 { "imports": { "three": "../vendor/three/three.module.js", "three/addons/": "../vendor/three/examples/jsm/" } }
@@ -12,46 +12,57 @@
 <div id="info">carregando…</div>
 <canvas id="c"></canvas>
 <script type="module">
+// Uso: gerar-quadros.html?ex=<id>   (id = nome do arquivo em ferramentas/exercicios/)
+// Normalmente aberto por `node ferramentas/gerar.mjs`, que chama window.gerar().
 import * as THREE from 'three';
-import { criarCena } from './cena-extensor.js';
+import { criarBase } from './base.js';
 
-const TAM = 1280;                 // renderiza grande, o servidor reduz (suaviza as bordas)
-const N = 24;                     // quadros do ciclo completo
-const canvas = document.getElementById('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(1);
-renderer.setSize(TAM, TAM, false);
-canvas.style.width = '580px'; canvas.style.height = '580px';
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
+const info = document.getElementById('info');
+try {
+  const id = new URLSearchParams(location.search).get('ex');
+  const ex = (await import(`./exercicios/${id}.js`)).default;
 
-const cena = await criarCena(renderer, '../assets/modelos/superhero_female.glb', '../assets/modelos/cabelo_coque.glb');
-const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 30);
-// câmera FIXA: de cima, em 3/4, de frente para a pessoa (legs apontam para a câmera)
-cam.position.set(2.25, 2.35, 3.0);
-cam.lookAt(0.0, 0.78, 0.2);
+  const TAM = 1280;                 // renderiza grande; o servidor reduz para 640 (suaviza as bordas)
+  const N = 24;                     // quadros do ciclo completo (100 ms cada)
+  const canvas = document.getElementById('c');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(TAM, TAM, false);
+  canvas.style.width = '580px'; canvas.style.height = '580px';
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-function desenhar(p) { cena.pose(p); renderer.render(cena.scene, cam); }
-window.desenhar = desenhar;
-window.desenharCiclo = (u) => desenhar(cena.perfil(u));
+  const base = await criarBase({ musculos: ex.musculos });
+  const pose = await ex.montar(base);       // devolve pose(u), u de 0 a 1 = um ciclo completo
+  const c = ex.camera;
+  const cam = new THREE.PerspectiveCamera(c.fov || 30, 1, 0.1, 40);
+  cam.position.set(...c.pos);
+  cam.lookAt(...c.alvo);
 
-async function gerar() {
-  for (let i = 0; i < N; i++) {
-    desenhar(cena.perfil(i / N));
-    const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
-    const nome = String(i).padStart(2, '0');
-    const r = await fetch('/salvar?nome=' + nome, { method: 'POST', body: blob });
-    if (!r.ok) throw new Error('falha ao salvar ' + nome);
-    document.getElementById('info').textContent = 'quadro ' + (i + 1) + '/' + N;
-  }
-  document.getElementById('info').textContent = 'pronto: ' + N + ' quadros';
-  window.GERADO = true;
+  const desenhar = (u) => { pose(u); renderer.render(base.scene, cam); };
+  window.desenhar = desenhar;
+
+  // quadros: lista de índices (padrão: todos os 24)
+  window.gerar = async (indices) => {
+    const lista = indices || Array.from({ length: N }, (_, i) => i);
+    for (const i of lista) {
+      desenhar(i / N);
+      const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+      const nome = String(i).padStart(2, '0');
+      const r = await fetch(`/salvar?id=${id}&nome=${nome}`, { method: 'POST', body: blob });
+      if (!r.ok) throw new Error('falha ao salvar ' + nome);
+      info.textContent = `${id}: quadro ${i + 1}/${N}`;
+    }
+    return lista.length;
+  };
+  desenhar(0);
+  info.textContent = id + ': pronto';
+  window.PRONTO = true;
+} catch (e) {
+  info.textContent = 'ERRO: ' + e.message;
+  window.ERRO = String(e.stack || e);
 }
-window.gerar = gerar;
-
-desenhar(0);
-document.getElementById('info').textContent = 'pronto para gerar (window.gerar())';
 </script>
 </body>
 </html>
