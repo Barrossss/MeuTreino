@@ -44,3 +44,10 @@
 
 ## 0.6.3 - 2026-12-16
 - Barra de status opaca (black) para evitar o defeito do iOS 26 que encurta a área do app; barra de abas encaixada na área visível medida em cada aparelho (sem números fixos).
+
+## 0.7.0 - 2026-12-16
+- Enfeites: brilho na saudação, ícones de grupo muscular e anel de progresso nos cartões dos dias, cabeçalho do treino com barra de progresso.
+- Cronômetro de descanso em anel, com −15 s, +15 s e Pular.
+- Tela acesa durante o treino (opção em Mais).
+- Resumo ao concluir (duração, séries, volume, recordes), também aberto pelo Histórico.
+- Removida a linha de diagnóstico de Mais > Sobre.

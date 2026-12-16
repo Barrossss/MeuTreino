@@ -1,5 +1,5 @@
 // Service worker do MeuTreino: guarda o app e as animações para uso offline.
-const VERSAO = 'meutreino-v9';
+const VERSAO = 'meutreino-v10';
 const BASE = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/app.js', 'js/logica.js', 'dados/ficha-inicial.json', 'dados/como-fazer.json',
   'icones/icone-192.png', 'icones/icone-512.png', 'icones/apple-touch-icon.png'];
 
