@@ -37,3 +37,7 @@
 - Barra de baixo com Hoje, Progresso (Histórico e Evolução juntos, com seletor), Fichas e Mais (menu de opções); botão de 3 pontinhos saiu do topo.
 - Barra sempre colada no fundo da tela (estrutura em que só o conteúdo rola).
 - Com o menu ou o Como fazer aberto, a tela de trás não rola mais.
+
+## 0.6.2 - 2026-12-16
+- Correção da barra de baixo alta no iOS 26 (app instalado): altura própria no modo standalone e ajuste medido no aparelho; linha de diagnóstico temporária em Mais > Sobre.
+- Mais virou uma página própria (#/mais); o nome saiu de Fichas e fica só em Mais.
