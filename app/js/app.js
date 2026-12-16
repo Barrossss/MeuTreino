@@ -1,7 +1,7 @@
 import * as L from './logica.js';
 
 const CHAVE = 'meutreino:v1';
-const VERSAO_APP = '0.7.0'; // mostrada em Mais > Sobre
+const VERSAO_APP = '0.7.1'; // mostrada em Mais > Sobre
 let estado = null;
 const $ = (s) => document.querySelector(s);
 const tela = $('#tela');
@@ -555,6 +555,21 @@ async function importarArquivo(ev, msg) {
 const folha = $('#folha');
 function fecharFolha() {
   folha.classList.remove('aberta'); folha.setAttribute('aria-hidden', 'true'); tela.style.overflowY = ''; // volta a rolar
+}
+// Monta a folha que sobe de baixo (usada por Como fazer?).
+function montarFolha(titulo, corpo, rodape = null) {
+  const cab = h('div', { class: 'folha-cab' }, h('div', { class: 'puxador' }), h('h2', {}, titulo));
+  const painel = h('div', { class: 'painel', role: 'dialog', 'aria-modal': 'true', 'aria-label': titulo }, cab,
+    h('div', { class: 'folha-corpo' }, corpo), rodape ? h('div', { class: 'folha-rodape' }, rodape) : null);
+  folha.replaceChildren(h('div', { class: 'fundo', onclick: fecharFolha }), painel);
+  // arrastar para baixo fecha
+  let y0 = null, dy = 0;
+  cab.addEventListener('pointerdown', (e) => { y0 = e.clientY; dy = 0; painel.style.transition = 'none'; cab.setPointerCapture(e.pointerId); });
+  cab.addEventListener('pointermove', (e) => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); painel.style.transform = `translateY(${dy}px)`; });
+  const soltar = () => { if (y0 === null) return; painel.style.transition = ''; painel.style.transform = ''; y0 = null; if (dy > 90) fecharFolha(); };
+  cab.addEventListener('pointerup', soltar); cab.addEventListener('pointercancel', soltar);
+  folha.classList.add('aberta'); folha.setAttribute('aria-hidden', 'false');
+  tela.style.overflowY = 'hidden'; // trava a rolagem do fundo
 }
 function telaMais() {
   const msg = h('div', { class: 'mudo', style: 'margin-top:10px' });

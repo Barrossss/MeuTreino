@@ -51,3 +51,6 @@
 - Tela acesa durante o treino (opção em Mais).
 - Resumo ao concluir (duração, séries, volume, recordes), também aberto pelo Histórico.
 - Removida a linha de diagnóstico de Mais > Sobre.
+
+## 0.7.1 - 2026-12-16
+- Correção: o botão "Como fazer?" voltou a abrir (a função da folha tinha sido removida sem querer na 0.6.3). Teste de regressão novo.
