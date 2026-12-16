@@ -1,5 +1,5 @@
 // Cadeira extensora (quadríceps). Sentada, tronco inclinado 12° para trás, só o joelho se move.
-import { THREE, DEG, M, v, rbox, box, cyl, between, mesh, ease } from '../base.js';
+import { THREE, DEG, M, v, rbox, box, cyl, between, esticar, mesh, ease } from '../base.js';
 
 const A_MIN = 4 * DEG;   // joelho ~90° (canela quase vertical)
 const A_MAX = 80 * DEG;  // perna estendida (quase horizontal)
@@ -31,7 +31,8 @@ export default {
   maq.add(rbox(0.72, 0.06, 0.14, 0.02, M.gray, 0, 0.03, 0.78));
   maq.add(rbox(0.72, 0.06, 0.14, 0.02, M.gray, 0, 0.03, -0.62));
   // coluna do assento
-  maq.add(rbox(0.11, 0.32, 0.11, 0.02, M.white, 0, 0.22, -0.02));
+  // (duas colunas, deixando o caminho do cabo livre no meio)
+  for (const sx of [-1, 1]) maq.add(rbox(0.05, 0.32, 0.11, 0.015, M.white, sx * 0.105, 0.22, -0.02));
   // assento (almofada)
   maq.add(rbox(0.44, 0.09, 0.50, 0.035, M.pad, 0, SEAT_TOP - 0.045, 0.0));
   // encosto inclinado + coluna
@@ -71,8 +72,10 @@ export default {
   }
   const PLACAS_QUE_SOBEM = 8; // placas acima do pino sobem
   // cabo
-  const cabo = mesh(new THREE.CylinderGeometry(0.006, 0.006, 1, 8), M.dark);
-  maq.add(cabo);
+  // (sai da ponta da alavanca para baixo, passa embaixo do assento e sobe dentro da torre: nunca atravessa o corpo)
+  const P0 = v(0, 0, 0), P1 = v(0, 1, 0);
+  const cabos = [0, 1, 2].map(() => { const c = between(P0, P1, 0.006, M.dark); maq.add(c); return c; });
+  const Y_CABO = 0.11;
 
   // alavanca (gira no eixo do joelho)
   const alavanca = new THREE.Group();
@@ -90,9 +93,10 @@ export default {
   const rolo2 = cyl(0.016, 0.50, M.steel, 'x');
   rolo2.position.set(0, -L_PAD, 0.10);
   alavanca.add(rolo2);
-  alavanca.add(between(new THREE.Vector3(-0.235, 0, 0), new THREE.Vector3(0.235, 0, 0), 0.02, M.steel));
-  const cauda = new THREE.Vector3(0, 0.15, 0);
-  alavanca.add(between(new THREE.Vector3(0, 0, 0), cauda, 0.022, M.white));
+  // (a travessa fica abaixo e atrás do joelho, nunca atravessa as pernas)
+  const cauda = new THREE.Vector3(0, -0.5, -0.5).normalize().multiplyScalar(0.16);
+  for (const s of [-1, 1]) alavanca.add(between(new THREE.Vector3(s * 0.235, 0, 0), new THREE.Vector3(s * 0.235, cauda.y, cauda.z), 0.02, M.white));
+  alavanca.add(between(new THREE.Vector3(-0.235, cauda.y, cauda.z), new THREE.Vector3(0.235, cauda.y, cauda.z), 0.02, M.steel));
   // suporte do eixo (parte fixa)
   const suportes = new THREE.Group();
   maq.add(suportes);
@@ -139,10 +143,10 @@ export default {
       alavanca.updateMatrixWorld(true);
       const ponta = alavanca.localToWorld(cauda.clone());
       const alvoCabo = v(0, 0.16 + 4 * 0.05 + 0.1 + 0.12 * p, -0.78);
-      const dirC = alvoCabo.clone().sub(ponta);
-      cabo.position.copy(ponta).addScaledVector(dirC, 0.5);
-      cabo.scale.set(1, dirC.length(), 1);
-      cabo.quaternion.setFromUnitVectors(v(0, 1, 0), dirC.normalize());
+      const c1 = v(0, Y_CABO, ponta.z), c2 = v(0, Y_CABO, -0.78);
+      esticar(cabos[0], ponta, c1);
+      esticar(cabos[1], c1, c2);
+      esticar(cabos[2], c2, alvoCabo);
       placas.forEach((pl, i) => { pl.position.y = pl.userData.y0 + (i >= 12 - PLACAS_QUE_SOBEM ? 0.12 * p : 0); });
       suportes.clear();
       for (const s of [-1, 1]) {
