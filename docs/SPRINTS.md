@@ -12,7 +12,7 @@ Cada sprint vira uma versão. Uma sessão por sprint, porque todas mexem em `app
 | 11: acabamento e confiança | 0.11.0 (+0.11.1 visual fino, cópia ao atualizar, carga em roleta nativa, luz com movimento) | publicada |
 | 12: treino na academia | 0.12.0 | publicada (junto com a 13, tela cheia e luz) |
 | 13: fichas pelo professor, sem servidor | dentro da 0.12.0 | publicada |
-| 14: dados seguros, histórico editável, metas e peso | 0.13.0 | pronta, não publicada |
+| 14: dados seguros, histórico editável, metas e peso | 0.13.0 | publicada |
 
 ## Sprint 7: acabamento e enfeites (0.7.0), publicada
 Enfeites, cronômetro em anel (−15 s, +15 s, pular), tela acesa durante o treino, resumo ao concluir e remoção do diagnóstico.
