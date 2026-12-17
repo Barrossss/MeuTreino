@@ -118,3 +118,8 @@ Sprint 12, em três etapas.
 **Dados**
 - Esquema 2. Exercício ganha `aquecimento`, `tipo` ('reps' | 'tempo'), `tempo` e `superserie`; a sessão ganha `aquec`, `tempos` e `trocas`; o histórico de exercício por tempo ganha `tipo`, `tempo` e `tempos` (e `trocado`); a configuração ganha `umaMao`. A migração (`migrar`/`importar`) só acrescenta valores padrão: dados da 0.7.1 e da 0.11.1, backups e cópias antigas abrem sem perda. Atenção: a 0.11.1 não abre dados do esquema 2 (voltar de versão exige um backup anterior).
 - Service worker meutreino-v17 (`js/qr.js` entra no cache).
+
+### 0.12.0 — acabamento pedido depois de ver o app no iPhone
+- Tela cheia: `apple-mobile-web-app-status-bar-style` voltou para `black-translucent` (com `viewport-fit=cover`), para o app desenhar por baixo da barra de status; o brilho de Hoje começa no topo físico e o conteúdo usa `env(safe-area-inset-top)`. Se o WebView do iOS 26 vier mais curto que a tela (WebKit 301108/316008), o shell é estendido até `screen.height` (`--altura-app`) e a nav fica colada embaixo (`medidasShell`, tudo medido em execução).
+- Mais > Sobre: linha de diagnóstico temporária da tela (modo app, innerHeight, screen, topo e base seguros, padding da nav, altura do app). Sai numa versão seguinte, depois de confirmada no aparelho.
+- Descanso: "Pular" voltou a ser secundário (escuro, contorno de 1 px) e "Confirmar?" é o laranja cheio.

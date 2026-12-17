@@ -1117,3 +1117,21 @@ export function sincronizarSessao(sessao, treino) {
   }
   return s;
 }
+
+// ---------- Tela cheia no iOS (0.12.0): barra de status translúcida ----------
+/**
+ * Medidas do shell, todas lidas em execução (nada fixo de aparelho). Com `black-translucent` + `viewport-fit=cover` o app desenha por baixo da
+ * barra de status. No iOS 26 em modo app o WebView pode vir mais curto que a tela (WebKit 301108/316008): então o shell é estendido
+ * até a altura real da tela (alturaApp, em px) e a nav continua colada embaixo, reservando só o safe-area de baixo.
+ * Devolve { encurtado, alturaApp (px ou null = 100%), padNav (px), padTopo (px, safe-area de cima) }.
+ */
+export function medidasShell({ standalone, alturaTela, innerH, safeTop = 0, safeBottom = 0 }) {
+  const encurtado = !!standalone && alturaTela > 0 && innerH < alturaTela - 20 && safeTop > 0;
+  return { encurtado, alturaApp: encurtado ? Math.round(alturaTela) : null, padNav: Math.max(0, safeBottom), padTopo: Math.max(0, safeTop) };
+}
+
+/** Linha de diagnóstico temporária (Mais > Sobre), para a pessoa mandar o print e conferirmos no aparelho de verdade. */
+export function textoDiagnosticoTela(m) {
+  const n = (x) => (Number.isFinite(x) ? String(Math.round(x * 10) / 10).replace('.', ',') : '—');
+  return `Tela: ${m.standalone ? 'modo app' : 'navegador'} · innerHeight ${n(m.innerH)} · screen ${n(m.alturaTela)} · topo seguro ${n(m.safeTop)} · base segura ${n(m.safeBottom)} · padding da nav ${n(m.padNav)} · altura do app ${m.alturaApp ? n(m.alturaApp) : '100%'}${m.encurtado ? ' (WebView encurtado)' : ''}`;
+}

@@ -147,12 +147,20 @@ await passo('Carga por seletor nativo: 0 a 300 de 1 em 1, escolher salva, reabre
 });
 await passo('Marcar série', async () => {
   await tocar('.serie'); await ate('document.querySelector(".serie.feita")', 'série marcada');
-  await ate('document.querySelector("#descanso.aberto .pular")', 'descanso aberto');
+  await ate('document.querySelector("#descanso.aberto .pular")', 'descanso aberto'); await esperar(500);
+  // normal: escuro com contorno fino (secundário), não mais laranja cheio
+  const corPular = () => js('(() => { const s = getComputedStyle(document.querySelector("#descanso .pular")); return { fundo: s.backgroundColor, sombra: s.boxShadow, texto: s.color }; })()');
+  const normal = await corPular();
+  if (normal.fundo !== 'rgba(0, 0, 0, 0)' || !normal.sombra.includes('inset')) throw new Error('Pular normal deveria ser escuro com contorno: ' + JSON.stringify(normal));
+  await foto('s12-descanso-normal');
   // 1 toque não pula: o botão vira "Confirmar?" e o aviso para leitor de tela aparece
   await tocar('#descanso .pular'); await esperar(200);
   if (!await js('document.querySelector("#descanso.aberto .pular.confirmar")?.textContent === "Confirmar?"')) throw new Error('1º toque não virou "Confirmar?"');
   if (!await js('document.querySelector("#descanso .so-leitor").textContent.includes("Toque de novo")')) throw new Error('sem aviso para leitor de tela');
-  await foto('descanso-confirmar');
+  await esperar(350);
+  const conf = await corPular();
+  if (conf.fundo !== 'rgb(247, 148, 67)' || conf.sombra !== 'none') throw new Error('Confirmar? deveria ser laranja cheio: ' + JSON.stringify(conf));
+  await foto('s12-descanso-confirmar');
   // sem 2º toque em 3 s volta ao normal
   await ate('document.querySelector("#descanso .pular:not(.confirmar)")?.textContent === "Pular"', 'voltou ao normal em 3 s', 5000);
   if (!await js('document.querySelector("#descanso").classList.contains("aberto")')) throw new Error('descanso fechou sozinho');
@@ -680,6 +688,42 @@ await passo('Telas novas em 375×667 com fonte grande: tela do dia com supersér
   const dock = await js(`(() => { const d = document.querySelector('.ex-dock').getBoundingClientRect(), a = document.querySelector('#abas').getBoundingClientRect(); return { baixo: d.bottom, abas: a.top, series: [...document.querySelectorAll('.serie')].every((e) => { const r = e.getBoundingClientRect(); return r.bottom <= a.top + 1 && r.top >= 0; }) }; })()`);
   if (!dock.series || dock.baixo > dock.abas + 1) throw new Error('séries do modo uma mão fora da tela em 375×667: ' + JSON.stringify(dock));
   await js("document.documentElement.style.fontSize = ''; 0"); await tamanhoTela(430, 932);
+});
+
+await passo('Tela cheia (barra de status translúcida): topo físico, nav colada embaixo e conteúdo fora da barra, em vários perfis de aparelho', async () => {
+  const meta = fs.readFileSync(new URL('../app/index.html', import.meta.url), 'utf8');
+  if (!meta.includes('apple-mobile-web-app-status-bar-style" content="black-translucent"') || !meta.includes('viewport-fit=cover')) throw new Error('meta da barra de status/viewport-fit');
+  let scriptStandalone = null;
+  const perfil = async (rot, { w, h2, telaH, top, bottom, standalone }) => {
+    if (scriptStandalone) await P('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptStandalone });
+    scriptStandalone = (await P('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(navigator, 'standalone', { value: ${standalone}, configurable: true })` })).identifier; // o Chrome não emula o modo app do iOS
+    await P('Emulation.setSafeAreaInsetsOverride', { insets: { top, bottom, left: 0, right: 0 } });
+    await P('Emulation.setDeviceMetricsOverride', { width: w, height: h2, screenWidth: w, screenHeight: telaH, deviceScaleFactor: 2, mobile: true });
+    tamanho = w + 'x' + h2;
+    await alterar('(e) => { e.sessao = null; }'); await pagina('#/'); await P('Page.reload'); await ate('document.querySelector("a.card.dia")', 'Hoje (' + rot + ')'); await esperar(600);
+    const m = await js(`(() => { const n = document.querySelector('#abas').getBoundingClientRect(), t = document.querySelector('#tela'), h = document.querySelector('h1').getBoundingClientRect(), l = document.querySelector('#luz').getBoundingClientRect();
+      return { innerH: innerHeight, screenH: screen.height, navBase: n.bottom, navPad: parseFloat(getComputedStyle(document.querySelector('#abas')).paddingBottom) - 6, altura: document.documentElement.style.getPropertyValue('--altura-app'),
+        corpo: document.body.getBoundingClientRect().height, h1Topo: h.top, luzTopo: l.top, mainTopo: t.getBoundingClientRect().top }; })()`);
+    return m;
+  };
+  const err = (rot, m, msg) => { throw new Error(rot + ': ' + msg + ' ' + JSON.stringify(m)); };
+  let m = await perfil('iPhone 15 normal', { w: 393, h2: 852, telaH: 852, top: 59, bottom: 34, standalone: true });
+  if (m.altura !== '' || Math.abs(m.navBase - 852) > 1 || m.navPad < 33.5 || m.h1Topo < 59 || m.luzTopo > 0 || m.mainTopo !== 0) err('normal', m, 'layout');
+  await foto('s12-hoje-safe-area');
+  m = await perfil('iPhone 15 encurtado', { w: 393, h2: 793, telaH: 852, top: 59, bottom: 34, standalone: true });
+  if (m.altura !== '852px' || Math.abs(m.corpo - 852) > 1 || Math.abs(m.navBase - 852) > 1 || m.navPad < 33.5 || m.h1Topo < 59 || m.luzTopo > 0) err('encurtado', m, 'layout');
+  m = await perfil('iPhone SE', { w: 375, h2: 667, telaH: 667, top: 20, bottom: 0, standalone: true });
+  if (m.altura !== '' || Math.abs(m.navBase - 667) > 1 || m.navPad > 0.5 || m.h1Topo < 20) err('SE', m, 'layout');
+  m = await perfil('Android S22', { w: 360, h2: 780, telaH: 780, top: 0, bottom: 0, standalone: true });
+  if (m.altura !== '' || Math.abs(m.navBase - 780) > 1) err('S22', m, 'layout');
+  m = await perfil('navegador comum', { w: 393, h2: 660, telaH: 852, top: 0, bottom: 0, standalone: false });
+  if (m.altura !== '' || Math.abs(m.navBase - 660) > 1) err('navegador', m, 'layout');
+  // diagnóstico temporário em Mais > Sobre
+  await pagina('#/mais'); await ate('document.querySelector("#diagnostico-tela")', 'diagnóstico');
+  const d = await js('document.querySelector("#diagnostico-tela").textContent');
+  if (!/innerHeight .* screen .* topo seguro .* base segura .* padding da nav/.test(d)) throw new Error('diagnóstico incompleto: ' + d);
+  await P('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptStandalone }); await P('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, bottom: 0, left: 0, right: 0 } });
+  await tamanhoTela(430, 932); await pagina('#/'); await P('Page.reload'); await ate('document.querySelector("#abas")', 'app de volta');
 });
 
 await passo('Nenhum confirm()/alert() nativo no app', async () => {

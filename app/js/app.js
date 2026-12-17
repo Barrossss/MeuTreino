@@ -1221,20 +1221,26 @@ function telaMais() {
     h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Modo uma mão', h('div', { class: 'pequeno' }, 'Na tela do exercício, as séries, o descanso e o anterior/próximo ficam na metade de baixo.')), chaveMao),
     h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Luz que acompanha o movimento', h('div', { class: 'pequeno' }, 'O brilho da tela Hoje se mexe de leve com a inclinação do telefone.')), chaveLuz),
     h('h2', { class: 'mais-sec' }, 'Sobre o app'), h('div', { class: 'card' },
-      h('div', { class: 'mudo' }, `MeuTreino, versão ${VERSAO_APP}`), h('div', { class: 'mudo' }, 'Animações: personagem 3D Quaternius (CC0)'), h('div', { class: 'mudo' }, 'Seus dados ficam só neste telefone.')),
+      h('div', { class: 'mudo' }, `MeuTreino, versão ${VERSAO_APP}`), h('div', { class: 'mudo pequeno', id: 'diagnostico-tela' }, ultimaMedida ? L.textoDiagnosticoTela(ultimaMedida) : ''), h('div', { class: 'mudo' }, 'Animações: personagem 3D Quaternius (CC0)'), h('div', { class: 'mudo' }, 'Seus dados ficam só neste telefone.')),
     h('h2', { class: 'mais-sec' }, 'Zona de risco'), h('div', { class: 'card' }, zona));
 }
 // Mede em px o que o iOS reserva (env(safe-area-inset-*)) lendo o padding calculado de um elemento de teste.
 const sonda = document.createElement('div');
 sonda.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0';
 // Rede de segurança do iOS standalone: se o WebView ficou mais curto que a tela, a nav não reserva o safe-bottom de novo.
+let ultimaMedida = null; // mostrada em Mais > Sobre (diagnóstico temporário)
 function aplicarPadNav() {
   if (!sonda.isConnected) document.body.append(sonda);
   const cs = getComputedStyle(sonda);
   const safeTop = parseFloat(cs.paddingTop) || 0, safeBottom = parseFloat(cs.paddingBottom) || 0;
   const retrato = innerHeight >= innerWidth;
-  const padNav = retrato ? L.paddingInferiorNav({ standalone: navigator.standalone === true, alturaTela: Math.max(screen.height, screen.width), innerH: innerHeight, safeTop, safeBottom }) : safeBottom;
-  document.documentElement.style.setProperty('--pad-nav', padNav + 'px');
+  const standalone = navigator.standalone === true || !!window.matchMedia?.('(display-mode: standalone)').matches;
+  const alturaTela = Math.max(screen.height, screen.width);
+  // com a barra de status translúcida o app desenha até o topo físico; se o WebView vier encurtado, o shell é estendido até a altura real da tela
+  const m = retrato ? L.medidasShell({ standalone, alturaTela, innerH: innerHeight, safeTop, safeBottom }) : { encurtado: false, alturaApp: null, padNav: safeBottom, padTopo: safeTop };
+  document.documentElement.style.setProperty('--pad-nav', m.padNav + 'px');
+  if (m.alturaApp) document.documentElement.style.setProperty('--altura-app', m.alturaApp + 'px'); else document.documentElement.style.removeProperty('--altura-app');
+  ultimaMedida = { standalone, innerH: innerHeight, alturaTela, safeTop, safeBottom, ...m };
 }
 for (const ev of ['load', 'resize', 'orientationchange', 'pageshow']) window.addEventListener(ev, aplicarPadNav);
 aplicarPadNav();
