@@ -279,22 +279,52 @@ test('imagem do treino: números formatados, só o nome escolhido, até 3 record
 // ---------- tela cheia (barra de status translúcida) ----------
 test('medidasShell: iPhone 15 normal, encurtado (iOS 26), SE sem notch, Android S22 e navegador comum', () => {
   // iPhone 15, WebView inteiro: sem extensão; nav reserva só a base segura
-  assert.deepEqual(L.medidasShell({ standalone: true, alturaTela: 852, innerH: 852, safeTop: 59, safeBottom: 34 }), { encurtado: false, alturaApp: null, padNav: 34, padTopo: 59 });
+  assert.deepEqual(L.medidasShell({ standalone: true, alturaTela: 852, innerH: 852, safeTop: 59, safeBottom: 34 }), { encurtado: false, barra: 'por baixo', alturaApp: null, padNav: 34, padTopo: 59 });
   // iPhone 15, WebView encurtado (innerHeight 793): estende até 852 e a nav fica colada embaixo (reserva a base segura, sem subir)
-  assert.deepEqual(L.medidasShell({ standalone: true, alturaTela: 852, innerH: 793, safeTop: 59, safeBottom: 34 }), { encurtado: true, alturaApp: 852, padNav: 34, padTopo: 59 });
+  assert.deepEqual(L.medidasShell({ standalone: true, alturaTela: 852, innerH: 793, safeTop: 59, safeBottom: 34 }), { encurtado: true, barra: 'por baixo', alturaApp: 852, padNav: 34, padTopo: 59 });
   // iPhone SE (sem notch, safe-top 20 só na barra, base 0)
-  assert.deepEqual(L.medidasShell({ standalone: true, alturaTela: 667, innerH: 667, safeTop: 20, safeBottom: 0 }), { encurtado: false, alturaApp: null, padNav: 0, padTopo: 20 });
+  assert.deepEqual(L.medidasShell({ standalone: true, alturaTela: 667, innerH: 667, safeTop: 20, safeBottom: 0 }), { encurtado: false, barra: 'por baixo', alturaApp: null, padNav: 0, padTopo: 20 });
   assert.equal(L.medidasShell({ standalone: true, alturaTela: 667, innerH: 647, safeTop: 20, safeBottom: 0 }).encurtado, false, 'diferença pequena (≤ 20) não conta');
   // Android S22 (Chrome/PWA): sem safe-area, não é o caso do iOS
-  assert.deepEqual(L.medidasShell({ standalone: true, alturaTela: 780, innerH: 780, safeTop: 0, safeBottom: 0 }), { encurtado: false, alturaApp: null, padNav: 0, padTopo: 0 });
+  assert.deepEqual(L.medidasShell({ standalone: true, alturaTela: 780, innerH: 780, safeTop: 0, safeBottom: 0 }), { encurtado: false, barra: 'indefinida', alturaApp: null, padNav: 0, padTopo: 0 });
   assert.equal(L.medidasShell({ standalone: true, alturaTela: 780, innerH: 700, safeTop: 0, safeBottom: 0 }).encurtado, false, 'sem safe-area de cima não estende');
   // navegador comum (fora do modo app): barras do navegador deixam a janela menor que a tela, e isso é normal
-  assert.deepEqual(L.medidasShell({ standalone: false, alturaTela: 852, innerH: 660, safeTop: 59, safeBottom: 34 }), { encurtado: false, alturaApp: null, padNav: 34, padTopo: 59 });
+  assert.deepEqual(L.medidasShell({ standalone: false, alturaTela: 852, innerH: 660, safeTop: 59, safeBottom: 34 }), { encurtado: false, barra: 'navegador', alturaApp: null, padNav: 34, padTopo: 59 });
+  // iOS ainda com a barra `black` antiga (guardada na instalação): o WebView começa abaixo da barra, safe-area de cima = 0 → nada a compensar
+  assert.deepEqual(L.medidasShell({ standalone: true, alturaTela: 852, innerH: 806, safeTop: 0, safeBottom: 34 }), { encurtado: false, barra: 'separada', alturaApp: null, padNav: 34, padTopo: 0 });
   assert.deepEqual(L.medidasShell({ standalone: true, alturaTela: 852, innerH: 852, safeTop: -3, safeBottom: -1 }).padNav, 0, 'valor negativo vira 0');
 });
 
 test('diagnóstico de tela: texto com os números medidos', () => {
   const m = { standalone: true, innerH: 793, alturaTela: 852, safeTop: 59, safeBottom: 34, ...L.medidasShell({ standalone: true, alturaTela: 852, innerH: 793, safeTop: 59, safeBottom: 34 }) };
-  assert.equal(L.textoDiagnosticoTela(m), 'Tela: modo app · innerHeight 793 · screen 852 · topo seguro 59 · base segura 34 · padding da nav 34 · altura do app 852 (WebView encurtado)');
-  assert.match(L.textoDiagnosticoTela({ standalone: false, innerH: 660.5, alturaTela: 852, safeTop: 0, safeBottom: 0, padNav: 0, alturaApp: null, encurtado: false }), /navegador · innerHeight 660,5 .* altura do app 100%$/);
+  assert.equal(L.textoDiagnosticoTela(m), 'Tela: modo app · innerHeight 793 · screen 852 · topo seguro 59 · base segura 34 · barra: por baixo · padding da nav 34 · altura do app 852 (WebView encurtado)');
+  assert.match(L.textoDiagnosticoTela({ standalone: false, innerH: 660.5, alturaTela: 852, safeTop: 0, safeBottom: 0, padNav: 0, alturaApp: null, encurtado: false, barra: 'navegador' }), /navegador · innerHeight 660,5 .* altura do app 100%$/);
+});
+
+// ---------- luz que acompanha o movimento (efeito maior, permissão no toque, diagnóstico) ----------
+test('luz: dois brilhos, o segundo menor e em sentido contrário; deslocamento de até 90 px; suavização e parada cobrem os dois', () => {
+  assert.equal(L.LUZ_MAX, 90);
+  const a = L.luzDeInclinacao({ beta: 75, gamma: 45 });
+  assert.equal(a.x, 90); assert.equal(a.y, 90); assert.equal(a.x2, -54); assert.equal(a.y2, -54);
+  assert.ok(a.opacidade > L.LUZ_BASE.opacidade && a.opacidade2 > L.LUZ_BASE.opacidade2 && a.escala > 1.1);
+  assert.deepEqual(L.luzDeInclinacao({ beta: 45, gamma: 0 }), { x: 0, y: 0, escala: 1, opacidade: L.LUZ_BASE.opacidade, x2: -0, y2: -0, opacidade2: L.LUZ_BASE.opacidade2 });
+  let atual = { ...L.LUZ_BASE };
+  for (let i = 0; i < 400 && !L.luzParada(atual, a); i++) atual = L.suavizarLuz(atual, a);
+  assert.ok(L.luzParada(atual, a)); assert.equal(atual.x2, a.x2);
+  assert.equal(L.luzParada({ x: 0, y: 0, escala: 1, opacidade: 0.18 }, { ...L.LUZ_BASE }), true, 'luz antiga sem as chaves novas = base');
+});
+
+test('luz: sem eventos por 1 s, o próximo toque pede a permissão de novo (uma vez só)', () => {
+  const base = { querLuz: true, eventos: 0, msDesdeLigada: 1000, jaPediu: false };
+  assert.equal(L.devePedirPermissaoNoToque(base), true);
+  assert.equal(L.devePedirPermissaoNoToque({ ...base, msDesdeLigada: 999 }), false, 'ainda cedo');
+  assert.equal(L.devePedirPermissaoNoToque({ ...base, eventos: 3 }), false, 'sensor já funciona');
+  assert.equal(L.devePedirPermissaoNoToque({ ...base, jaPediu: true }), false, 'uma vez só');
+  assert.equal(L.devePedirPermissaoNoToque({ ...base, querLuz: false }), false);
+});
+
+test('diagnóstico do sensor: permissão, eventos, últimos beta/gamma e reduzir movimento', () => {
+  assert.equal(L.textoDiagnosticoSensor({ ligada: true, permissao: 'granted', eventos: 120, beta: 44.26, gamma: -3, reduzirMovimento: false }),
+    'Sensor: luz ligada · permissão granted · eventos 120 · beta 44,3 · gamma -3 · reduzir movimento não');
+  assert.equal(L.textoDiagnosticoSensor({ ligada: false, reduzirMovimento: true }), 'Sensor: luz desligada · permissão não pedida nesta abertura · eventos 0 · beta — · gamma — · reduzir movimento sim');
 });

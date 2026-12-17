@@ -318,10 +318,12 @@ await passo('Luz que acompanha o movimento: interruptor pede permissão, mexe s�
   // em Hoje: acompanha a inclinação, com limite
   await tocar('#abas a[data-aba="hoje"]'); await ate('document.querySelector("a.card.dia")', 'Hoje');
   await inclinar(45, 0); await esperar(500); await foto('luz-neutra');
-  await inclinar(75, 45); await ate('/translate3d\\(3[0-9]/.test(document.querySelector("#luz").style.transform)', 'luz desloca ~36 px'); await esperar(300); await js('document.querySelector("#aviso").hidden = true; 0'); await foto('luz-a');
-  await inclinar(20, -40); await ate('/translate3d\\(-3[0-9]/.test(document.querySelector("#luz").style.transform)', 'luz vai para o outro lado'); await esperar(300); await foto('luz-b');
+  await inclinar(75, 45); await ate('parseFloat(document.querySelector("#luz").style.transform.match(/translate3d\\((-?[\\d.]+)px/)[1]) > 85', 'luz desloca ~90 px'); await esperar(300); await js('document.querySelector("#aviso").hidden = true; 0');
+  if (await js('parseFloat(document.querySelector("#luz2").style.transform.match(/translate3d\\((-?[\\d.]+)px/)[1])') >= 0) throw new Error('o 2º brilho deveria andar em sentido contrário');
+  await foto('s12-luz-inclinacao-a');
+  await inclinar(20, -40); await ate('parseFloat(document.querySelector("#luz").style.transform.match(/translate3d\\((-?[\\d.]+)px/)[1]) < -75', 'luz vai para o outro lado'); await esperar(300); await foto('s12-luz-inclinacao-b');
   const px = await js('parseFloat(document.querySelector("#luz").style.transform.match(/translate3d\\((-?[\\d.]+)px/)[1])');
-  if (Math.abs(px) > 36.1) throw new Error('deslocamento passou do limite: ' + px);
+  if (Math.abs(px) > 90.1) throw new Error('deslocamento passou do limite: ' + px);
   if (await js('getComputedStyle(document.querySelector("#luz")).position') !== 'absolute') throw new Error('camada fora do lugar');
   // sair de Hoje: para e volta ao repouso; voltar a Hoje: escuta de novo
   await tocar('#abas a[data-aba="progresso"]'); await ate(tem('h1', 'Progresso'), 'progresso');
@@ -333,6 +335,31 @@ await passo('Luz que acompanha o movimento: interruptor pede permissão, mexe s�
   // desligar pelo interruptor
   await js('localStorage.setItem("x","y"); 0'); await tocar('#abas a[data-aba="mais"]'); await ate('document.querySelector("#chave-luz")', 'interruptor'); await tocar('#chave-luz');
   await ate('document.querySelector("#chave-luz").getAttribute("aria-checked") === "false"', 'desligou');
+});
+await passo('Luz sem eventos: depois de ~1 s o 1º toque em Hoje pede a permissão de novo e a luz passa a mover; diagnóstico do sensor e aviso de "Reduzir movimento" em Mais', async () => {
+  const inclinar = (beta, gamma) => js(`window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: ${beta}, gamma: ${gamma} })); 0`);
+  const luz = () => js('document.querySelector("#luz").style.transform');
+  await js(`(() => { const e = JSON.parse(localStorage.getItem('meutreino:v1')); e.config.luzMovimento = true; e.sessao = null; localStorage.setItem('meutreino:v1', JSON.stringify(e)); })()`);
+  const id = (await P('Page.addScriptToEvaluateOnNewDocument', { source: "window.__pedidos = 0; DeviceOrientationEvent.requestPermission = async () => { window.__pedidos++; return 'granted'; }" })).identifier;
+  await pagina('#/'); await P('Page.reload'); await ate('document.querySelector("a.card.dia")', 'Hoje'); await esperar(1400);
+  if (await luz() !== '') throw new Error('a luz mexeu sem nenhum evento');
+  if (await js('window.__pedidos') !== 0) throw new Error('pediu a permissão antes do toque');
+  await tocar('h1'); await ate('window.__pedidos === 1', 'toque pediu a permissão de novo');
+  await inclinar(75, 45); await ate('document.querySelector("#luz").style.transform !== ""', 'luz passou a mover depois do toque');
+  await tocar('h1'); await esperar(300);
+  if (await js('window.__pedidos') !== 1) throw new Error('pediu mais de uma vez');
+  await pagina('#/mais'); await ate('document.querySelector("#diagnostico-sensor")', 'diagnóstico do sensor');
+  await ate('/permissão granted · eventos [1-9]/.test(document.querySelector("#diagnostico-sensor").textContent)', 'diagnóstico mostra permissão e eventos');
+  if (!/beta 75 · gamma 45 · reduzir movimento não/.test(await js('document.querySelector("#diagnostico-sensor").textContent'))) throw new Error('beta/gamma no diagnóstico');
+  if (await js('!!document.querySelector("#aviso-reduzir")')) throw new Error('aviso de reduzir movimento sem o ajuste ligado');
+  // "Reduzir movimento" ligado: aviso em Mais e a luz fica parada em Hoje
+  await P('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await P('Page.reload'); await ate('document.querySelector("#abas")', 'app'); await pagina('#/mais'); await ate('document.querySelector("#aviso-reduzir")', 'aviso de reduzir movimento');
+  if (!(await js('document.querySelector("#aviso-reduzir").textContent')).includes('Reduzir movimento')) throw new Error('texto do aviso');
+  await pagina('#/'); await ate('document.querySelector("a.card.dia")', 'Hoje'); await inclinar(75, 45); await esperar(500);
+  if (await luz() !== '') throw new Error('a luz mexeu com reduzir movimento ligado');
+  await P('Emulation.setEmulatedMedia', { features: [] }); await P('Page.removeScriptToEvaluateOnNewDocument', { identifier: id });
+  await js(`(() => { const e = JSON.parse(localStorage.getItem('meutreino:v1')); e.config.luzMovimento = false; localStorage.setItem('meutreino:v1', JSON.stringify(e)); })()`); await P('Page.reload'); await ate('document.querySelector("#abas")', 'app');
 });
 await passo('Fonte maior (iPhone com texto grande): exercício sem cortar e com todas as séries visíveis', async () => {
   const prepara = (n) => js(`(() => { const e = JSON.parse(localStorage.getItem('meutreino:v1')); const t = e.treinos[0]; t.exercicios[0].series = ${n};
@@ -716,12 +743,17 @@ await passo('Tela cheia (barra de status translúcida): topo físico, nav colada
   if (m.altura !== '' || Math.abs(m.navBase - 667) > 1 || m.navPad > 0.5 || m.h1Topo < 20) err('SE', m, 'layout');
   m = await perfil('Android S22', { w: 360, h2: 780, telaH: 780, top: 0, bottom: 0, standalone: true });
   if (m.altura !== '' || Math.abs(m.navBase - 780) > 1) err('S22', m, 'layout');
+  // iOS ainda com a barra `black` antiga (guardada na instalação): WebView começa abaixo da barra (safe-area de cima 0), sem espaço duplicado
+  m = await perfil('barra separada (black antiga)', { w: 393, h2: 806, telaH: 852, top: 0, bottom: 34, standalone: true });
+  if (m.altura !== '' || Math.abs(m.navBase - 806) > 1 || m.navPad < 33.5 || m.h1Topo > 40 || m.mainTopo !== 0) err('separada', m, 'layout');
+  if (!(await js('document.querySelector("#abas").getBoundingClientRect().height')) || await js('document.querySelector("#luz").getBoundingClientRect().top') > 0) err('separada', m, 'luz/nav');
+  await foto('s12-hoje-barra-separada');
   m = await perfil('navegador comum', { w: 393, h2: 660, telaH: 852, top: 0, bottom: 0, standalone: false });
   if (m.altura !== '' || Math.abs(m.navBase - 660) > 1) err('navegador', m, 'layout');
   // diagnóstico temporário em Mais > Sobre
   await pagina('#/mais'); await ate('document.querySelector("#diagnostico-tela")', 'diagnóstico');
   const d = await js('document.querySelector("#diagnostico-tela").textContent');
-  if (!/innerHeight .* screen .* topo seguro .* base segura .* padding da nav/.test(d)) throw new Error('diagnóstico incompleto: ' + d);
+  if (!/innerHeight .* screen .* topo seguro .* base segura .* barra: (por baixo|separada|navegador|indefinida) · padding da nav/.test(d)) throw new Error('diagnóstico incompleto: ' + d);
   await P('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptStandalone }); await P('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, bottom: 0, left: 0, right: 0 } });
   await tamanhoTela(430, 932); await pagina('#/'); await P('Page.reload'); await ate('document.querySelector("#abas")', 'app de volta');
 });

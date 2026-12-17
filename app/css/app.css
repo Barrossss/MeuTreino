@@ -448,3 +448,10 @@ body{height:var(--altura-app,100%)}
 /* "Pular": escuro com contorno fino; o 1º toque vira "Confirmar?" em laranja cheio (é a ação que confirma) */
 .descanso button.pular{background:transparent;color:var(--laranja);box-shadow:inset 0 0 0 1px var(--borda);min-height:44px;font-size:0.824rem;font-weight:600}
 .descanso button.pular.confirmar{background:var(--laranja);color:#000;box-shadow:none;font-weight:700}
+
+/* ---------- 0.12.0: luz com mais efeito (dois brilhos) ---------- */
+#luz2{position:absolute;right:-60px;top:70px;width:260px;height:260px;z-index:0;pointer-events:none;opacity:.1;display:none;background:radial-gradient(circle at 50% 50%,var(--laranja) 0,#F7944300 68%);will-change:transform,opacity}
+body.na-hoje #luz2{display:block}
+.aviso-reduzir{color:var(--laranja);margin-top:4px}
+/* a camada principal sobra para cima: com o deslocamento de até 90 px o brilho nunca deixa um corte reto no topo */
+#luz{top:-150px;height:420px;background:radial-gradient(ellipse 80% 308px at 25% 150px,var(--laranja) 0,#F7944300 70%)}

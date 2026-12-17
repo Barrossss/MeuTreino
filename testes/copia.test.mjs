@@ -86,14 +86,14 @@ test('opções do seletor de carga: 0 a 300 de 1 em 1; valor quebrado entra na p
   assert.equal(L.opcoesCarga(-3).length, 301); assert.equal(L.opcoesCarga('x').length, 301);
 });
 
-test('luz: inclinação vira deslocamento limitado a ±36 px; parado fica no centro; valores ruins viram 0', () => {
+test('luz: inclinação vira deslocamento limitado a ±90 px (efeito visível no aparelho); parado fica no centro; valores ruins viram 0', () => {
   const r = L.luzDeInclinacao({ beta: 45, gamma: 0 });
   assert.equal(r.x, 0); assert.equal(r.y, 0); assert.equal(r.escala, 1); assert.equal(r.opacidade, L.LUZ_BASE.opacidade);
   const max = L.luzDeInclinacao({ beta: 170, gamma: 90 });
-  assert.equal(max.x, 36); assert.equal(max.y, 36); assert.ok(max.escala > 1 && max.opacidade > L.LUZ_BASE.opacidade);
+  assert.equal(max.x, 90); assert.equal(max.y, 90); assert.ok(max.escala > 1 && max.opacidade > L.LUZ_BASE.opacidade);
   const min = L.luzDeInclinacao({ beta: -80, gamma: -90 });
-  assert.equal(min.x, -36); assert.equal(min.y, -36);
-  assert.equal(L.luzDeInclinacao({ beta: 45, gamma: 22.5 }).x, 18);
+  assert.equal(min.x, -90); assert.equal(min.y, -90);
+  assert.equal(L.luzDeInclinacao({ beta: 45, gamma: 22.5 }).x, 45);
   assert.equal(L.luzDeInclinacao({ beta: undefined, gamma: undefined }).x, 0);
   assert.equal(L.luzDeInclinacao(undefined).x, 0);
   assert.equal(L.luzDeInclinacao({ gamma: 90 }, 30).x, 30);

@@ -129,35 +129,62 @@ async function atualizarTela() {
 document.addEventListener('visibilitychange', atualizarTela);
 
 // ---------- luz que acompanha o movimento (Hoje) ----------
-// Só escuta o sensor com: preferência ligada, tela Hoje aberta, página visível e sem "reduzir movimento". Muda só transform/opacity da camada #luz.
+// Só escuta o sensor com: preferência ligada, tela Hoje aberta, página visível e sem "reduzir movimento". Muda só transform/opacity das camadas #luz e #luz2.
 // Nada do sensor é guardado; a preferência (ligado/desligado) fica em config.luzMovimento.
+// No iOS em modo app a permissão pode não valer de uma abertura para outra: se em ~1 s nenhum evento chegar, o 1º toque em Hoje pede de novo.
 let luzOuvindo = false, luzAtual = { ...L.LUZ_BASE }, luzAlvo = { ...L.LUZ_BASE }, luzFrame = 0;
+let luzEventos = 0, luzBeta = null, luzGamma = null, luzPermissao = null, luzLigadaEm = 0, luzTimer = 0, luzPediuNoToque = false;
 const semMovimentoReduzido = () => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const temSensor = () => typeof DeviceOrientationEvent !== 'undefined';
 const querLuz = () => !!estado?.config.luzMovimento && temSensor() && semMovimentoReduzido() && document.visibilityState === 'visible' && document.body.classList.contains('na-hoje');
 function pintarLuz() {
   luzFrame = 0;
   luzAtual = L.suavizarLuz(luzAtual, luzAlvo);
-  const el = document.getElementById('luz');
-  el.style.transform = `translate3d(${luzAtual.x.toFixed(1)}px,${luzAtual.y.toFixed(1)}px,0) scale(${luzAtual.escala.toFixed(3)})`;
-  el.style.opacity = luzAtual.opacidade.toFixed(3);
+  const a = document.getElementById('luz'), b = document.getElementById('luz2');
+  a.style.transform = `translate3d(${luzAtual.x.toFixed(1)}px,${luzAtual.y.toFixed(1)}px,0) scale(${luzAtual.escala.toFixed(3)})`;
+  a.style.opacity = luzAtual.opacidade.toFixed(3);
+  b.style.transform = `translate3d(${luzAtual.x2.toFixed(1)}px,${luzAtual.y2.toFixed(1)}px,0) scale(${(2 - luzAtual.escala).toFixed(3)})`;
+  b.style.opacity = luzAtual.opacidade2.toFixed(3);
   if (luzOuvindo && !L.luzParada(luzAtual, luzAlvo)) luzFrame = requestAnimationFrame(pintarLuz); // para sozinho quando chega
 }
 function aoInclinar(ev) {
+  if (typeof ev.beta !== 'number' && typeof ev.gamma !== 'number') return; // evento vazio (aparelho sem sensor ou sem permissão) não conta
+  luzEventos++; luzBeta = ev.beta; luzGamma = ev.gamma;
   luzAlvo = L.luzDeInclinacao({ beta: ev.beta, gamma: ev.gamma });
   if (!luzFrame) luzFrame = requestAnimationFrame(pintarLuz);
 }
+// Toque sem eventos: pede a permissão de novo, dentro do gesto. Se já foi dada, o iOS devolve 'granted' sem diálogo.
+async function pedirPermissaoNoToque() {
+  luzPediuNoToque = true;
+  document.removeEventListener('click', pedirPermissaoNoToque, true); document.removeEventListener('touchend', pedirPermissaoNoToque, true);
+  if (!querLuz() || luzEventos > 0) return;
+  try {
+    if (typeof DeviceOrientationEvent.requestPermission === 'function') luzPermissao = await DeviceOrientationEvent.requestPermission();
+    else luzPermissao = 'não precisa';
+  } catch { luzPermissao = 'recusada'; }
+  if (luzPermissao === 'granted' && luzOuvindo) { window.removeEventListener('deviceorientation', aoInclinar); window.addEventListener('deviceorientation', aoInclinar); } // religa o ouvinte
+}
+function conferirSensor() {
+  luzTimer = 0;
+  if (!L.devePedirPermissaoNoToque({ querLuz: querLuz() && luzOuvindo, eventos: luzEventos, msDesdeLigada: Date.now() - luzLigadaEm, jaPediu: luzPediuNoToque })) return;
+  document.addEventListener('click', pedirPermissaoNoToque, true); document.addEventListener('touchend', pedirPermissaoNoToque, true);
+}
 function atualizarLuz() {
   const quer = querLuz();
-  if (quer && !luzOuvindo) { window.addEventListener('deviceorientation', aoInclinar); luzOuvindo = true; }
-  else if (!quer && luzOuvindo) {
+  if (quer && !luzOuvindo) {
+    window.addEventListener('deviceorientation', aoInclinar); luzOuvindo = true;
+    luzLigadaEm = Date.now(); luzTimer = setTimeout(conferirSensor, 1000);
+  } else if (!quer && luzOuvindo) {
     window.removeEventListener('deviceorientation', aoInclinar); luzOuvindo = false;
+    clearTimeout(luzTimer); luzTimer = 0; document.removeEventListener('click', pedirPermissaoNoToque, true); document.removeEventListener('touchend', pedirPermissaoNoToque, true);
     cancelAnimationFrame(luzFrame); luzFrame = 0;
     luzAtual = { ...L.LUZ_BASE }; luzAlvo = { ...L.LUZ_BASE };
-    const el = document.getElementById('luz'); el.style.transform = ''; el.style.opacity = ''; // volta à luz parada
+    for (const id of ['luz', 'luz2']) { const el = document.getElementById(id); el.style.transform = ''; el.style.opacity = ''; } // volta à luz parada
   }
 }
 document.addEventListener('visibilitychange', atualizarLuz);
+const textoSensor = () => L.textoDiagnosticoSensor({ ligada: !!estado?.config.luzMovimento, permissao: luzPermissao, eventos: luzEventos, beta: luzBeta, gamma: luzGamma, reduzirMovimento: !semMovimentoReduzido() });
+setInterval(() => { const el = document.getElementById('diagnostico-sensor'); if (el) el.textContent = textoSensor(); }, 500);
 
 // ---------- cronômetro de descanso ----------
 let desc = null; // {fim, total, avisou}
@@ -1185,6 +1212,7 @@ function telaMais() {
     if (!temSensor()) { avisar('Este aparelho não tem sensor de movimento.'); return; }
     if (typeof DeviceOrientationEvent.requestPermission === 'function') { // iOS 13+: a permissão só pode ser pedida dentro de um toque
       let r = 'denied'; try { r = await DeviceOrientationEvent.requestPermission(); } catch { /* recusado */ }
+      luzPermissao = r;
       if (r !== 'granted') { avisar('Sem permissão para o sensor de movimento. Libere em Ajustes > Safari > Movimento e orientação.', 6000); return; }
     }
     aplicar(true);
@@ -1219,9 +1247,9 @@ function telaMais() {
     h('h2', { class: 'mais-sec' }, 'Som e vibração'), h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Avisar o fim do descanso com bipe e vibração'), chave),
     h('h2', { class: 'mais-sec' }, 'Tela'), h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Manter a tela acesa durante o treino'), chaveTela),
     h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Modo uma mão', h('div', { class: 'pequeno' }, 'Na tela do exercício, as séries, o descanso e o anterior/próximo ficam na metade de baixo.')), chaveMao),
-    h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Luz que acompanha o movimento', h('div', { class: 'pequeno' }, 'O brilho da tela Hoje se mexe de leve com a inclinação do telefone.')), chaveLuz),
+    h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Luz que acompanha o movimento', h('div', { class: 'pequeno' }, 'O brilho da tela Hoje se mexe com a inclinação do telefone.'), semMovimentoReduzido() ? null : h('div', { class: 'pequeno aviso-reduzir', id: 'aviso-reduzir' }, 'O iPhone está com "Reduzir movimento" ligado; a luz fica parada.')), chaveLuz),
     h('h2', { class: 'mais-sec' }, 'Sobre o app'), h('div', { class: 'card' },
-      h('div', { class: 'mudo' }, `MeuTreino, versão ${VERSAO_APP}`), h('div', { class: 'mudo pequeno', id: 'diagnostico-tela' }, ultimaMedida ? L.textoDiagnosticoTela(ultimaMedida) : ''), h('div', { class: 'mudo' }, 'Animações: personagem 3D Quaternius (CC0)'), h('div', { class: 'mudo' }, 'Seus dados ficam só neste telefone.')),
+      h('div', { class: 'mudo' }, `MeuTreino, versão ${VERSAO_APP}`), h('div', { class: 'mudo pequeno', id: 'diagnostico-tela' }, ultimaMedida ? L.textoDiagnosticoTela(ultimaMedida) : ''), h('div', { class: 'mudo pequeno', id: 'diagnostico-sensor' }, textoSensor()), h('div', { class: 'mudo' }, 'Animações: personagem 3D Quaternius (CC0)'), h('div', { class: 'mudo' }, 'Seus dados ficam só neste telefone.')),
     h('h2', { class: 'mais-sec' }, 'Zona de risco'), h('div', { class: 'card' }, zona));
 }
 // Mede em px o que o iOS reserva (env(safe-area-inset-*)) lendo o padding calculado de um elemento de teste.
