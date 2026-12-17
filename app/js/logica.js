@@ -1,11 +1,15 @@
 // Lógica pura do MeuTreino (sem DOM, sem armazenamento). Testada em testes/.
-export const VERSAO_ESQUEMA = 1;
+// Esquema 2 (0.12.0): exercício ganha aquecimento, tipo (repetições ou tempo), tempo e supersérie; a sessão ganha aquec, tempos e trocas;
+// a configuração ganha umaMao. Dados do esquema 1 (0.7.1 a 0.11.1) abrem pela migração (migrar) com valores padrão, sem perder nada.
+export const VERSAO_ESQUEMA = 2;
 export const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 export const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 export const DESCANSO_PADRAO = 60;
+export const MAX_AQUECIMENTO = 3;
+export const TEMPO_PADRAO = 30;
 
-/** Preferências do app. som: bipe e vibração ao fim do descanso. telaAcesa: manter a tela acesa durante o treino. */
-export const CONFIG_PADRAO = { som: true, telaAcesa: true, luzMovimento: false };
+/** Preferências do app. som: bipe e vibração ao fim do descanso. telaAcesa: manter a tela acesa durante o treino. umaMao: botões principais na metade de baixo. */
+export const CONFIG_PADRAO = { som: true, telaAcesa: true, luzMovimento: false, umaMao: false };
 
 export function novoId(prefixo = 'id') {
   return prefixo + '-' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
@@ -63,15 +67,7 @@ export function estadoDaFichaInicial(ficha) {
     id: t.id,
     nome: t.nome,
     descricao: t.descricao || '',
-    exercicios: (t.exercicios || []).map((e) => ({
-      id: e.id || (e.anim ? t.id + '-' + e.anim : novoId('ex')),
-      nome: e.nome,
-      series: e.series,
-      reps: e.reps,
-      carga: e.carga ?? null,
-      descanso: e.descanso ?? DESCANSO_PADRAO,
-      anim: e.anim || '',
-    })),
+    exercicios: (t.exercicios || []).map((e) => normalizarExercicio({ ...e, id: e.id || (e.anim ? t.id + '-' + e.anim : novoId('ex')) })),
   }));
   const sem = ficha.semana || {};
   est.semana = DIAS.map((_, i) => sem[i] ?? sem[String(i)] ?? null);
@@ -110,33 +106,194 @@ export function acharTreino(estado, id) {
   return estado.treinos.find((t) => t.id === id) || null;
 }
 
-/** Cria uma sessão de treino em andamento. */
-export function iniciarSessao(treino, data = new Date()) {
-  const feitas = {};
-  const cargas = {};
-  for (const e of treino.exercicios) {
-    feitas[e.id] = Array.from({ length: Math.max(1, parseInt(e.series, 10) || 1) }, () => false);
-    cargas[e.id] = e.carga ?? null;
-  }
-  return { treinoId: treino.id, data: dataLocal(data), iniciadoEm: data.toISOString(), feitas, cargas };
+// ---------- Exercício (esquema 2) ----------
+/** Exercício com todos os campos do esquema 2 e valores padrão. Serve para a ficha inicial, backups, links de ficha e dados antigos. */
+export function normalizarExercicio(e) {
+  const tempo = e.tipo === 'tempo';
+  const alvo = Number.isFinite(Number(e.tempo)) && Number(e.tempo) >= 1 ? Math.min(3600, Math.round(Number(e.tempo))) : TEMPO_PADRAO;
+  const aq = parseInt(e.aquecimento, 10);
+  return {
+    id: e.id, nome: e.nome, series: e.series ?? 3, reps: typeof e.reps === 'string' ? e.reps : String(e.reps ?? ''),
+    carga: lerCarga(e.carga), descanso: Number.isFinite(e.descanso) ? e.descanso : DESCANSO_PADRAO, anim: typeof e.anim === 'string' ? e.anim : '',
+    ...(typeof e.nota === 'string' && e.nota.trim() ? { nota: e.nota.trim().slice(0, 140) } : {}),
+    aquecimento: aq >= 0 ? Math.min(MAX_AQUECIMENTO, aq) : 0,
+    tipo: tempo ? 'tempo' : 'reps', tempo: tempo ? alvo : null,
+    superserie: e.superserie === true,
+  };
+}
+export const ehTempo = (e) => e?.tipo === 'tempo';
+
+/** "3 × 10-12" ou, nos exercícios por tempo, "3 × 30 s". */
+export function descricaoSeries(e) {
+  return ehTempo(e) ? `${e.series} × ${e.tempo ?? TEMPO_PADRAO} s` : `${e.series} × ${e.reps}`;
 }
 
+// ---------- Supersérie ----------
+// Um exercício com superserie=true é feito junto com o PRÓXIMO. Só pares: o segundo de um par nunca começa outro, e o último não tem par.
+/** Corrige as marcas de supersérie da lista (último sem par, par dentro de par). Devolve a mesma lista se já está certa. */
+export function normalizarSuperseries(lista) {
+  let mudou = false, anteriorAbriu = false;
+  const nova = lista.map((e, i) => {
+    const vale = e.superserie === true && i < lista.length - 1 && !anteriorAbriu;
+    anteriorAbriu = vale;
+    if ((e.superserie === true) === vale) return e;
+    mudou = true;
+    return { ...e, superserie: vale };
+  });
+  return mudou ? nova : lista;
+}
+
+/** Pares de posições [i, i+1] das superséries da lista. */
+export function paresSuperserie(lista) {
+  const pares = [], ok = normalizarSuperseries(lista);
+  ok.forEach((e, i) => { if (e.superserie) pares.push([i, i + 1]); });
+  return pares;
+}
+
+/** Rótulo de cada exercício que está em supersérie: id → "A1", "A2", "B1"... */
+export function rotulosSuperserie(lista) {
+  const mapa = new Map();
+  paresSuperserie(lista).forEach(([a, b], k) => {
+    const letra = String.fromCharCode(65 + (k % 26));
+    mapa.set(lista[a].id, letra + '1'); mapa.set(lista[b].id, letra + '2');
+  });
+  return mapa;
+}
+
+/** O par [primeiro, segundo] (os exercícios) a que o exercício pertence, ou null. */
+export function parDaSuperserie(lista, exId) {
+  for (const [a, b] of paresSuperserie(lista)) if (lista[a].id === exId || lista[b].id === exId) return [lista[a], lista[b]];
+  return null;
+}
+
+/** Agrupa a lista para a tela do treino: { superserie: 'A' | null, itens: [{ ex, rotulo }] }. */
+export function agruparTreino(lista) {
+  const rot = rotulosSuperserie(lista), grupos = [];
+  for (let i = 0; i < lista.length; i++) {
+    const e = lista[i], r = rot.get(e.id);
+    if (r && r.endsWith('1') && lista[i + 1]) {
+      grupos.push({ superserie: r[0], itens: [{ ex: e, rotulo: r }, { ex: lista[i + 1], rotulo: rot.get(lista[i + 1].id) }] });
+      i++;
+    } else grupos.push({ superserie: null, itens: [{ ex: e, rotulo: null }] });
+  }
+  return grupos;
+}
+
+/** Pode marcar este exercício como "fazer junto com o próximo"? Precisa ter próximo e não ser o segundo de um par. */
+export function podeJuntarComProximo(lista, exId) {
+  const i = lista.findIndex((e) => e.id === exId);
+  if (i < 0 || i >= lista.length - 1) return false;
+  return !(i > 0 && normalizarSuperseries(lista)[i - 1].superserie);
+}
+
+/**
+ * Depois de marcar uma série de trabalho do exercício exId: quanto descansar e para onde ir.
+ * Sem supersérie: descansa o descanso do exercício se ainda sobra série nele. Em supersérie: A1 → A2 sem descanso;
+ * depois de A2, um descanso só, o do SEGUNDO exercício, e volta para o primeiro (ou fica no segundo se o primeiro já acabou).
+ * Devolve { descanso: segundos (0 = nenhum), ir: id do exercício para abrir, ou null }.
+ */
+export function passoDepoisDeMarcar(exercicios, sessao, exId) {
+  const restam = (id) => (sessao.feitas[id] || []).some((x) => !x);
+  const par = parDaSuperserie(exercicios, exId);
+  if (!par) {
+    const e = exercicios.find((x) => x.id === exId);
+    return { descanso: e && restam(exId) ? e.descanso : 0, ir: null };
+  }
+  const [a, b] = par;
+  if (exId === a.id && restam(b.id)) return { descanso: 0, ir: b.id };
+  const proximo = restam(a.id) ? a.id : restam(b.id) ? b.id : null;
+  return { descanso: proximo ? b.descanso : 0, ir: proximo && proximo !== exId ? proximo : null };
+}
+
+// ---------- Trocar exercício só hoje ----------
+/** O dia com as trocas de hoje aplicadas (nome, animação, tipo, tempo e repetições do exercício feito de verdade). A ficha não muda. */
+export function treinoEfetivo(treino, sessao) {
+  const trocas = sessao?.trocas || {};
+  if (!Object.keys(trocas).length) return treino;
+  return { ...treino, exercicios: treino.exercicios.map((e) => {
+    const t = trocas[e.id];
+    if (!t) return e;
+    const { nota: _n, ...base } = e;
+    return { ...base, ...t, id: e.id, trocado: true, nomeDaFicha: e.nome };
+  }) };
+}
+
+/** Exercício que entra no lugar: as opções da ficha do dia (menos ele mesmo) e as animações conhecidas. */
+export function opcoesDeTroca(treino, exId) {
+  const atual = treino.exercicios.find((e) => e.id === exId);
+  const daFicha = treino.exercicios.filter((e) => e.id !== exId && e.nome !== atual?.nome);
+  return { daFicha, animacoes: ANIMACOES.filter((a) => !(a.nome === atual?.nome)) };
+}
+
+/** Troca o exercício do lugar exId só neste treino. Só vale enquanto o lugar não tem séries marcadas. Devolve { sessao, trocou }. */
+export function trocarExercicioHoje(sessao, exId, novo) {
+  if (!sessao.feitas[exId] || sessao.feitas[exId].some(Boolean)) return { sessao, trocou: false };
+  const tempo = novo.tipo === 'tempo';
+  const troca = { nome: novo.nome, anim: novo.anim || '', tipo: tempo ? 'tempo' : 'reps', tempo: tempo ? (novo.tempo || TEMPO_PADRAO) : null,
+    ...(typeof novo.reps === 'string' && novo.reps ? { reps: novo.reps } : {}) };
+  return { trocou: true, sessao: { ...sessao, trocas: { ...(sessao.trocas || {}), [exId]: troca },
+    cargas: { ...sessao.cargas, [exId]: lerCarga(novo.carga) },
+    aquec: { ...(sessao.aquec || {}), [exId]: (sessao.aquec?.[exId] || []).map(() => false) },
+    tempos: { ...(sessao.tempos || {}), [exId]: (sessao.tempos?.[exId] || sessao.feitas[exId]).map(() => null) } } };
+}
+
+/** Volta ao exercício da ficha naquele lugar (carga da ficha de volta). */
+export function desfazerTrocaHoje(sessao, exId, exercicioDaFicha) {
+  if (!sessao.trocas?.[exId] || sessao.feitas[exId]?.some(Boolean)) return sessao;
+  const { [exId]: _x, ...resto } = sessao.trocas;
+  return { ...sessao, trocas: resto, cargas: { ...sessao.cargas, [exId]: exercicioDaFicha?.carga ?? null } };
+}
+
+// ---------- Sessão ----------
+const vazias = (n) => Array.from({ length: n }, () => false);
+const nSeries = (e) => Math.max(1, parseInt(e.series, 10) || 1);
+/** Acrescenta à sessão o espaço de um exercício (séries, aquecimento, tempos e carga). Não mexe no que já existe. */
+export function sessaoComExercicio(sessao, e) {
+  if (sessao.feitas[e.id]) return sessao;
+  return { ...sessao, feitas: { ...sessao.feitas, [e.id]: vazias(nSeries(e)) }, cargas: { ...sessao.cargas, [e.id]: e.carga ?? null },
+    aquec: { ...(sessao.aquec || {}), [e.id]: vazias(e.aquecimento || 0) }, tempos: { ...(sessao.tempos || {}), [e.id]: Array(nSeries(e)).fill(null) } };
+}
+
+/** Cria uma sessão de treino em andamento. */
+export function iniciarSessao(treino, data = new Date()) {
+  let s = { treinoId: treino.id, data: dataLocal(data), iniciadoEm: data.toISOString(), feitas: {}, cargas: {}, aquec: {}, tempos: {}, trocas: {} };
+  for (const e of treino.exercicios) s = sessaoComExercicio(s, e);
+  return s;
+}
+
+/** Só as séries de trabalho contam como "marcas" (o aquecimento não). */
 export function sessaoTemMarcas(sessao) {
   return !!sessao && Object.values(sessao.feitas).some((arr) => arr.some(Boolean));
 }
 
-/** Alterna a série i do exercício; devolve nova sessão e se ficou marcada. */
-export function alternarSerie(sessao, exId, i) {
+/** Alterna a série i do exercício; devolve nova sessão e se ficou marcada. tempoFeito (s) é guardado ao marcar um exercício por tempo. */
+export function alternarSerie(sessao, exId, i, tempoFeito = null) {
   const arr = [...(sessao.feitas[exId] || [])];
   if (i < 0 || i >= arr.length) return { sessao, marcada: false };
   arr[i] = !arr[i];
-  return { sessao: { ...sessao, feitas: { ...sessao.feitas, [exId]: arr } }, marcada: arr[i] };
+  const tempos = [...(sessao.tempos?.[exId] || arr.map(() => null))];
+  tempos[i] = arr[i] && Number.isFinite(tempoFeito) && tempoFeito >= 0 ? Math.round(tempoFeito) : null;
+  return { sessao: { ...sessao, feitas: { ...sessao.feitas, [exId]: arr }, tempos: { ...(sessao.tempos || {}), [exId]: tempos } }, marcada: arr[i] };
+}
+
+/** Alterna a série de aquecimento i. Não entra em progresso, volume, recorde nem histórico. */
+export function alternarAquecimento(sessao, exId, i) {
+  const arr = [...(sessao.aquec?.[exId] || [])];
+  if (i < 0 || i >= arr.length) return { sessao, marcada: false };
+  arr[i] = !arr[i];
+  return { sessao: { ...sessao, aquec: { ...(sessao.aquec || {}), [exId]: arr } }, marcada: arr[i] };
+}
+
+/** Tempo a guardar ao marcar uma série por tempo: o que o cronômetro contou (arredondado) ou, sem cronômetro, o tempo alvo. */
+export function tempoDaSerie(decorrido, alvo) {
+  return Number.isFinite(decorrido) && decorrido >= 1 ? Math.round(decorrido) : (alvo || TEMPO_PADRAO);
 }
 
 export function definirCarga(sessao, exId, valor) {
   return { ...sessao, cargas: { ...sessao.cargas, [exId]: lerCarga(valor) } };
 }
 
+/** Progresso do dia: só séries de trabalho (aquecimento fora). */
 export function progresso(sessao) {
   let feitas = 0, total = 0;
   for (const arr of Object.values(sessao.feitas)) { total += arr.length; feitas += arr.filter(Boolean).length; }
@@ -146,21 +303,29 @@ export function progresso(sessao) {
 /**
  * Conclui a sessão: grava no histórico (só exercícios com ao menos uma série feita)
  * e atualiza a carga da ficha com a última usada. Não altera o estado original.
+ * O registro leva o exercício feito de verdade (troca de hoje) e não leva o aquecimento.
  */
 export function concluirSessao(estado, agora = new Date()) {
   const sessao = estado.sessao;
   if (!sessao) throw new Error('Nenhum treino em andamento.');
   const treino = acharTreino(estado, sessao.treinoId);
   if (!treino) throw new Error('Treino não encontrado.');
+  const feito = treinoEfetivo(treino, sessao);
   const exercicios = [];
-  for (const e of treino.exercicios) {
+  for (const e of feito.exercicios) {
     const marcas = sessao.feitas[e.id] || [];
     const feitas = marcas.filter(Boolean).length;
     if (!feitas) continue;
-    exercicios.push({
+    const reg = {
       exId: e.id, nome: e.nome, anim: e.anim, seriesFeitas: feitas, seriesTotal: marcas.length,
       reps: e.reps, carga: sessao.cargas[e.id] ?? null,
-    });
+    };
+    if (ehTempo(e)) {
+      const feitos = marcas.map((m, i) => (m ? sessao.tempos?.[e.id]?.[i] ?? e.tempo ?? TEMPO_PADRAO : null)).filter((x) => x !== null);
+      reg.tipo = 'tempo'; reg.tempo = Math.max(0, ...feitos); reg.tempos = feitos;
+    }
+    if (e.trocado) reg.trocado = true;
+    exercicios.push(reg);
   }
   const registro = {
     id: novoId('h'), data: sessao.data, iniciadoEm: sessao.iniciadoEm, concluidoEm: agora.toISOString(),
@@ -169,33 +334,50 @@ export function concluirSessao(estado, agora = new Date()) {
   const treinos = estado.treinos.map((t) => t.id !== treino.id ? t : {
     ...t, exercicios: t.exercicios.map((e) => {
       const c = sessao.cargas[e.id];
+      if (sessao.trocas?.[e.id]) return e; // exercício trocado só hoje: a carga da ficha não muda
       return c !== null && c !== undefined && (sessao.feitas[e.id] || []).some(Boolean) ? { ...e, carga: c } : e;
     }),
   });
   return { ...estado, treinos, historico: [registro, ...estado.historico], sessao: null };
 }
 
-/** Exercícios que já aparecem no histórico (por nome), com contagem de registros com carga. */
+/** Valor medido do exercício no registro: segundos (tempo) ou carga em kg. null se não há. */
+export function valorDoRegistro(e) {
+  if (e.tipo === 'tempo') return typeof e.tempo === 'number' ? e.tempo : null;
+  return e.carga ?? null;
+}
+
+/** Exercícios que já aparecem no histórico (por nome), com contagem de registros com carga (ou tempo). */
 export function exerciciosNoHistorico(historico) {
   const mapa = new Map();
   for (const h of historico) for (const e of h.exercicios) {
-    if (e.carga === null || e.carga === undefined) continue;
+    if (valorDoRegistro(e) === null) continue;
     mapa.set(e.nome, (mapa.get(e.nome) || 0) + 1);
   }
   return [...mapa.entries()].map(([nome, n]) => ({ nome, n })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
 }
 
-/** Evolução da carga de um exercício: lista ordenada por data (mais antiga primeiro). */
+/** Evolução de um exercício: lista ordenada por data (mais antiga primeiro). `carga` guarda o valor medido (kg, ou segundos se tipo for 'tempo'). */
 export function evolucao(historico, nome) {
   const pontos = [];
+  let tipo = null;
   for (const h of historico) for (const e of h.exercicios) {
-    if (e.nome === nome && e.carga !== null && e.carga !== undefined) pontos.push({ data: h.data, concluidoEm: h.concluidoEm, carga: e.carga });
+    const v = e.nome === nome ? valorDoRegistro(e) : null;
+    if (v === null) continue;
+    pontos.push({ data: h.data, concluidoEm: h.concluidoEm, carga: v });
+    if (e.tipo === 'tempo') tipo = 'tempo';
   }
   pontos.sort((a, b) => (a.concluidoEm || a.data).localeCompare(b.concluidoEm || b.data));
   const maior = pontos.reduce((m, p) => Math.max(m, p.carga), 0);
   const primeiro = pontos[0]?.carga ?? null;
   const ultimo = pontos[pontos.length - 1]?.carga ?? null;
-  return { pontos, maior, primeiro, ultimo, variacao: primeiro !== null ? +(ultimo - primeiro).toFixed(2) : null };
+  return { pontos, maior, primeiro, ultimo, variacao: primeiro !== null ? +(ultimo - primeiro).toFixed(2) : null, ...(tipo ? { tipo } : {}) };
+}
+
+/** "45 s" para exercícios por tempo, "42,5 kg" para os outros. */
+export function formatarValor(v, tipo) {
+  if (v === null || v === undefined || v === '') return '—';
+  return tipo === 'tempo' ? `${Math.round(v)} s` : formatarCarga(v);
 }
 
 // ---------- Backup ----------
@@ -206,12 +388,33 @@ export function exportar(estado, agora = new Date()) {
 
 const ehTexto = (v) => typeof v === 'string';
 
+/** Migração do esquema: 1 (0.7.1 a 0.11.1) → 2. Só acrescenta o que falta (valores padrão); nada é apagado ou renomeado. */
+export function migrar(o) {
+  if (o.versao >= VERSAO_ESQUEMA) return o;
+  return { ...o, versao: VERSAO_ESQUEMA, config: { ...(o.config || {}), umaMao: o.config?.umaMao === true } };
+}
+
+/** Sessão em andamento com os campos do esquema 2 (aquec, tempos, trocas). */
+function normalizarSessao(s, treinos) {
+  const t = treinos.find((x) => x.id === s.treinoId);
+  const out = { treinoId: s.treinoId, data: s.data, iniciadoEm: s.iniciadoEm, feitas: s.feitas, cargas: s.cargas, aquec: {}, tempos: {}, trocas: {} };
+  for (const e of t?.exercicios || []) {
+    const n = Array.isArray(s.feitas[e.id]) ? s.feitas[e.id].length : 0;
+    out.aquec[e.id] = Array.from({ length: e.aquecimento }, (_, i) => s.aquec?.[e.id]?.[i] === true);
+    out.tempos[e.id] = Array.from({ length: n }, (_, i) => (typeof s.tempos?.[e.id]?.[i] === 'number' ? s.tempos[e.id][i] : null));
+    const tr = s.trocas?.[e.id];
+    if (tr && typeof tr.nome === 'string') out.trocas[e.id] = { nome: tr.nome, anim: typeof tr.anim === 'string' ? tr.anim : '', tipo: tr.tipo === 'tempo' ? 'tempo' : 'reps', tempo: tr.tipo === 'tempo' ? (tr.tempo || TEMPO_PADRAO) : null, ...(typeof tr.reps === 'string' ? { reps: tr.reps } : {}) };
+  }
+  return out;
+}
+
 /** Valida e devolve o estado; lança Error com mensagem em português se inválido. */
 export function importar(texto) {
   let o;
   try { o = JSON.parse(texto); } catch { throw new Error('O arquivo não é um backup válido (JSON ilegível).'); }
   if (!o || typeof o !== 'object' || o.app !== 'MeuTreino') throw new Error('Este arquivo não é um backup do MeuTreino.');
   if (typeof o.versao !== 'number' || o.versao > VERSAO_ESQUEMA) throw new Error('Backup de uma versão mais nova do app.');
+  o = migrar(o);
   if (!Array.isArray(o.treinos) || !Array.isArray(o.historico) || !Array.isArray(o.semana) || o.semana.length !== 7)
     throw new Error('Backup incompleto: faltam treinos, semana ou histórico.');
   const ids = new Set();
@@ -229,15 +432,11 @@ export function importar(texto) {
   const treinos = o.treinos.map((t) => ({
     id: t.id, nome: t.nome, descricao: ehTexto(t.descricao) ? t.descricao : '',
     ...(ehTexto(t.icone) ? { icone: t.icone } : {}),
-    exercicios: t.exercicios.map((e) => ({
-      id: e.id, nome: e.nome, series: e.series ?? 3, reps: ehTexto(e.reps) ? e.reps : String(e.reps ?? ''),
-      carga: lerCarga(e.carga), descanso: Number.isFinite(e.descanso) ? e.descanso : DESCANSO_PADRAO, anim: ehTexto(e.anim) ? e.anim : '',
-      ...(ehTexto(e.nota) && e.nota.trim() ? { nota: e.nota.trim().slice(0, 140) } : {}),
-    })),
+    exercicios: normalizarSuperseries(t.exercicios.map(normalizarExercicio)),
   }));
-  const sessao = o.sessao && ids.has(o.sessao.treinoId) && o.sessao.feitas && o.sessao.cargas ? o.sessao : null;
+  const sessao = o.sessao && ids.has(o.sessao.treinoId) && o.sessao.feitas && o.sessao.cargas ? normalizarSessao(o.sessao, treinos) : null;
   const nome = ehTexto(o.nome) ? nomeValido(o.nome) : null;
-  const config = { som: o.config?.som !== false, telaAcesa: o.config?.telaAcesa !== false, luzMovimento: o.config?.luzMovimento === true }; // chave nova: ausente = ligada; esquema continua na versão 1
+  const config = { som: o.config?.som !== false, telaAcesa: o.config?.telaAcesa !== false, luzMovimento: o.config?.luzMovimento === true, umaMao: o.config?.umaMao === true }; // chaves novas ausentes = padrão
   return { versao: VERSAO_ESQUEMA, nome, config, treinos, semana: o.semana, historico: o.historico, sessao };
 }
 
@@ -389,12 +588,14 @@ export function recordesDoDia(historico, registro) {
   const antes = historico.filter((r) => r.id !== registro.id && quando(r) < quando(registro));
   const recordes = [];
   for (const e of registro.exercicios || []) {
-    if (typeof e.carga !== 'number' || !(e.carga > 0)) continue;
+    const v = valorDoRegistro(e);
+    if (typeof v !== 'number' || !(v > 0)) continue;
     let maior = null;
     for (const r of antes) for (const x of r.exercicios || []) {
-      if (x.nome === e.nome && typeof x.carga === 'number' && (maior === null || x.carga > maior)) maior = x.carga;
+      const xv = x.nome === e.nome ? valorDoRegistro(x) : null;
+      if (typeof xv === 'number' && (maior === null || xv > maior)) maior = xv;
     }
-    if (maior !== null && e.carga > maior) recordes.push({ nome: e.nome, carga: e.carga, anterior: maior });
+    if (maior !== null && v > maior) recordes.push({ nome: e.nome, carga: v, anterior: maior, ...(e.tipo === 'tempo' ? { tipo: 'tempo' } : {}) });
   }
   return recordes;
 }
@@ -414,7 +615,7 @@ export function ultimaVez(historico, nome) {
   let melhor = null;
   for (const r of historico) for (const e of r.exercicios || []) {
     if (e.nome !== nome) continue;
-    if (!melhor || (r.concluidoEm || r.data) > (melhor.quando)) melhor = { quando: r.concluidoEm || r.data, data: r.data, carga: typeof e.carga === 'number' ? e.carga : null, seriesFeitas: e.seriesFeitas || 0, seriesTotal: e.seriesTotal || 0 };
+    if (!melhor || (r.concluidoEm || r.data) > (melhor.quando)) melhor = { quando: r.concluidoEm || r.data, data: r.data, carga: typeof e.carga === 'number' ? e.carga : null, seriesFeitas: e.seriesFeitas || 0, seriesTotal: e.seriesTotal || 0, ...(e.tipo === 'tempo' ? { tipo: 'tempo', tempo: typeof e.tempo === 'number' ? e.tempo : null } : {}) };
   }
   if (!melhor) return null;
   const { quando, ...res } = melhor;
@@ -501,10 +702,11 @@ export function rotulosEixoX(datas, max = 4) {
 export function numeroBR(n) { return numeroParaCampo(n); }
 
 /** "+2,5 kg", "−1 kg" ou "0 kg". */
-export function formatarVariacao(v) {
+export function formatarVariacao(v, tipo = 'reps') {
+  const un = tipo === 'tempo' ? '\u00a0s' : '\u00a0kg';
   if (v === null || v === undefined) return '—';
-  if (v === 0) return '0\u00a0kg';
-  return (v > 0 ? '+' : '−') + numeroBR(Math.abs(v)) + '\u00a0kg';
+  if (v === 0) return '0' + un;
+  return (v > 0 ? '+' : '−') + numeroBR(Math.abs(v)) + un;
 }
 
 /** Data completa dd/mm/aaaa a partir de AAAA-MM-DD. */
@@ -524,7 +726,7 @@ export function dadosGrafico(historico, nome) {
   return {
     pontos: pontos.map((p, i) => ({ ...p, x: xs[i], recorde: i === iRecorde && pontos.length > 1 })),
     escala, rotulos: rotulosEixoX(pontos.map((p) => p.data)),
-    atual: ev.ultimo, recorde: iRecorde >= 0 ? { carga: ev.maior, data: pontos[iRecorde].data } : null, variacao: ev.variacao,
+    atual: ev.ultimo, recorde: iRecorde >= 0 ? { carga: ev.maior, data: pontos[iRecorde].data } : null, variacao: ev.variacao, ...(ev.tipo ? { tipo: ev.tipo } : {}),
   };
 }
 
@@ -640,7 +842,7 @@ export function recordesRecentes(historico, limite = Infinity) {
   const quando = (r) => r.concluidoEm || r.data;
   const mais = new Map();
   for (const r of [...historico].sort((a, b) => quando(a).localeCompare(quando(b)))) {
-    for (const x of recordesDoDia(historico, r)) mais.set(x.nome, { nome: x.nome, carga: x.carga, anterior: x.anterior, data: r.data, quando: quando(r) });
+    for (const x of recordesDoDia(historico, r)) mais.set(x.nome, { nome: x.nome, carga: x.carga, anterior: x.anterior, ...(x.tipo ? { tipo: x.tipo } : {}), data: r.data, quando: quando(r) });
   }
   return [...mais.values()].sort((a, b) => b.quando.localeCompare(a.quando)).slice(0, limite).map(({ quando: _q, ...x }) => x);
 }
@@ -775,3 +977,132 @@ export function suavizarLuz(atual, alvo, k = 0.12) {
   return { x: passo(atual.x, alvo.x), y: passo(atual.y, alvo.y), escala: passo(atual.escala, alvo.escala), opacidade: passo(atual.opacidade, alvo.opacidade) };
 }
 export const luzParada = (a, b) => a.x === b.x && a.y === b.y && a.escala === b.escala && a.opacidade === b.opacidade;
+
+// ---------- Ficha compartilhada por link (0.12.0) ----------
+// Só a ficha (dias, exercícios e a semana): sem histórico, sem nome da pessoa, sem sessão, sem preferências.
+export const FORMATO_FICHA = 1;
+const MAX_TOKEN = 24000, MAX_JSON = 300000;
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+
+/** Ficha do estado no formato curto do link: { app, v, t: [{ n, d, i?, e: [{ n, s, r, c?, p, a?, q?, k?, m?, j?, o? }] }], w: [índice do dia ou null × 7] }. */
+export function fichaCompartilhavel(estado) {
+  const t = estado.treinos.map((tr) => ({
+    n: tr.nome, d: tr.descricao || '', ...(tr.icone ? { i: tr.icone } : {}),
+    e: tr.exercicios.map((e) => ({
+      n: e.nome, s: e.series, r: e.reps, ...(typeof e.carga === 'number' ? { c: e.carga } : {}), p: e.descanso,
+      ...(e.anim ? { a: e.anim } : {}), ...(e.aquecimento ? { q: e.aquecimento } : {}),
+      ...(e.tipo === 'tempo' ? { k: 't', m: e.tempo } : {}), ...(e.superserie ? { j: 1 } : {}), ...(e.nota ? { o: e.nota } : {}),
+    })),
+  }));
+  const w = estado.semana.map((id) => { const i = estado.treinos.findIndex((x) => x.id === id); return i >= 0 ? i : null; });
+  return { app: 'MeuTreino-ficha', v: FORMATO_FICHA, t, w };
+}
+
+/** Valida o objeto lido do link e devolve { treinos, semana } com ids novos. Lança Error em português se não presta. */
+export function lerFichaCompartilhada(o) {
+  if (!o || typeof o !== 'object' || o.app !== 'MeuTreino-ficha') throw new Error('Este link não é uma ficha do MeuTreino.');
+  if (typeof o.v !== 'number' || o.v > FORMATO_FICHA) throw new Error('Esta ficha foi criada por uma versão mais nova do app. Atualize o MeuTreino e abra o link de novo.');
+  if (!Array.isArray(o.t) || !o.t.length || o.t.length > 20) throw new Error('A ficha do link está vazia ou incompleta.');
+  const txt = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+  const treinos = o.t.map((tr) => {
+    if (!tr || typeof tr !== 'object' || !Array.isArray(tr.e) || tr.e.length > 60 || !txt(tr.n, 40)) throw new Error('A ficha do link tem um dia inválido.');
+    const exercicios = normalizarSuperseries(tr.e.map((e) => {
+      if (!e || typeof e !== 'object' || !txt(e.n, 60)) throw new Error('A ficha do link tem um exercício inválido.');
+      const tempo = e.k === 't';
+      return normalizarExercicio({ id: novoId('ex'), nome: txt(e.n, 60), series: clamp(parseInt(e.s, 10) || 3, 1, 20), reps: txt(e.r, 30) || '—',
+        carga: typeof e.c === 'number' ? clamp(e.c, 0, CARGA_MAX) : null, descanso: clamp(Number.isFinite(e.p) ? Math.round(e.p) : DESCANSO_PADRAO, 1, 1800),
+        anim: ANIMACOES.some((a) => a.id === e.a) ? e.a : '', aquecimento: clamp(parseInt(e.q, 10) || 0, 0, MAX_AQUECIMENTO),
+        tipo: tempo ? 'tempo' : 'reps', tempo: tempo ? clamp(Math.round(Number(e.m)) || TEMPO_PADRAO, 1, 3600) : null, superserie: e.j === 1, nota: txt(e.o, 140) });
+    }));
+    return { id: novoId('t'), nome: txt(tr.n, 40), descricao: txt(tr.d, 80), ...(['perna', 'braco', 'halter'].includes(tr.i) ? { icone: tr.i } : {}), exercicios };
+  });
+  const w = Array.isArray(o.w) && o.w.length === 7 ? o.w : [null, null, null, null, null, null, null];
+  return { treinos, semana: w.map((i) => (Number.isInteger(i) && treinos[i] ? treinos[i].id : null)) };
+}
+
+/** Resumo para a prévia: dias, exercícios e séries. */
+export function resumoDaFicha(ficha) {
+  return { dias: ficha.treinos.length, exercicios: ficha.treinos.reduce((n, t) => n + t.exercicios.length, 0) };
+}
+
+/** Aplica a ficha recebida. 'substituir': troca fichas e semana (o histórico fica; o treino em andamento sai). 'adicionar': novos dias no fim. */
+export function aplicarFicha(estado, ficha, modo) {
+  if (modo === 'substituir') return { ...estado, treinos: ficha.treinos, semana: ficha.semana, sessao: null };
+  return { ...estado, treinos: [...estado.treinos, ...ficha.treinos] };
+}
+
+// base64url sem preenchimento
+export function bytesParaBase64Url(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+export function base64UrlParaBytes(texto) {
+  if (typeof texto !== 'string' || !/^[A-Za-z0-9_-]*$/.test(texto) || texto.length % 4 === 1) throw new Error('texto inválido');
+  const bin = atob(texto.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (texto.length % 4)) % 4));
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+}
+
+async function passarPeloFluxo(bytes, fluxo, limite = Infinity) {
+  const leitor = new Blob([bytes]).stream().pipeThrough(fluxo).getReader();
+  const partes = []; let total = 0;
+  for (;;) {
+    const { done, value } = await leitor.read();
+    if (done) break;
+    total += value.length;
+    if (total > limite) { await leitor.cancel(); throw new Error('grande demais'); }
+    partes.push(value);
+  }
+  const saida = new Uint8Array(total); let pos = 0;
+  for (const p of partes) { saida.set(p, pos); pos += p.length; }
+  return saida;
+}
+
+/** Texto do link: "z.<dados>" (JSON em deflate-raw) ou "j.<dados>" (JSON puro, quando o aparelho não comprime), em base64url. */
+export async function codificarFicha(estado) {
+  const bytes = new TextEncoder().encode(JSON.stringify(fichaCompartilhavel(estado)));
+  if (typeof CompressionStream !== 'undefined') return 'z.' + bytesParaBase64Url(await passarPeloFluxo(bytes, new CompressionStream('deflate-raw')));
+  return 'j.' + bytesParaBase64Url(bytes);
+}
+
+/** Lê o texto do link e devolve { treinos, semana } validados. Link ilegível, corrompido ou de versão nova vira Error com frase amigável. */
+export async function decodificarFicha(token) {
+  const ruim = new Error('Este link de ficha está incompleto ou foi alterado. Peça um link novo a quem montou a ficha.');
+  if (typeof token !== 'string' || token.length < 4 || token.length > MAX_TOKEN || token[1] !== '.') throw ruim;
+  let json;
+  try {
+    const bytes = base64UrlParaBytes(token.slice(2));
+    if (token[0] === 'z') {
+      if (typeof DecompressionStream === 'undefined') throw new Error('Este aparelho não consegue abrir o link (falta descompressão). Atualize o iOS ou o navegador.');
+      json = new TextDecoder('utf-8', { fatal: true }).decode(await passarPeloFluxo(bytes, new DecompressionStream('deflate-raw'), MAX_JSON));
+    } else if (token[0] === 'j') json = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    else throw ruim;
+  } catch (e) { throw e === ruim || /descompress/.test(e.message) ? e : ruim; }
+  let o;
+  try { o = JSON.parse(json); } catch { throw ruim; }
+  return lerFichaCompartilhada(o);
+}
+
+/** Endereço completo do link. base = endereço do app sem o # (ex.: https://…/MeuTreino/). */
+export function montarLinkFicha(base, token) { return String(base).replace(/#.*$/, '') + '#/importar-ficha/' + token; }
+
+// ---------- Imagem do treino (0.12.0) ----------
+/**
+ * Textos e números da imagem de compartilhar o treino, prontos para desenhar. Só leva o nome escolhido no app
+ * (nunca e-mail, dispositivo ou outro dado). `recordes` lista até 3 e conta o resto em `maisRecordes`.
+ */
+export function dadosImagemTreino(registro, historico, nome = '') {
+  const sf = seriesDoRegistro(registro), recs = recordesDoDia(historico, registro);
+  const primeiros = recs.slice(0, 3);
+  return {
+    nome: limparNome(nome), dia: registro.treinoNome, data: dataCompleta(registro.data),
+    numeros: [
+      { rotulo: 'Duração', valor: formatarDuracao(duracaoSegundos(registro)) },
+      { rotulo: 'Séries', valor: `${sf.feitas}/${sf.total}` },
+      { rotulo: 'Volume', valor: formatarVolume(volumeTotal(registro)) },
+      { rotulo: 'Recordes', valor: String(recs.length) },
+    ],
+    recordes: primeiros.map((r) => ({ nome: r.nome, texto: formatarValor(r.carga, r.tipo) })),
+    maisRecordes: Math.max(0, recs.length - primeiros.length),
+  };
+}

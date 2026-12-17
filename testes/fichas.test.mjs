@@ -80,7 +80,7 @@ test('lerDescanso: vazio vira o padrão, faixa 1 a 1800, resto recusado', () => 
 });
 
 test('migração: dados da 0.7.1 e da 0.9.0 abrem sem perda (esquema continua 1)', () => {
-  assert.equal(L.VERSAO_ESQUEMA, 1);
+  assert.equal(L.VERSAO_ESQUEMA, 2); // 0.12.0: esquema 2, com migração do 1
   const e = novo();
   e.nome = 'Teste';
   // formato antigo (0.7.1): sem config, sem nota
@@ -93,7 +93,7 @@ test('migração: dados da 0.7.1 e da 0.9.0 abrem sem perda (esquema continua 1)
   assert.equal(a.treinos[0].exercicios[0].descanso, 90);
   assert.equal(a.treinos[0].exercicios[0].anim, 'prancha');
   assert.equal(a.treinos.length, 3);
-  assert.deepEqual(a.config, { som: true, telaAcesa: true, luzMovimento: false });
+  assert.deepEqual(a.config, { som: true, telaAcesa: true, luzMovimento: false, umaMao: false });
   // formato 0.9.0 com nota, ida e volta sem perda
   e.treinos[1].exercicios[0].nota = 'nota';
   const b = L.importar(L.exportar(e));

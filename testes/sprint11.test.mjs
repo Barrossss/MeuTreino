@@ -69,8 +69,8 @@ test('confirmar saída do treino: só ao sair de dia/ex para outra área, com s�
   assert.equal(L.precisaConfirmarSaida('mais', '', com), false);
 });
 
-test('dados antigos (0.7.1/0.10.0) e backups continuam importando; esquema segue 1', () => {
-  assert.equal(L.VERSAO_ESQUEMA, 1);
+test('dados antigos (0.7.1/0.10.0) e backups continuam importando; esquema 2 (migra do 1)', () => {
+  assert.equal(L.VERSAO_ESQUEMA, 2); // 0.12.0: esquema 2, com migração do 1
   const velho = JSON.stringify({ app: 'MeuTreino', versao: 1, nome: 'Ana', treinos: [{ id: 't', nome: 'D', exercicios: [{ id: 'e', nome: 'X', series: 3, reps: '10', carga: '42,5', descanso: 60 }] }],
     semana: [null, null, null, null, null, null, null], historico: [{ id: 'h', data: '2026-12-01', treinoNome: 'D', exercicios: [] }] });
   const e = L.importar(velho);
