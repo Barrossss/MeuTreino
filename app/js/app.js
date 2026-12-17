@@ -413,13 +413,13 @@ function cartaoDoDia(t0, e, rotulo, s) {
   const detalhe = [L.descricaoSeries(e), L.ehTempo(e) ? null : L.formatarCarga(s.cargas[e.id]), e.aquecimento ? `${e.aquecimento} de aquecimento` : null].filter(Boolean).join(' · ');
   const acoes = [];
   if (e.trocado && !feitas) acoes.push(h('button', { class: 'sec mini', onclick: () => { estado.sessao = L.desfazerTrocaHoje(estado.sessao, e.id, t0.exercicios.find((x) => x.id === e.id)); salvar(); redesenhar(); } }, 'Voltar ao da ficha'));
-  acoes.push(h('button', { class: 'sec mini troca-hoje', 'aria-label': `Trocar hoje: ${e.nome}`, disabled: feitas > 0, title: feitas > 0 ? 'Só dá para trocar antes de marcar séries' : null, onclick: () => abrirTroca(t0, e) }, ico('troca'), 'Trocar hoje'));
+  const botaoTroca = h('button', { class: 'sec troca-hoje', type: 'button', 'aria-label': `Trocar hoje: ${e.nome}`, disabled: feitas > 0, title: feitas > 0 ? 'Só dá para trocar antes de marcar séries' : 'Trocar hoje', onclick: () => abrirTroca(t0, e) }, ico('troca'));
   return h('div', { class: 'card ex-dia' + (rotulo ? ' em-super' : '') },
     h('a', { class: 'linha ex-link', href: '#/ex/' + encodeURIComponent(e.id) },
       h('div', { class: 'cresce' }, h('div', { class: 'nome' }, rotulo ? h('span', { class: 'rot-super' }, rotulo) : null, e.nome), h('div', { class: 'mudo' }, detalhe),
         e.trocado ? h('div', { class: 'mudo trocado' }, `Trocado hoje (na ficha: ${e.nomeDaFicha})`) : null),
       h('span', { class: 'chip' }, completo ? [ico('check'), 'feito'] : `${feitas}/${marcas.length}`)),
-    h('div', { class: 'ex-dia-acoes' }, acoes));
+    botaoTroca, acoes.length ? h('div', { class: 'ex-dia-acoes' }, acoes) : null);
 }
 // Folha "Trocar hoje": os outros exercícios da ficha do dia e as animações conhecidas. Vale só para este treino.
 function abrirTroca(t0, ex) {
@@ -992,14 +992,17 @@ function telaFormExercicio(r) {
   const blocoReps = h('div', {}, ...campo('Repetições', 'reps', { placeholder: '10-12' }));
   f.tempo = h('input', { value: e.tempo ?? L.TEMPO_PADRAO, inputmode: 'numeric', placeholder: 'ex.: 30', 'aria-label': 'Tempo por série em segundos' });
   const blocoTempo = h('div', {}, h('label', {}, 'Tempo por série (s)'), f.tempo);
-  const blocoCarga = h('div', {}, ...campo('Carga (kg)', 'carga', { inputmode: 'decimal', placeholder: 'ex.: 42,5' }));
+  // carga: o mesmo seletor nativo da tela do exercício (0 a 300 kg, de 1 em 1; valor antigo quebrado entra no lugar certo)
+  f.carga = h('select', { id: 'carga-ficha', class: 'sel-fino', 'aria-label': 'Carga em kg' }, h('option', { value: '' }, '— kg'), L.opcoesCarga(e.carga).map((v) => h('option', { value: String(v) }, `${L.numeroParaCampo(v)}\u00a0kg`)));
+  f.carga.value = typeof e.carga === 'number' ? String(Math.round(e.carga * 100) / 100) : '';
+  const blocoCarga = h('div', {}, h('label', { for: 'carga-ficha' }, 'Carga (kg)'), f.carga);
   const botoesTipo = [['reps', 'Repetições'], ['tempo', 'Tempo (s)']].map(([k, rot]) => h('button', { type: 'button', class: 'sec opcao-tipo', 'data-tipo': k, onclick: () => { tipo = k; pintaTipo(); } }, rot));
   const pintaTipo = () => {
     botoesTipo.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tipo === tipo)));
     blocoReps.hidden = tipo === 'tempo'; blocoTempo.hidden = tipo !== 'tempo'; blocoCarga.hidden = tipo === 'tempo';
   };
   // aquecimento (0 a 3) e supersérie
-  f.aq = h('select', { id: 'aquecimento', 'aria-label': 'Séries de aquecimento' }, [0, 1, 2, 3].map((n) => h('option', { value: String(n), selected: n === (e.aquecimento || 0) }, n === 0 ? 'Nenhuma' : n === 1 ? '1 série' : `${n} séries`)));
+  f.aq = h('select', { id: 'aquecimento', class: 'sel-fino', 'aria-label': 'Séries de aquecimento' }, [0, 1, 2, 3].map((n) => h('option', { value: String(n), selected: n === (e.aquecimento || 0) }, n === 0 ? 'Nenhuma' : n === 1 ? '1 série' : `${n} séries`)));
   const podeJuntar = !novo && L.podeJuntarComProximo(t.exercicios, e.id);
   const chaveSuper = h('button', { type: 'button', class: 'chave', id: 'chave-super', role: 'switch', 'aria-checked': String(junta && podeJuntar), 'aria-label': 'Fazer junto com o próximo exercício (supersérie)', disabled: !podeJuntar,
     onclick: () => { junta = !junta; chaveSuper.setAttribute('aria-checked', String(junta)); } }, h('i'));

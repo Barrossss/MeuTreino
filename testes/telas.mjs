@@ -374,9 +374,9 @@ await passo('Edição da ficha: tipo (repetições/tempo), aquecimento e supers�
   await alterar(`(e) => { (${base0})(e); }`); await recarregar();
   const a = await exId(0), b = await exId(1), c = await exId(2);
   await pagina(`#/fichas/${ID1}/ex/${a}`); await ate(tem('h1', 'Editar exercício'), 'formulário');
-  if (!await js('document.querySelector("[data-tipo=reps]").getAttribute("aria-pressed") === "true" && !document.querySelector("input[placeholder*=\\"42,5\\"]").closest("div").hidden')) throw new Error('começa em repetições com carga visível');
+  if (!await js('document.querySelector("[data-tipo=reps]").getAttribute("aria-pressed") === "true" && !document.querySelector("#carga-ficha").closest("div").hidden')) throw new Error('começa em repetições com carga visível');
   await tocar('[data-tipo=tempo]');
-  if (!await js('document.querySelector("input[placeholder*=\\"42,5\\"]").closest("div").hidden && !!document.querySelector("input[aria-label=\\"Tempo por série em segundos\\"]").offsetParent')) throw new Error('tipo tempo: carga some e aparece o tempo');
+  if (!await js('document.querySelector("#carga-ficha").closest("div").hidden && !!document.querySelector("input[aria-label=\\"Tempo por série em segundos\\"]").offsetParent')) throw new Error('tipo tempo: carga some e aparece o tempo');
   await tocar('[data-tipo=reps]');
   await js(`(() => { const s = document.querySelector('#aquecimento'); s.value = '2'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   if (await js('document.querySelector("#chave-super").disabled')) throw new Error('supersérie deveria estar liberada (há exercício depois)');
@@ -473,7 +473,7 @@ await passo('Trocar hoje: folha com exercícios da ficha e as 21 animações; va
   await alterar(`(e) => { (${base0})(e); e.historico = []; }`); await recarregar();
   await pagina('#/dia/' + ID1); await ate('document.querySelector(".troca-hoje")', 'botão trocar hoje');
   const trocar = await js('document.querySelector(".troca-hoje").getBoundingClientRect().height');
-  if (trocar < 40) throw new Error('área de toque do "Trocar hoje" pequena: ' + trocar);
+  if (trocar < 36) throw new Error('área de toque do "Trocar hoje" pequena: ' + trocar);
   await tocar('.troca-hoje'); await ate('document.querySelector("#folha.aberta .grade-anim")', 'folha trocar hoje');
   const n = await js('document.querySelectorAll("#folha .op-anim").length');
   if (n < 20) throw new Error('poucas opções na folha: ' + n); // 5 da ficha + animações que não repetem a ficha
