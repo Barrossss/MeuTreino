@@ -33,7 +33,7 @@ try {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-  const base = await criarBase({ musculos: ex.musculos });
+  const base = await criarBase({ musculos: ex.musculos, personagem: ex.personagem });
   const pose = await ex.montar(base);       // devolve pose(u), u de 0 a 1 = um ciclo completo
   const c = ex.camera;
   const cam = new THREE.PerspectiveCamera(c.fov || 30, 1, 0.1, 40);

@@ -19,7 +19,8 @@ const opc = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) =>
 const pedidos = args.filter((a) => !a.startsWith('--'));
 const pastaEx = path.join(RAIZ, 'ferramentas', 'exercicios');
 const todos = fs.readdirSync(pastaEx).filter((f) => f.endsWith('.js')).map((f) => f.slice(0, -3)).sort();
-const ids = pedidos.includes('todos') ? todos : pedidos;
+const SO_TESTE = new Set(['rosca-martelo']);   // testes: só rodam se pedidos pelo nome (nunca em `todos`)
+const ids = pedidos.includes('todos') ? todos.filter((x) => !SO_TESTE.has(x)) : pedidos;
 if (!ids.length) { console.log('Uso: node ferramentas/gerar.mjs <id>|todos [--previa] [--folha=arquivo]\nExercícios:', todos.join(', ')); process.exit(1); }
 for (const id of ids) if (!todos.includes(id)) { console.error('Exercício não encontrado:', id); process.exit(1); }
 
