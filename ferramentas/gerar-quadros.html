@@ -56,6 +56,18 @@ try {
     }
     return lista.length;
   };
+  // foto de conferência: câmera própria, devolve PNG em base64 (usado por gerar.mjs --fotos=arquivo.json)
+  window.foto = (u, pos, alvo, fov = 30, tam = 900) => {
+    pose(u);
+    const cm = new THREE.PerspectiveCamera(fov, 1, 0.05, 40);
+    const A = typeof alvo === 'string' ? base.wp(alvo).toArray() : alvo; const P = typeof alvo === 'string' ? A.map((x, i) => x + pos[i]) : pos;
+    cm.position.set(...P); cm.lookAt(...A);
+    renderer.setSize(tam, tam, false);
+    renderer.render(base.scene, cm);
+    const d = canvas.toDataURL('image/png').split(',')[1];
+    renderer.setSize(TAM, TAM, false);
+    return d;
+  };
   desenhar(0);
   info.textContent = id + ': pronto';
   window.PRONTO = true;
