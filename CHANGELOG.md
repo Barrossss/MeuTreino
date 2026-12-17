@@ -157,3 +157,7 @@ Sprint 14: dados seguros, histórico editável, metas e peso. Esquema de dados 3
 - **Peso corporal** (opcional, em Progresso > Evolução): data e kg (seletor nativo de 30 a 200 kg, passo de 0,5), gráfico de linha com o mesmo componente da evolução. Fica só no aparelho e entra no backup.
 - Esquema 3: `config.metaSemanal`, `peso` (lista de { id, data, kg }) e `editadoEm` opcional nos registros do histórico. Service worker `meutreino-v22`.
 - Barra de status `black`, viewport, shell e `paddingInferiorNav` intactos.
+
+## 0.13.1 - 2026-12-17
+- Animação da panturrilha sentada (cavalinho) refeita igual à máquina da academia: alavanca com pivô atrás do banco, pino de anilhas na frente e baixo, subindo junto com os joelhos.
+- Ferramentas: personagem masculino (Quaternius, CC0) para a futura ficha masculina (ainda não aparece no app).
