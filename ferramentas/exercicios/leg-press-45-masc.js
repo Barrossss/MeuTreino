@@ -1,5 +1,6 @@
 // (MASCULINO) Leg press 45° (quadríceps e glúteo). Deitada no encosto reclinado, empurra a plataforma
 // que desliza nos trilhos a 45°. Quadril fixo no assento; joelho vai de ~90° a quase estendido (sem travar).
+import { marcarMusculosLegPressMasc } from '../musculos-leg-press-45-masc.js';
 import { personagemMasc } from '../personagem-masc.js';
 import { THREE, DEG, M, v, rbox, box, cyl, between, mesh, idaEVolta, lerp } from '../base.js';
 
@@ -19,12 +20,13 @@ const P = (s, x = 0, du = 0) => H.clone().addScaledVector(R, s).addScaledVector(
 export default {
   id: 'leg-press-45-masc',
   titulo: 'Leg press 45°',
-  musculos: ['quadriceps', 'gluteo'],
+  musculos: [],
   personagem: personagemMasc,
   camera: { pos: [3.3, 2.6, -0.6], alvo: [0, 0.74, 0.12], fov: 33 },
   async montar(b) {
     const { scene, wp, aim, medidas } = b;
     b.sombra(2.4, [0, 0.6, 0.3]);
+    marcarMusculosLegPressMasc(b);
     const maq = new THREE.Group();
     scene.add(maq);
 
