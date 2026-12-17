@@ -161,11 +161,11 @@ function desenhar(animar = false) {
   if (r[0] === 'backup') { irSemHistorico(['mais']); return; } // a antiga tela de Backup virou a página Mais
   const prog = L.rotaProgresso(r[0], opcaoProgresso);
   if (prog.progresso) opcaoProgresso = prog.opcao; // lembra a última opção usada
-  abaAtual = prog.progresso ? 'progresso' : ({ '': 'hoje', dia: 'hoje', ex: 'hoje', fichas: 'fichas', mais: 'mais', resumo: 'progresso' }[r[0]] || 'hoje');
+  abaAtual = prog.progresso ? 'progresso' : ({ '': 'hoje', dia: 'hoje', ex: 'hoje', fichas: 'fichas', mais: 'mais', resumo: 'progresso', recordes: 'progresso', calendario: 'progresso' }[r[0]] || 'hoje');
   marcarAba();
   const semNome = !L.nomeValido(estado.nome); // sem nome o app fica bloqueado na tela do nome
   document.body.classList.toggle('sem-nome', semNome);
-  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, progresso: telaProgresso, historico: telaProgresso, evolucao: telaProgresso, fichas: telaFichas, mais: telaMais, resumo: telaResumo };
+  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, progresso: telaProgresso, historico: telaProgresso, evolucao: telaProgresso, fichas: telaFichas, mais: telaMais, resumo: telaResumo, recordes: telaRecordes, calendario: telaProgresso };
   const pedida = dirPedida; dirPedida = null;
   pararTempoTotal();
   tela.replaceChildren();
@@ -313,15 +313,15 @@ function anelFesta() {
   f.innerHTML = '<svg viewBox="0 0 120 120"><circle class="anel-fundo" cx="60" cy="60" r="52"/><circle class="anel" cx="60" cy="60" r="52" pathLength="100"/><path class="visto" d="M38 62l16 16 30-34" pathLength="100"/></svg>';
   return f;
 }
-let resumoVeioDoHistorico = false;
+let resumoVoltar = null; // de onde o resumo foi aberto: '#/historico' ou '#/calendario'
 function telaResumo(r) {
   const reg = estado.historico.find((x) => x.id === r[1]);
   if (!reg) { irSemHistorico(['historico']); return; }
-  const veio = resumoVeioDoHistorico; resumoVeioDoHistorico = false;
+  const veio = resumoVoltar; resumoVoltar = null;
   const sf = L.seriesDoRegistro(reg), dur = L.duracaoSegundos(reg), recs = L.recordesDoDia(estado.historico, reg);
   const dado = (rot, val) => h('div', { class: 'card dado' }, h('div', { class: 'valor' }, val), h('div', { class: 'mudo' }, rot));
   tela.append(...[
-    veio ? h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/historico' }, ico('voltar'), 'Histórico')) : null,
+    veio ? h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: veio }, ico('voltar'), veio === '#/calendario' ? 'Calendário' : 'Histórico')) : null,
     anelFesta(),
     recs.length ? h('div', { class: 'novo-recorde', role: 'status' }, 'Novo recorde!') : null,
     h('h1', { class: 'centro' }, veio ? reg.treinoNome : 'Treino concluído!'),
@@ -407,7 +407,7 @@ function telaHistorico(alvo = tela) {
   if (!estado.historico.length) { alvo.append(h('div', { class: 'vazio' }, 'Nada por aqui ainda. Conclua um treino para ele aparecer.')); return; }
   for (const reg of estado.historico) {
     alvo.append(h('div', { class: 'card' },
-      h('div', { class: 'linha' }, h('a', { class: 'cresce reg-link', href: '#/resumo/' + encodeURIComponent(reg.id), 'aria-label': 'Ver resumo de ' + reg.treinoNome, onclick: () => { resumoVeioDoHistorico = true; } },
+      h('div', { class: 'linha' }, h('a', { class: 'cresce reg-link', href: '#/resumo/' + encodeURIComponent(reg.id), 'aria-label': 'Ver resumo de ' + reg.treinoNome, onclick: () => { resumoVoltar = '#/historico'; } },
           h('div', { class: 'nome' }, reg.treinoNome), h('div', { class: 'mudo' }, dataBonita(reg.data))),
         h('button', { class: 'sec perigo mini', 'aria-label': 'Excluir registro', onclick: () => {
           if (!confirm('Excluir este treino do histórico?')) return;
@@ -494,8 +494,9 @@ function telaEvolucaoExercicio(nome) {
   tela.append(h('h2', {}, 'Registros'));
   [...d.pontos].reverse().forEach((p) => tela.append(h('div', { class: 'card linha' }, h('div', { class: 'cresce' }, dataBonita(p.data)), h('b', {}, L.formatarCarga(p.carga)))));
 }
-function telaEvolucao(r, alvo = tela) {
+function telaEvolucao(r, alvo = tela, comRecordes = false) {
   if (r[1]) return telaEvolucaoExercicio(r[1]);
+  if (comRecordes) blocoRecordes(alvo);
   const lista = L.exerciciosNoHistorico(estado.historico);
   if (!lista.length) { alvo.append(h('div', { class: 'vazio' }, 'Conclua treinos anotando a carga para ver o gráfico aqui.')); return; }
   for (const it of lista) {
@@ -505,22 +506,72 @@ function telaEvolucao(r, alvo = tela) {
   }
 }
 
-// ---------- Progresso (Histórico + Evolução) ----------
+// ---------- Recordes ----------
+function linhaRecorde(x) {
+  return h('a', { class: 'card linha', href: '#/evolucao/' + encodeURIComponent(x.nome) },
+    h('div', { class: 'cresce' }, h('div', { class: 'nome' }, x.nome), h('div', { class: 'mudo' }, `${L.dataCurta(x.data)} · antes: ${L.formatarCarga(x.anterior)}`)), h('span', { class: 'chip' }, L.formatarCarga(x.carga)));
+}
+function blocoRecordes(alvo) {
+  const todos = L.recordesRecentes(estado.historico), top = todos.slice(0, 5);
+  if (!top.length) return;
+  alvo.append(h('div', { class: 'rec-cab' }, h('h2', {}, 'Seus recordes'),
+    todos.length > 5 ? h('a', { class: 'ver-todos', href: '#/recordes' }, 'ver todos') : null), ...top.map(linhaRecorde), h('h2', {}, 'Exercícios'));
+}
+function telaRecordes() {
+  const todos = L.recordesRecentes(estado.historico);
+  tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/evolucao' }, ico('voltar'), 'Evolução')), h('h1', {}, 'Seus recordes'));
+  if (!todos.length) { tela.append(h('div', { class: 'vazio' }, 'Ainda sem recordes. Aumente a carga de um exercício para o primeiro aparecer.')); return; }
+  tela.append(...todos.map(linhaRecorde));
+}
+
+// ---------- Calendário ----------
+let mesCal = null; // { ano, mes } do mês mostrado; começa no mês de hoje
+function telaCalendario(alvo) {
+  const hoje = L.dataLocal();
+  if (!mesCal) { const [a, m] = hoje.split('-').map(Number); mesCal = { ano: a, mes: m - 1 }; }
+  const num = L.numerosDoPeriodo(estado.historico, hoje), seq = L.sequenciaSemanas(estado.historico, hoje);
+  const cartao = (titulo, n, periodo) => h('div', { class: 'card num' }, h('div', { class: 'num-t' }, titulo),
+    h('div', { class: 'num-l' }, h('b', {}, String(n.treinos)), h('span', {}, n.treinos === 1 ? 'treino' : 'treinos')),
+    h('div', { class: 'num-l' }, h('b', {}, String(n.series)), h('span', {}, 'séries')),
+    h('div', { class: 'num-l' }, h('b', {}, L.formatarVolume(n.volume)), h('span', {}, 'volume')),
+    h('div', { class: 'num-c ' + (n.difTreinos > 0 ? 'mais' : 'igual') }, L.textoComparacao(n.difTreinos, periodo)));
+  alvo.append(h('div', { class: 'numeros' }, cartao('Esta semana', num.semana, 'semana'), cartao('Este mês', num.mes, 'mes')),
+    h('div', { class: 'sequencia' }, 'Sequência: ', h('b', {}, seq === 1 ? '1 semana seguida' : `${seq} semanas seguidas`)));
+  const { ano, mes } = mesCal, grade = L.gradeMes(ano, mes, L.diasTreinados(estado.historico), hoje);
+  const mudar = (d) => { mesCal = L.somarMes(ano, mes, d); redesenhar(); };
+  const pode = L.podeAvancarMes(ano, mes, hoje);
+  const cal = h('div', { class: 'cal' },
+    h('div', { class: 'cal-cab' },
+      h('button', { class: 'sec mini so-ico', 'aria-label': 'Mês anterior', onclick: () => mudar(-1) }, ico('voltar')),
+      h('div', { class: 'cal-mes', 'aria-live': 'polite' }, `${L.MESES[mes]} ${ano}`),
+      h('button', { class: 'sec mini so-ico', 'aria-label': 'Próximo mês', disabled: !pode, onclick: () => mudar(1) }, ico('seta'))),
+    h('div', { class: 'cal-grade' }, L.DIAS_CURTOS.map((d) => h('div', { class: 'cal-sem' }, d)),
+      grade.map((c) => {
+        if (!c) return h('div', { class: 'cal-dia vazio-dia' });
+        const reg = c.treinado ? L.treinoDoDiaNoHistorico(estado.historico, c.iso) : null;
+        const cls = 'cal-dia' + (c.treinado ? ' treinou' : '') + (c.hoje ? ' hoje' : '');
+        return reg ? h('a', { class: cls, href: '#/resumo/' + encodeURIComponent(reg.id), 'aria-label': `${c.dia}: treino ${reg.treinoNome}`, onclick: () => { resumoVoltar = '#/calendario'; } }, h('span', {}, c.dia))
+          : h('div', { class: cls, 'aria-label': c.hoje ? `${c.dia} (hoje)` : null }, h('span', {}, c.dia));
+      })));
+  alvo.append(cal);
+}
+
+// ---------- Progresso (Histórico, Evolução e Calendário) ----------
 function telaProgresso(r) {
   if (r[0] === 'evolucao' && r[1]) return telaEvolucao(r); // detalhe de um exercício, com seu botão Voltar
   const corpo = h('div', { id: 'progresso-corpo' });
   const botoes = {};
-  const seg = h('div', { class: 'seg', role: 'tablist', 'aria-label': 'Histórico ou Evolução' });
+  const seg = h('div', { class: 'seg', role: 'tablist', 'aria-label': 'Histórico, Evolução ou Calendário' });
   const mostrar = (op, animar) => {
     opcaoProgresso = op;
     seg.dataset.op = op;
     for (const k in botoes) botoes[k].setAttribute('aria-selected', String(k === op));
     corpo.replaceChildren();
-    if (op === 'historico') telaHistorico(corpo); else telaEvolucao([], corpo);
+    if (op === 'historico') telaHistorico(corpo); else if (op === 'calendario') telaCalendario(corpo); else telaEvolucao([], corpo, true);
     if (animar) { corpo.classList.remove('troca'); void corpo.offsetWidth; corpo.classList.add('troca'); }
     history.replaceState(null, '', '#/' + op); // a rota acompanha a opção, sem empilhar histórico
   };
-  for (const [op, rot] of [['historico', 'Histórico'], ['evolucao', 'Evolução']]) {
+  for (const [op, rot] of [['historico', 'Histórico'], ['evolucao', 'Evolução'], ['calendario', 'Calendário']]) {
     botoes[op] = h('button', { type: 'button', role: 'tab', onclick: () => { if (op !== opcaoProgresso) mostrar(op, true); } }, rot);
     seg.append(botoes[op]);
   }

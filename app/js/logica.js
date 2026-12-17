@@ -243,7 +243,9 @@ export function excluirTreino(estado, id) {
 export function rotaProgresso(segmento, lembrada = 'historico') {
   if (segmento === 'historico') return { progresso: true, opcao: 'historico' };
   if (segmento === 'evolucao') return { progresso: true, opcao: 'evolucao' };
-  if (segmento === 'progresso') return { progresso: true, opcao: lembrada === 'evolucao' ? 'evolucao' : 'historico' };
+  if (segmento === 'calendario') return { progresso: true, opcao: 'calendario' };
+  if (segmento === 'recordes') return { progresso: true, opcao: 'evolucao' };
+  if (segmento === 'progresso') return { progresso: true, opcao: ['evolucao', 'calendario'].includes(lembrada) ? lembrada : 'historico' };
   return { progresso: false, opcao: null };
 }
 
@@ -448,4 +450,120 @@ export function dadosGrafico(historico, nome) {
     escala, rotulos: rotulosEixoX(pontos.map((p) => p.data)),
     atual: ev.ultimo, recorde: iRecorde >= 0 ? { carga: ev.maior, data: pontos[iRecorde].data } : null, variacao: ev.variacao,
   };
+}
+
+// ---------- Calendário, sequência e números do período ----------
+const mod = (a, b) => ((a % b) + b) % b;
+/** Dia da semana de 0 (domingo) a 6 (sábado) a partir do número do dia. */
+const diaDaSemana = (n) => mod(n + 4, 7);
+/** Número do dia da segunda-feira da semana (segunda a domingo) que contém o dia n. */
+const segundaDe = (n) => n - mod(n + 3, 7);
+
+/** Soma meses a (ano, mês 0-11): vira o ano sozinho. */
+export function somarMes(ano, mes, delta) {
+  const t = ano * 12 + mes + delta;
+  return { ano: Math.floor(t / 12), mes: mod(t, 12) };
+}
+
+export const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+
+/**
+ * Grade do mês, de domingo a sábado: lista de células (múltiplo de 7). Dia vazio = null.
+ * Dia: { dia, iso, treinado, hoje }. `treinados` é um Set (ou lista) de datas AAAA-MM-DD.
+ */
+export function gradeMes(ano, mes, treinados, hojeIso) {
+  const set = treinados instanceof Set ? treinados : new Set(treinados);
+  const p = (n) => String(n).padStart(2, '0');
+  const primeiro = Math.round(Date.UTC(ano, mes, 1) / 86400000);
+  const total = new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate();
+  const celulas = Array(diaDaSemana(primeiro)).fill(null);
+  for (let d = 1; d <= total; d++) {
+    const iso = `${ano}-${p(mes + 1)}-${p(d)}`;
+    celulas.push({ dia: d, iso, treinado: set.has(iso), hoje: iso === hojeIso });
+  }
+  while (celulas.length % 7) celulas.push(null);
+  return celulas;
+}
+
+/** Pode avançar para o mês seguinte? Não passa do mês de hoje. */
+export function podeAvancarMes(ano, mes, hojeIso) {
+  const [a, m] = hojeIso.split('-').map(Number);
+  return ano * 12 + mes < a * 12 + (m - 1);
+}
+
+/** Datas (sem repetição) em que houve treino. */
+export function diasTreinados(historico) {
+  return new Set(historico.map((r) => r.data));
+}
+
+/** Treino mais recente de um dia (por concluidoEm), ou null. */
+export function treinoDoDiaNoHistorico(historico, iso) {
+  let melhor = null;
+  for (const r of historico) if (r.data === iso && (!melhor || (r.concluidoEm || '') > (melhor.concluidoEm || ''))) melhor = r;
+  return melhor;
+}
+
+/**
+ * Semanas seguidas com treino (semana = segunda a domingo; basta 1 treino).
+ * A semana atual só conta se já tiver treino; sem treino nela, a conta parte da semana passada.
+ */
+export function sequenciaSemanas(historicoOuDatas, hojeIso) {
+  const datas = [...historicoOuDatas].map((x) => (typeof x === 'string' ? x : x.data));
+  const semanas = new Set(datas.map((d) => segundaDe(diaNum(d))));
+  let seg = segundaDe(diaNum(hojeIso));
+  if (!semanas.has(seg)) seg -= 7;
+  let n = 0;
+  while (semanas.has(seg)) { n++; seg -= 7; }
+  return n;
+}
+
+/** Treinos, séries feitas e volume dos registros com data entre ini e fim (inclusive, AAAA-MM-DD). */
+export function totaisDoPeriodo(historico, ini, fim) {
+  let treinos = 0, series = 0, volume = 0;
+  for (const r of historico) {
+    if (r.data < ini || r.data > fim) continue;
+    treinos++; series += seriesDoRegistro(r).feitas; volume += volumeTotal(r);
+  }
+  return { treinos, series, volume: Math.round(volume * 100) / 100 };
+}
+
+/**
+ * Números de "Esta semana" e "Este mês" com a comparação com o período anterior inteiro
+ * (semana passada, mês passado). Cada um: { treinos, series, volume, anterior: {...}, difTreinos }.
+ */
+export function numerosDoPeriodo(historico, hojeIso) {
+  const n = diaNum(hojeIso), seg = segundaDe(n);
+  const [a, m] = hojeIso.split('-').map(Number);
+  const p = (x) => String(x).padStart(2, '0');
+  const fimMes = (ano, mes) => `${ano}-${p(mes + 1)}-${p(new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate())}`;
+  const ant = somarMes(a, m - 1, -1);
+  const montar = (ini, fim, iniAnt, fimAnt) => {
+    const atual = totaisDoPeriodo(historico, ini, fim), anterior = totaisDoPeriodo(historico, iniAnt, fimAnt);
+    return { ...atual, anterior, difTreinos: atual.treinos - anterior.treinos };
+  };
+  return {
+    semana: montar(isoDeDiaNum(seg), isoDeDiaNum(seg + 6), isoDeDiaNum(seg - 7), isoDeDiaNum(seg - 1)),
+    mes: montar(`${a}-${p(m)}-01`, fimMes(a, m - 1), `${ant.ano}-${p(ant.mes + 1)}-01`, fimMes(ant.ano, ant.mes)),
+  };
+}
+
+/** Texto da comparação, sem tom de cobrança: "+2 treinos vs semana passada", "igual à semana passada". */
+export function textoComparacao(dif, periodo) {
+  const ref = periodo === 'semana' ? 'semana passada' : 'mês passado';
+  if (dif === 0) return `igual ${periodo === 'semana' ? 'à' : 'ao'} ${ref}`;
+  const abs = Math.abs(dif);
+  return `${dif > 0 ? '+' : '−'}${abs} ${abs === 1 ? 'treino' : 'treinos'} vs ${ref}`;
+}
+
+/**
+ * Recordes de carga ao longo do histórico, com o mesmo critério de recordesDoDia (maior que a maior anterior; a primeira vez não conta).
+ * Um por exercício (o mais recente), do mais recente para o mais antigo. `limite` corta a lista.
+ */
+export function recordesRecentes(historico, limite = Infinity) {
+  const quando = (r) => r.concluidoEm || r.data;
+  const mais = new Map();
+  for (const r of [...historico].sort((a, b) => quando(a).localeCompare(quando(b)))) {
+    for (const x of recordesDoDia(historico, r)) mais.set(x.nome, { nome: x.nome, carga: x.carga, anterior: x.anterior, data: r.data, quando: quando(r) });
+  }
+  return [...mais.values()].sort((a, b) => b.quando.localeCompare(a.quando)).slice(0, limite).map(({ quando: _q, ...x }) => x);
 }

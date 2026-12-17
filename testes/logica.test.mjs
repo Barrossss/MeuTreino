@@ -342,3 +342,86 @@ test('formatarVariacao e dadosGrafico', () => {
   assert.equal(d.pontos.filter((p) => p.recorde).length, 1);
   assert.equal(L.dadosGrafico([reg('2026-01-01', 30, 1)], 'Supino').pontos[0].recorde, false);
 });
+
+// ---------- Sprint 9: calendário, sequência, números ----------
+const R = (data, extra = {}) => ({ id: 'r' + data + (extra.k || ''), data, concluidoEm: data + 'T12:00:00Z', treinoNome: 'T', exercicios: [{ nome: 'A', carga: 10, seriesFeitas: 3, seriesTotal: 3, reps: '10' }], ...extra });
+test('somarMes vira o ano; podeAvancarMes não passa do mês atual', () => {
+  assert.deepEqual(L.somarMes(2026, 0, -1), { ano: 2025, mes: 11 });
+  assert.deepEqual(L.somarMes(2025, 11, 1), { ano: 2026, mes: 0 });
+  assert.deepEqual(L.somarMes(2026, 5, -17), { ano: 2025, mes: 0 });
+  assert.equal(L.podeAvancarMes(2026, 11, '2026-12-16'), false);
+  assert.equal(L.podeAvancarMes(2026, 10, '2026-12-16'), true);
+  assert.equal(L.podeAvancarMes(2025, 11, '2026-01-02'), true);
+});
+test('gradeMes: começa no dia da semana certo, marca treinados e hoje, múltiplo de 7', () => {
+  // Fev/2026 começa no domingo e tem 28 dias: 4 semanas exatas.
+  const f = L.gradeMes(2026, 1, ['2026-02-10'], '2026-02-12');
+  assert.equal(f.length, 28);
+  assert.equal(f[0].dia, 1);
+  assert.equal(f.find((c) => c.dia === 10).treinado, true);
+  assert.equal(f.find((c) => c.dia === 12).hoje, true);
+  assert.equal(f.filter((c) => c?.treinado).length, 1);
+  // Jan/2026 começa numa quinta: 4 vazios antes; 31 dias; 35 células.
+  const j = L.gradeMes(2026, 0, [], '2026-01-01');
+  assert.equal(j.filter((c) => c === null).length, 4 + 0);
+  assert.equal(j.length, 35);
+  assert.equal(j[4].dia, 1);
+  // Dez/2025 (virada de ano): termina numa quarta.
+  const d = L.gradeMes(2025, 11, [], '2026-01-01');
+  assert.equal(d.filter(Boolean).length, 31);
+  assert.equal(d.length % 7, 0);
+  assert.equal(d.findIndex((c) => c?.dia === 1), 1); // 1/12/2025 foi segunda
+});
+test('sequenciaSemanas: segunda a domingo, semana atual só conta com treino', () => {
+  // hoje = quarta 2026-01-07; semana atual começa em seg 05/01
+  const hoje = '2026-01-07';
+  assert.equal(L.sequenciaSemanas([], hoje), 0);
+  assert.equal(L.sequenciaSemanas([R('2026-01-06')], hoje), 1);
+  // semana atual sem treino: conta a partir da passada
+  assert.equal(L.sequenciaSemanas([R('2025-12-30'), R('2025-12-24')], hoje), 2); // virada de ano
+  // domingo e segunda são semanas diferentes
+  assert.equal(L.sequenciaSemanas([R('2026-01-04'), R('2026-01-05')], hoje), 2);
+  // buraco quebra
+  assert.equal(L.sequenciaSemanas([R('2026-01-06'), R('2025-12-24')], hoje), 1);
+  // vários treinos na mesma semana contam 1
+  assert.equal(L.sequenciaSemanas([R('2026-01-05'), R('2026-01-06', { k: 'b' }), R('2026-01-07', { k: 'c' })], hoje), 1);
+  // semana passada sem treino e atual sem treino: zero
+  assert.equal(L.sequenciaSemanas([R('2025-12-20')], hoje), 0);
+});
+test('numerosDoPeriodo: semana (seg-dom) e mês, comparados com o período anterior', () => {
+  const hist = [R('2026-02-02'), R('2026-02-04', { k: 'b' }), R('2026-02-05', { k: 'c' }), R('2026-01-28'), R('2026-01-29', { k: 'b' }), R('2026-01-05')];
+  const n = L.numerosDoPeriodo(hist, '2026-02-05'); // quinta
+  assert.equal(n.semana.treinos, 3);
+  assert.equal(n.semana.series, 9);
+  assert.equal(n.semana.volume, 3 * 10 * 3 * 10);
+  assert.equal(n.semana.anterior.treinos, 2); // seg 26/01 a dom 01/02
+  assert.equal(n.semana.difTreinos, 1);
+  assert.equal(n.mes.treinos, 3);
+  assert.equal(n.mes.anterior.treinos, 3); // janeiro inteiro
+  assert.equal(n.mes.difTreinos, 0);
+  // virada de ano: semana de 1/1/2026 (quinta) começa em 29/12/2025
+  const v = L.numerosDoPeriodo([R('2025-12-30'), R('2026-01-01')], '2026-01-02');
+  assert.equal(v.semana.treinos, 2);
+  assert.equal(v.mes.treinos, 1);
+  assert.equal(v.mes.anterior.treinos, 1);
+});
+test('textoComparacao e treinoDoDiaNoHistorico', () => {
+  assert.equal(L.textoComparacao(2, 'semana'), '+2 treinos vs semana passada');
+  assert.equal(L.textoComparacao(-1, 'mes'), '−1 treino vs mês passado');
+  assert.equal(L.textoComparacao(0, 'semana'), 'igual à semana passada');
+  assert.equal(L.textoComparacao(0, 'mes'), 'igual ao mês passado');
+  const h = [{ id: 'a', data: '2026-02-01', concluidoEm: '2026-02-01T08:00:00Z' }, { id: 'b', data: '2026-02-01', concluidoEm: '2026-02-01T18:00:00Z' }];
+  assert.equal(L.treinoDoDiaNoHistorico(h, '2026-02-01').id, 'b');
+  assert.equal(L.treinoDoDiaNoHistorico(h, '2026-02-02'), null);
+  assert.equal(L.rotaProgresso('calendario').opcao, 'calendario');
+  assert.equal(L.rotaProgresso('progresso', 'calendario').opcao, 'calendario');
+});
+
+test('recordesRecentes: mesmo critério do resumo, um por exercício, mais recente primeiro, com limite', () => {
+  const reg = (id, data, ex) => ({ id, data, concluidoEm: data + 'T10:00:00Z', exercicios: Object.entries(ex).map(([nome, carga]) => ({ nome, carga })) });
+  const h = [reg('1', '2026-01-01', { A: 10, B: 20, C: 5 }), reg('2', '2026-01-10', { A: 12.5, B: 20 }), reg('3', '2026-01-20', { A: 15 }), reg('5', '2026-01-22', { C: 6 }), reg('4', '2026-01-25', { A: 14 })];
+  const r = L.recordesRecentes(h);
+  assert.deepEqual(r.map((x) => [x.nome, x.carga, x.data]), [['C', 6, '2026-01-22'], ['A', 15, '2026-01-20']]); // B igual, não é recorde; A: só o mais recente
+  assert.equal(L.recordesRecentes(h, 1).length, 1);
+  assert.deepEqual(L.recordesRecentes([reg('1', '2026-01-01', { A: 10 })]), []); // primeira vez não conta
+});
