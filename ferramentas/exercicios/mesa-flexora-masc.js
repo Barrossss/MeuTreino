@@ -1,18 +1,19 @@
 // Mesa flexora deitada (personagem masculino). Posteriores de coxa.
 // De bruços no banco, quadril apoiado, joelhos logo depois da borda, alinhados com o eixo da alavanca.
 // O rolo fica atrás dos tornozelos; as mãos seguram as pegadas da frente.
-// Física: a alavanca (rolo + braço de carga) gira rígida em torno do eixo do joelho. O braço de carga aponta para trás/baixo
-// e SOBE quando o joelho flexiona; as anilhas (no pino do braço de carga) sobem junto.
+// Física: o rolo, os braços e um came giram rígidos no eixo do joelho. O cabo sai do came, passa pela polia no alto da torre
+// e desce até a pilha de pesos, que sobe ~12 cm quando o joelho flexiona (cabo enrolado no came = subida da pilha).
 // Arquivo gerado com id próprio (mesa-flexora-masc) porque exercicios/mesa-flexora.js é a versão feminina.
 import { THREE, DEG, M, v, rbox, box, cyl, between, esticar, idaEVolta, lerp } from '../base.js';
 import { marcar } from '../equipamentos-dia3.js';
-import { agarrarM } from '../equipamentos-masc.js';
+import { agarrarM, torreM, sobeTorre, caboPoli } from '../equipamentos-masc.js';
 import { personagemMasc } from '../personagem-masc.js';
 
 const PAD = 0.42;                 // altura do topo do estofado
 const XA = 0.24;                  // x do braço do rolo / eixo
-const ARM_COUNTER = 35 * DEG;     // ângulo do braço de carga abaixo do braço do rolo
-const L_COUNTER = 0.36;
+const XT = -0.52;                 // x da torre de pesos e do came (lado oposto à câmera)
+const RC = 0.075;                 // raio do came: 94° de giro = ~12 cm de cabo = ~12 cm de subida da pilha
+const ALT = 1.0;                  // altura da torre
 
 // O short cobre quase toda a coxa: o vermelho também precisa aparecer nele (parte de trás da coxa, da prega do glúteo até o joelho).
 function marcarShort(b) {
@@ -84,16 +85,18 @@ export default {
     roloG.add(cyl(0.048, 0.36, M.pad, 'x'), cyl(0.016, 2 * XA, M.steel, 'x'));
     const mk = (r) => { const h = between(v(0, 0, 0), v(0, 1, 0), r, M.white); scene.add(h); return h; };
     const hastes = [mk(0.017), mk(0.017)];
-    const contra = [mk(0.015), mk(0.015)];
-    const horns = [], placas = [];
-    for (let i = 0; i < 2; i++) {
-      const hg = new THREE.Group(); scene.add(hg);
-      hg.add(cyl(0.012, 0.20, M.steel, 'x'));
-      for (const [k, dx] of [[0, 0.045], [1, 0.08], [2, 0.115]]) {
-        const pl = cyl(0.115 - k * 0.012, 0.03, M.dark, 'x'); pl.position.x = dx * (i ? 1 : -1); hg.add(pl);
-      }
-      horns.push(hg);
-    }
+    // came preso ao eixo do rolo (gira junto com a alavanca), torre de pesos atrás/ao lado e cabo
+    const torre = torreM(XT, KZ - 0.8, ALT, 10); scene.add(torre.grupo);
+    const ZP = KZ - 0.8 + 0.05, RP = 0.05, YP = ALT + 0.1;   // polia no alto da torre (lado de trás fica sobre a pilha)
+    { const pol = cyl(RP, 0.03, M.steel, 'x'); pol.position.set(XT, YP, ZP); scene.add(pol); }
+    scene.add(rbox(0.05, 0.06, 0.14, 0.01, M.gray, XT, ALT + 0.08, ZP));
+    const camG = new THREE.Group(); scene.add(camG);
+    camG.add(cyl(RC, 0.025, M.gray, 'x'), cyl(0.03, 0.05, M.steel, 'x'));
+    for (const k of [0, 1, 2]) { const bolt = cyl(0.009, 0.035, M.steel, 'x'); bolt.position.set(0, 0.045 * Math.cos(k * 2.094), 0.045 * Math.sin(k * 2.094)); camG.add(bolt); }
+    { const ax = cyl(0.016, XA - XT + 0.04, M.steel, 'x'); ax.position.x = (XA - XT) / 2 + XT * 0 + 0.0; ax.position.x = (-XA - XT) / 2; camG.add(ax); }
+    const cabo = caboPoli(scene, 10);
+    const NA = 8;                                             // trechos do arco do cabo no came
+    const BETA0 = 6 * DEG, ARC0 = 130 * DEG;                  // no início, 130° de cabo enrolado
     let fixas = false;
     return function pose(u) {
       const p = idaEVolta(u, 0.42, 0.52);
@@ -122,14 +125,26 @@ export default {
       }
       // peças móveis
       roloG.position.copy(C);
-      const cdir = d.clone().multiplyScalar(Math.cos(ARM_COUNTER)).addScaledVector(n, -Math.sin(ARM_COUNTER));
-      const P = K.clone().addScaledVector(cdir, L_COUNTER);
       for (let i = 0; i < 2; i++) {
-        const s = i ? 1 : -1;
-        esticar(hastes[i], v(s * XA, K.y, K.z), v(s * XA, C.y, C.z));
-        esticar(contra[i], v(s * XA, K.y, K.z), v(s * XA, P.y, P.z));
-        horns[i].position.set(s * (XA + 0.08), P.y, P.z);
+        const sg = i ? 1 : -1;
+        esticar(hastes[i], v(sg * XA, K.y, K.z), v(sg * XA, C.y, C.z));
       }
+      // came + cabo (geometria no plano y-z; ψ medido de +y para +z; a alavanca gira ψ = beta - 90°)
+      const O = v(XT, K.y, KZ);
+      const qy = YP + RP - O.y, qz = ZP - KZ, D = Math.hypot(qy, qz);
+      const psiT = Math.atan2(qz, qy) - Math.acos(RC / D);      // ponto onde o cabo sai do came
+      const psiA = psiT - ARC0 + (beta - BETA0);                 // ponto de fixação, gira com o came
+      const arc = ARC0 - (beta - BETA0);                         // cabo enrolado (rad)
+      camG.position.copy(O); camG.rotation.set(beta, 0, 0);
+      const pt = (psi) => v(XT, O.y + RC * Math.cos(psi), KZ + RC * Math.sin(psi));
+      const pts = [];
+      for (let k = 0; k <= NA; k++) pts.push(pt(psiA + (arc * k) / NA));
+      const Q = v(XT, YP + RP, ZP);
+      pts.push(Q);
+      const dy = RC * (ARC0 - arc);                              // cabo puxado = subida da pilha
+      const alvo = sobeTorre(torre, dy, 6);
+      pts.push(v(XT, alvo.y, alvo.z));
+      cabo(pts);
       scene.updateMatrixWorld(true);
     };
   },
