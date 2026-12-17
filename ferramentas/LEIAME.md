@@ -43,3 +43,8 @@ Regras: modelo olha para +z, y é para cima, medidas do corpo em `b.medidas` (co
 - `gerar-quadros.html` + `servidor.mjs`: página que renderiza (1280², reduzido a 640) e servidor local de apoio.
 - `gerar.mjs`: orquestra tudo e monta o WebP.
 - `.quadros/` e `.previa/` são temporários (fora do Git).
+
+## Personagem masculino (ficha masculina)
+- Modelo: Quaternius "Superhero Male" (CC0), em `ferramentas/modelos/` (licença em `modelos/LICENCA.md`).
+- `personagem-masc.js`: configuração do personagem (cabelo curto, short escuro acima do joelho criado em código). Use com `criarBase({ personagem: personagemMasc })`.
+- Fotos de aprovação: `node ferramentas/gerar-personagem.mjs masc` (frente, costas, lado) e `... fem` (frente), em `ferramentas/saida/` (fora do Git).

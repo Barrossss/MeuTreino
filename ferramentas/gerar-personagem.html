@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Fotos do personagem (ferramenta)</title>
+<style>html,body{margin:0;background:#fff}#c{display:block}</style>
+<script type="importmap">
+{ "imports": { "three": "../vendor/three/three.module.js", "three/addons/": "../vendor/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="module">
+// Uso: gerar-personagem.html?quem=masc|fem   -> window.foto('frente'|'costas'|'lado') devolve um PNG (data URL, 1280²)
+import * as THREE from 'three';
+import { criarBase, v, DEG } from './base.js';
+import { personagemMasc } from './personagem-masc.js';
+try {
+  const quem = new URLSearchParams(location.search).get('quem') || 'masc';
+  const TAM = 1280;
+  const canvas = document.getElementById('c');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(TAM, TAM, false);
+  canvas.style.width = '580px'; canvas.style.height = '580px';
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  const b = await criarBase({ personagem: quem === 'masc' ? personagemMasc : {} });
+  b.sombra(1.6, [0, 0.8, 0]);
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 40);
+  cam.position.set(0, 1.15, 4.0);
+  cam.lookAt(0, 0.92, 0);
+
+  function posar() {
+    b.reset();
+    // braços relaxados ao lado do corpo
+    for (const l of ['l', 'r']) {
+      const s = l === 'l' ? 1 : -1;
+      const sh = b.wp('upperarm_' + l);
+      const alvo = sh.clone().add(v(s * 0.115, -(b.medidas.braco + b.medidas.antebraco) * 0.98, 0.0));
+      b.braco(l, alvo, v(s * 0.3, -0.2, -1));
+    }
+    b.cabeca(0);
+  }
+  window.foto = (vista) => {
+    posar();
+    b.pessoa.rotation.y = { frente: 0, costas: Math.PI, lado: Math.PI / 2, t1: Math.PI / 4, t2: 3 * Math.PI / 4, t3: -Math.PI / 4 }[vista];
+    b.pessoa.updateMatrixWorld(true);
+    renderer.render(b.scene, cam);
+    return canvas.toDataURL('image/png');
+  };
+  window.PRONTO = true; window.DBG = (c) => { b.scene.traverse((o) => { if (o.name === 'Short') o.material.color.set(c); }); };
+} catch (e) { window.ERRO = String(e.stack || e); }
+</script>
+</body>
+</html>
