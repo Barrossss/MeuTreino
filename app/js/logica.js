@@ -523,12 +523,11 @@ export function rotaProgresso(segmento, lembrada = 'historico') {
   return { progresso: false, opcao: null };
 }
 
-// Rede de segurança do iOS 26 (standalone): com o estilo de barra translúcida, o WebView pode ficar mais curto que a tela
-// (innerH < alturaTela) e a área do indicador de início já fica fora dele. Aí a nav não deve reservar o safeBottom de novo.
-// Tudo medido em tempo de execução (sem números de aparelho). Devolve o padding inferior da nav, em px.
-export function paddingInferiorNav({ standalone, alturaTela, innerH, safeTop, safeBottom }) {
-  const encurtado = standalone && innerH < alturaTela - 20 && safeTop > 0;
-  return encurtado ? 0 : safeBottom;
+// Padding inferior da nav, em px: sempre o safeBottom medido. No iOS 26 em modo app com a barra translúcida presa, o WebView vem
+// DESLOCADO para baixo (a faixa de cima fica fora dele), não cortado embaixo: o fundo dele coincide com o fundo físico da tela,
+// então a área do indicador de início continua dentro do WebView e a nav precisa reservá-la (0.12.2).
+export function paddingInferiorNav({ safeBottom }) {
+  return safeBottom;
 }
 
 // ---------- Resumo do treino ----------

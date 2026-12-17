@@ -186,12 +186,12 @@ test('rotas do Progresso: antigas abrem na opção certa, #/progresso usa a lemb
   assert.equal(L.rotaProgresso('fichas').progresso, false);
 });
 
-test('paddingInferiorNav: zera só quando o WebView foi encurtado (standalone, mais curto que a tela, safeTop > 0)', () => {
+test('paddingInferiorNav: devolve sempre o safeBottom (WebView deslocado, não cortado embaixo)', () => {
   const p = (standalone, alturaTela, innerH, safeTop, safeBottom) => L.paddingInferiorNav({ standalone, alturaTela, innerH, safeTop, safeBottom });
-  assert.equal(p(true, 852, 793, 59, 34), 0); // iPhone 15 bugado
+  assert.equal(p(true, 852, 793, 59, 34), 34); // iPhone 15 com barra translúcida presa
   assert.equal(p(true, 852, 793, 0, 34), 34); // iPhone 15 sem bug (barra black)
-  assert.equal(p(true, 932, 873, 59, 34), 0); // Pro Max bugado
-  assert.equal(p(true, 667, 647, 20, 0), 0); // SE
+  assert.equal(p(true, 932, 873, 59, 34), 34); // Pro Max
+  assert.equal(p(true, 667, 647, 20, 0), 0); // SE (sem safe-area embaixo)
   assert.equal(p(false, 852, 793, 59, 34), 34); // Safari normal
   assert.equal(p(false, 915, 800, 0, 0), 0); // Android sem standalone
   assert.equal(p(false, 915, 800, 24, 12), 12); // fora do standalone usa safeBottom

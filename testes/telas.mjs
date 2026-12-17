@@ -672,7 +672,7 @@ await passo('Barra de status black (0.12.2, igual à 0.11.1): nav colada embaixo
   if (Math.abs(m.navBase - 852) > 1 || m.navPad < 33.5 || m.h1Topo < 59 || m.mainTopo !== 0) err('normal', m, 'layout');
   await foto('s12-hoje-safe-area');
   m = await perfil('iPhone 15 encurtado', { w: 393, h2: 793, telaH: 852, top: 59, bottom: 34, standalone: true });
-  if (Math.abs(m.navBase - 793) > 1 || m.navPad > 0.5 || m.h1Topo < 59) err('encurtado', m, 'layout (0.12.2: sem esticar, nav sem padding extra)');
+  if (Math.abs(m.navBase - 793) > 1 || m.navPad < 33.5 || m.h1Topo < 59) err('encurtado', m, 'layout (0.12.2: WebView deslocado, nav reserva a base segura)');
   m = await perfil('iPhone SE', { w: 375, h2: 667, telaH: 667, top: 20, bottom: 0, standalone: true });
   if (Math.abs(m.navBase - 667) > 1 || m.navPad > 0.5 || m.h1Topo < 20) err('SE', m, 'layout');
   m = await perfil('Android S22', { w: 360, h2: 780, telaH: 780, top: 0, bottom: 0, standalone: true });

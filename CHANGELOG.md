@@ -134,3 +134,4 @@ Sprint 12, em três etapas.
 - Removida a luz que acompanha o movimento (interruptor em Mais, sensor, pedido de permissão, camadas `#luz`/`#luz2` e testes). A preferência antiga `config.luzMovimento` é ignorada se existir no backup (sem mudar o esquema).
 - O brilho laranja de Hoje voltou a ser estático, como na 0.11.0: `#tela.com-brilho::before`, 260 px, dentro do `main`.
 - Mais > Sobre: mantida a linha "Tela: …" (modo, innerHeight, screen, topo e base seguros, barra, padding da nav) para conferir no aparelho.
+- `paddingInferiorNav` devolve sempre a base segura: com a barra translúcida presa no iOS 26 o WebView vem deslocado para baixo (não cortado embaixo), então o ramo que zerava o padding deixava as abas encostadas no indicador de início.
