@@ -3,7 +3,9 @@ import { gerarQR, qrParaSvg } from './qr.js';
 
 const CHAVE = 'meutreino:v1';
 const CHAVE_BACKUP = 'meutreino:ultimo-backup'; // AAAA-MM-DD do último backup exportado (fora do estado: o esquema não muda)
-const VERSAO_APP = '0.12.4'; // mostrada em Mais > Sobre
+const VERSAO_APP = '0.13.0'; // mostrada em Mais > Sobre
+const CHAVE_BACKUP_EM = 'meutreino:ultimo-backup-em'; // instante (ISO) do último backup: separa o que é novo depois dele
+const CHAVE_CARTAO = 'meutreino:cartao-backup-dispensado'; // AAAA-MM-DD em que o cartão de Hoje foi dispensado (some por 3 dias)
 const CHAVE_COPIA = 'meutreino-copia-atualizacao'; // última cópia de segurança feita antes de atualizar (só uma)
 const CHAVE_VERSAO = 'meutreino:versao-app'; // versão do app que gravou os dados por último
 const CHAVE_DESCARTADOS = 'meutreino:dados-descartados'; // o que estava salvo antes de uma restauração ou quando não abriu (nunca apagado sozinho)
@@ -104,6 +106,7 @@ async function carregar() {
     avisoInicial = { texto: 'Não consegui ler seus dados antigos. Guardei o que estava salvo à parte e abri com a ficha inicial.', ms: 9000 };
   } else {
     estado = lido;
+    try { if (JSON.parse(bruto).versao !== lido.versao) salvar(); } catch { /* a migração já está em memória; grava na próxima alteração */ } // dados de esquema antigo ficam gravados no esquema atual
     if (d.acao === 'ok') avisoInicial = { texto: `Atualizado para ${VERSAO_APP}. Seus dados estão salvos.`, ms: 3500 };
   }
   if (pendente && d.acao !== 'preservar') guardarCopia({ ...copia, conferida: true }); // conferida: o aviso não se repete; a cópia fica para restaurar em Mais
@@ -216,11 +219,11 @@ function desenhar(animar = false) {
   if (r[0] === 'backup') { irSemHistorico(['mais']); return; } // a antiga tela de Backup virou a página Mais
   const prog = L.rotaProgresso(r[0], opcaoProgresso);
   if (prog.progresso) opcaoProgresso = prog.opcao; // lembra a última opção usada
-  abaAtual = prog.progresso ? 'progresso' : ({ '': 'hoje', dia: 'hoje', ex: 'hoje', fichas: 'fichas', 'compartilhar-ficha': 'fichas', 'importar-ficha': 'fichas', mais: 'mais', resumo: 'progresso', recordes: 'progresso', calendario: 'progresso' }[r[0]] || 'hoje');
+  abaAtual = prog.progresso ? 'progresso' : ({ '': 'hoje', dia: 'hoje', ex: 'hoje', fichas: 'fichas', 'compartilhar-ficha': 'fichas', 'importar-ficha': 'fichas', mais: 'mais', resumo: 'progresso', recordes: 'progresso', calendario: 'progresso', editar: 'progresso', 'treino-passado': 'progresso', peso: 'progresso' }[r[0]] || 'hoje');
   marcarAba();
   const semNome = !L.nomeValido(estado.nome); // sem nome o app fica bloqueado na tela do nome
   document.body.classList.toggle('sem-nome', semNome);
-  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, progresso: telaProgresso, historico: telaProgresso, evolucao: telaProgresso, fichas: telaFichas, 'compartilhar-ficha': telaCompartilharFicha, 'importar-ficha': telaImportarFicha, mais: telaMais, resumo: telaResumo, recordes: telaRecordes, calendario: telaProgresso };
+  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, progresso: telaProgresso, historico: telaProgresso, evolucao: telaProgresso, fichas: telaFichas, 'compartilhar-ficha': telaCompartilharFicha, 'importar-ficha': telaImportarFicha, mais: telaMais, resumo: telaResumo, recordes: telaRecordes, calendario: telaProgresso, editar: telaEditar, 'treino-passado': telaTreinoPassado, peso: telaPeso };
   const pedida = dirPedida; dirPedida = null;
   pararTempoTotal();
   rotaVista = r[0]; hashVisto = location.hash;
@@ -303,10 +306,14 @@ function telaNome() {
   const ok = h('button', { class: 'grande', disabled: true, onclick: () => guardar() }, 'Continuar');
   const volta = location.hash.startsWith('#/importar-ficha/') ? location.hash : '#/'; // quem abriu um link de ficha continua nele depois do nome
   const guardar = () => { const n = L.nomeValido(campo.value); if (!n) return; estado.nome = n; salvar(); if (location.hash === volta) desenhar(true); else location.hash = volta; };
+  // instalação nova (sem histórico): quem já usava o app restaura o backup daqui, pelo mesmo importar de Mais
+  const msg = h('div', { class: 'mudo', id: 'msg-restaurar', role: 'status', style: 'margin-top:10px' });
+  const arq = h('input', { type: 'file', accept: 'application/json,.json', style: 'display:none', 'aria-label': 'Arquivo de backup', onchange: (ev) => importarArquivo(ev, msg) });
+  const restaurar = L.oferecerRestaurarNaAbertura(estado) ? [h('button', { class: 'sec', id: 'restaurar-backup', style: 'margin-top:14px', onclick: () => arq.click() }, 'Já usava o app? Restaurar um backup'), arq, msg] : [];
   tela.append(h('div', { class: 'boas-vindas' }, ico('halter', 'grande'),
     h('h1', {}, 'Bem-vindo ao MeuTreino'), h('p', { class: 'sub' }, 'Como você quer ser chamada?'), campo,
     h('p', { class: 'mudo' }, 'O nome fica só neste aparelho. Você troca quando quiser, na aba Mais.'),
-    ok));
+    ok, ...restaurar));
   campo.addEventListener('input', () => { ok.disabled = !L.nomeValido(campo.value); });
   campo.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') guardar(); });
 }
@@ -321,6 +328,7 @@ function anelProgresso(feitas, total) {
 function telaInicio() {
   limparSessaoVelha();
   tela.append(h('h1', {}, L.saudacao(estado.nome)), h('p', { class: 'sub' }, 'Selecione o seu dia de treino'));
+  if (estado.treinos.length) tela.append(cartaoMeta());
   if (!estado.treinos.length) {
     tela.append(h('div', { class: 'vazio' }, 'Nenhum treino cadastrado.'), h('a', { class: 'btn grande', href: '#/fichas' }, 'Criar fichas'));
     return;
@@ -344,6 +352,20 @@ function telaInicio() {
         h('div', { class: 'nome grande-nome' }, t.nome), h('div', { class: 'mudo' }, t.descricao),
         h('div', { class: 'mudo' }, `${t.exercicios.length} exercício${t.exercicios.length === 1 ? '' : 's'}`)), lado));
   }
+  const lemb = lembreteAtual(true);
+  if (lemb.mostrar) tela.append(h('div', { class: 'lembrete cartao-backup', id: 'cartao-backup', role: 'status' },
+    h('div', { class: 'cresce' }, h('b', {}, L.textoLembrete(lemb)), h('div', { class: 'mudo' }, 'Seus treinos ficam só neste aparelho.')),
+    h('button', { class: 'sec mini', id: 'cartao-salvar', onclick: () => salvarBackup() }, 'Salvar agora'),
+    h('button', { class: 'sec mini so-ico', id: 'cartao-dispensar', 'aria-label': 'Dispensar por 3 dias', onclick: () => { gravarLS(CHAVE_CARTAO, L.dataLocal()); avisar('Lembrete escondido por 3 dias.'); redesenhar(); } }, ico('fechar'))));
+}
+// meta da semana: anel pequeno dentro do fluxo da página (nada fixo no topo)
+function cartaoMeta() {
+  const p = L.progressoMeta(estado.historico, L.dataLocal(), estado.config.metaSemanal), c = 2 * Math.PI * 17;
+  const anel = h('span', { class: 'anel-meta', 'aria-hidden': 'true' });
+  anel.innerHTML = `<svg viewBox="0 0 40 40"><circle class="anel-fundo" cx="20" cy="20" r="17"/><circle class="anel-resta" cx="20" cy="20" r="17" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - p.fracao)}"/></svg>`;
+  if (p.batida) anel.append(ico('check'));
+  return h('div', { class: 'card meta' + (p.batida ? ' batida' : ''), id: 'meta-semana', role: 'img', 'aria-label': L.textoMeta(p) }, anel,
+    h('div', { class: 'cresce' }, h('div', { class: 'nome' }, L.textoMeta(p)), h('div', { class: 'mudo' }, p.batida ? 'Meta da semana batida' : 'Meta da semana')));
 }
 // barra de progresso: a largura é um scaleX, então cresce suave (só transform)
 const ultimaBarra = new Map();
@@ -432,11 +454,18 @@ function anelFesta() {
   return f;
 }
 let resumoVoltar = null; // de onde o resumo foi aberto: '#/historico' ou '#/calendario'
+let origemEdicao = null; // o mesmo, guardado para a edição voltar ao resumo com o botão certo
+async function apagarRegistro(reg) {
+  if (!(await confirmarFolha('Apagar este treino?', `"${reg.treinoNome}" de ${L.dataCompleta(reg.data)} sai do histórico, dos recordes, dos gráficos e do calendário. Não dá para desfazer.`, 'Apagar', true))) return;
+  estado.historico = L.removerRegistro(estado.historico, reg.id); salvar(); avisar('Treino apagado.'); irSemHistorico(['historico']);
+}
 function telaResumo(r) {
   const reg = estado.historico.find((x) => x.id === r[1]);
   if (!reg) { irSemHistorico(['historico']); return; }
   const veio = resumoVoltar; resumoVoltar = null;
   const sf = L.seriesDoRegistro(reg), dur = L.duracaoSegundos(reg), recs = L.recordesDoDia(estado.historico, reg);
+  const meta = L.progressoMeta(estado.historico, reg.data, estado.config.metaSemanal), bateu = !veio && L.bateuMetaNoRegistro(estado.historico, reg, estado.config.metaSemanal);
+  origemEdicao = veio;
   const dado = (rot, val) => h('div', { class: 'card dado' }, h('div', { class: 'valor' }, val), h('div', { class: 'mudo' }, rot));
   tela.append(...[
     veio ? h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: veio }, ico('voltar'), veio === '#/calendario' ? 'Calendário' : 'Histórico')) : null,
@@ -446,12 +475,18 @@ function telaResumo(r) {
     h('p', { class: 'sub centro' }, veio ? dataBonita(reg.data) : `${reg.treinoNome} · ${dataBonita(reg.data)}`),
     h('div', { class: 'dados' }, dado('Duração', L.formatarDuracao(dur)), dado('Séries feitas', `${sf.feitas}/${sf.total}`),
       dado('Volume total', L.formatarVolume(L.volumeTotal(reg))), dado('Recordes', String(recs.length))),
+    bateu ? h('div', { class: 'meta-batida', id: 'meta-batida', role: 'status' }, ico('check'), h('div', {}, h('b', {}, 'Meta da semana batida'), h('div', { class: 'mudo' }, `${meta.feitos} de ${meta.meta} treinos nesta semana`))) : null,
     h('h2', {}, 'Recordes do dia'),
     ...(recs.length ? recs.map((x) => h('div', { class: 'card linha' }, h('div', { class: 'cresce' }, h('div', { class: 'nome' }, x.nome),
         h('div', { class: 'mudo' }, `antes: ${L.formatarValor(x.anterior, x.tipo)}`)), h('span', { class: 'chip' }, L.formatarValor(x.carga, x.tipo))))
       : [h('div', { class: 'card mudo' }, 'Nenhum recorde de carga neste treino. Continue firme.')]),
-    h('button', { class: 'sec grande', id: 'compartilhar-treino', style: 'margin-top:8px', onclick: () => compartilharTreino(reg) }, ico('compartilhar'), 'Compartilhar'),
-    h('a', { class: 'btn grande', style: 'margin-top:10px;width:100%', href: '#/' }, 'Voltar ao início')].filter(Boolean));
+    // consultando o histórico: Editar é a ação principal; recém-concluído: Voltar ao início é a principal e o backup é secundário
+    veio ? h('a', { class: 'btn grande', id: 'editar-treino', style: 'margin-top:10px;width:100%', href: '#/editar/' + encodeURIComponent(reg.id) }, ico('lapis'), 'Editar treino') : null,
+    h('button', { class: 'sec grande', id: 'compartilhar-treino', style: 'margin-top:10px', onclick: () => compartilharTreino(reg) }, ico('compartilhar'), 'Compartilhar'),
+    !veio && L.oferecerBackupNoResumo({ ultimoBackup: lerLS(CHAVE_BACKUP) }) ? h('button', { class: 'sec grande', id: 'resumo-backup', style: 'margin-top:10px', onclick: async (ev) => {
+      const b = ev.currentTarget; if (await salvarBackup()) b.replaceWith(h('div', { class: 'mudo centro', role: 'status', style: 'margin-top:10px' }, 'Backup salvo.')); } }, 'Salvar backup') : null,
+    veio ? h('button', { class: 'perigo grande', id: 'apagar-treino', style: 'margin-top:10px', onclick: () => apagarRegistro(reg) }, ico('lixo'), 'Apagar treino')
+      : h('a', { class: 'btn grande', style: 'margin-top:10px;width:100%', href: '#/' }, 'Voltar ao início')].filter(Boolean));
   prepararImagem(reg);
 }
 // Imagem do treino para compartilhar (PNG desenhado em canvas, com a paleta do app). Leva só o dia, os números e o nome escolhido no app.
@@ -652,15 +687,104 @@ function abrirNota(e) {
 
 // ---------- Histórico ----------
 function telaHistorico(alvo = tela) {
+  alvo.append(h('a', { class: 'btn sec grande', id: 'adicionar-passado', style: 'margin-bottom:12px', href: '#/treino-passado' }, '+ Adicionar treino passado'));
   if (!estado.historico.length) { alvo.append(h('div', { class: 'vazio' }, 'Nada por aqui ainda. Conclua um treino para ele aparecer.')); return; }
-  for (const reg of estado.historico) {
+  for (const reg of L.historicoOrdenado(estado.historico)) {
     alvo.append(h('div', { class: 'card' },
       h('div', { class: 'linha' }, h('a', { class: 'cresce reg-link', href: '#/resumo/' + encodeURIComponent(reg.id), 'aria-label': 'Ver resumo de ' + reg.treinoNome, onclick: () => { resumoVoltar = '#/historico'; } },
           h('div', { class: 'nome' }, reg.treinoNome), h('div', { class: 'mudo' }, dataBonita(reg.data))),
         h('button', { class: 'sec perigo mini', 'aria-label': 'Excluir registro', onclick: async () => {
           if (!(await confirmarFolha('Excluir este treino?', 'Ele sai do histórico. Não dá para desfazer.', 'Excluir', true))) return;
-          estado.historico = estado.historico.filter((x) => x.id !== reg.id); salvar(); redesenhar(); } }, ico('lixo'))),
+          estado.historico = L.removerRegistro(estado.historico, reg.id); salvar(); redesenhar(); } }, ico('lixo'))),
       reg.exercicios.map((e) => h('div', { class: 'mudo', style: 'margin-top:6px' }, h('b', { style: 'color:var(--txt)' }, e.nome), ` — ${e.seriesFeitas}/${e.seriesTotal} séries · ${e.tipo === 'tempo' ? L.formatarValor(e.tempo, 'tempo') : L.formatarCarga(e.carga)}`))));
+  }
+}
+
+// ---------- Editar treino, treino passado e peso (0.13.0) ----------
+const campoData = (valor, id) => h('input', { type: 'date', id, value: valor, max: L.dataLocal(), min: '2000-01-01', 'aria-label': 'Data do treino', class: 'campo-data' });
+const opcoesSeries = (total, atual) => {
+  const s = h('select', { class: 'sel-fino' }, Array.from({ length: total + 1 }, (_, n) => h('option', { value: String(n) }, n === 1 ? '1 série' : `${n} séries`)));
+  s.value = String(atual); return s;
+};
+const seletorCarga = (atual) => {
+  const c = h('select', { class: 'sel-fino' }, h('option', { value: '' }, '— kg'), L.opcoesCarga(typeof atual === 'number' ? atual : null).map((v) => h('option', { value: String(v) }, `${L.numeroParaCampo(v)}\u00a0kg`)));
+  c.value = typeof atual === 'number' ? String(Math.round(atual * 100) / 100) : ''; return c;
+};
+// uma linha por exercício: séries feitas e, nos de repetição, a carga
+function linhaExercicioEdicao(nome, total, feitas, carga, tempo, i) {
+  const series = opcoesSeries(total, feitas); series.id = 'series-' + i; series.setAttribute('aria-label', `Séries feitas: ${nome}`);
+  let cargaEl = null;
+  if (!tempo) { cargaEl = seletorCarga(carga); cargaEl.id = 'carga-' + i; cargaEl.setAttribute('aria-label', `Carga em kg: ${nome}`); }
+  return { series, carga: cargaEl, no: h('div', { class: 'card ex-edicao' }, h('div', { class: 'nome' }, nome),
+    h('div', { class: 'grade ex-edicao-campos' }, h('div', {}, h('label', { for: 'series-' + i }, `Séries feitas (de ${total})`), series),
+      cargaEl ? h('div', {}, h('label', { for: 'carga-' + i }, 'Carga (kg)'), cargaEl) : h('div', {}, h('label', {}, 'Tempo'), h('div', { class: 'mudo', style: 'min-height:44px;display:flex;align-items:center' }, `${tempo} s por série`)))) };
+}
+function telaEditar(r) {
+  const reg = estado.historico.find((x) => x.id === r[1]);
+  if (!reg) { irSemHistorico(['historico']); return; }
+  const voltar = () => { resumoVoltar = origemEdicao || '#/historico'; };
+  const data = campoData(reg.data, 'data-treino'), erro = h('div', { class: 'erro', role: 'alert', id: 'erro-edicao' });
+  const linhas = reg.exercicios.map((e, i) => linhaExercicioEdicao(e.nome, e.seriesTotal || e.seriesFeitas, e.seriesFeitas, e.carga ?? null, e.tipo === 'tempo' ? (e.tempo ?? L.TEMPO_PADRAO) : null, i));
+  tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/resumo/' + encodeURIComponent(reg.id), onclick: voltar }, ico('voltar'), 'Cancelar')),
+    h('h1', { class: 'h1-menor' }, 'Editar treino'), h('p', { class: 'sub' }, reg.treinoNome),
+    h('label', { for: 'data-treino' }, 'Data do treino'), data,
+    h('h2', {}, 'Exercícios'), ...linhas.map((l) => l.no),
+    h('div', { class: 'mudo' }, 'Com 0 séries, o exercício sai deste treino. Volume, recordes e gráficos se recalculam.'), erro,
+    h('button', { class: 'grande', id: 'salvar-edicao', style: 'margin-top:14px', onclick: () => {
+      try {
+        const novo = L.editarRegistro(reg, { data: data.value, exercicios: linhas.map((l) => ({ seriesFeitas: l.series.value, ...(l.carga ? { carga: l.carga.value } : {}) })) });
+        estado.historico = L.substituirRegistro(estado.historico, reg.id, novo); salvar(); avisar('Treino atualizado.'); voltar(); irSemHistorico(['resumo', reg.id]);
+      } catch (e) { erro.textContent = e.message; }
+    } }, 'Salvar alterações'),
+    h('button', { class: 'perigo grande', id: 'apagar-na-edicao', style: 'margin-top:10px', onclick: () => apagarRegistro(reg) }, ico('lixo'), 'Apagar treino'));
+}
+function telaTreinoPassado() {
+  tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/historico' }, ico('voltar'), 'Cancelar')),
+    h('h1', { class: 'h1-menor' }, 'Adicionar treino passado'), h('p', { class: 'sub' }, 'Para um treino que você fez e esqueceu de marcar. Entra no histórico na data escolhida.'));
+  if (!estado.treinos.length) { tela.append(h('div', { class: 'vazio' }, 'Cadastre ao menos um dia de treino em Fichas.')); return; }
+  const dia = h('select', { id: 'dia-passado', class: 'sel-fino', 'aria-label': 'Dia da ficha' }, estado.treinos.map((t) => h('option', { value: t.id }, t.nome)));
+  const data = campoData(L.dataLocal(), 'data-passado'), lista = h('div', { id: 'lista-passado' }), erro = h('div', { class: 'erro', role: 'alert', id: 'erro-passado' });
+  let linhas = [];
+  const montar = () => {
+    const t = L.acharTreino(estado, dia.value);
+    linhas = t.exercicios.map((e, i) => { const total = Math.max(1, parseInt(e.series, 10) || 1); return { e, ...linhaExercicioEdicao(e.nome, total, total, e.carga ?? null, L.ehTempo(e) ? (e.tempo ?? L.TEMPO_PADRAO) : null, i) }; });
+    lista.replaceChildren(...linhas.map((l) => l.no));
+  };
+  dia.addEventListener('change', montar); montar();
+  tela.append(h('label', { for: 'dia-passado' }, 'Dia da ficha'), dia, h('label', { for: 'data-passado' }, 'Data em que treinou'), data,
+    h('h2', {}, 'O que você fez'), lista, h('div', { class: 'mudo' }, 'Já vem com todas as séries marcadas e a carga da ficha. Ajuste o que foi diferente; com 0 séries o exercício fica de fora.'), erro,
+    h('button', { class: 'grande', id: 'salvar-passado', style: 'margin-top:14px', onclick: () => {
+      try {
+        const reg = L.registroPassado(L.acharTreino(estado, dia.value), { data: data.value, marcas: linhas.map((l) => ({ exId: l.e.id, seriesFeitas: l.series.value, ...(l.carga ? { carga: l.carga.value } : {}) })) });
+        estado.historico = L.historicoOrdenado([reg, ...estado.historico]); salvar(); avisar('Treino adicionado ao histórico.'); resumoVoltar = '#/historico'; irSemHistorico(['resumo', reg.id]);
+      } catch (e) { erro.textContent = e.message; }
+    } }, 'Adicionar ao histórico'));
+}
+function telaPeso() {
+  const lista = L.normalizarPeso(estado.peso);
+  tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/evolucao' }, ico('voltar'), 'Evolução')), h('h1', {}, 'Peso corporal'),
+    h('p', { class: 'sub' }, 'Opcional. Data e peso, só neste aparelho; entra no backup.'));
+  if (lista.length) {
+    const d = L.dadosGraficoPeso(lista);
+    tela.append(h('div', { class: 'graf-caixa' }, grafico(d)),
+      h('p', { class: 'mudo centro graf-aviso' }, lista.length === 1 ? 'Registre de novo para ver a evolução.' : 'Toque num ponto para ver a data e o peso.'));
+    const dado = (rot, val) => h('div', { class: 'card dado' }, h('div', { class: 'valor' }, val), h('div', { class: 'mudo' }, rot));
+    tela.append(h('div', { class: 'dados' }, dado('Peso atual', L.formatarCarga(d.atual)), dado('Desde o início', lista.length > 1 ? L.formatarVariacao(d.variacao) : '—')));
+  }
+  const data = campoData(L.dataLocal(), 'data-peso'); data.setAttribute('aria-label', 'Data do peso');
+  const kg = h('select', { id: 'kg-peso', class: 'sel-fino', 'aria-label': 'Peso em kg' }, L.opcoesPeso(lista.length ? lista[lista.length - 1].kg : 70).map((v) => h('option', { value: String(v) }, `${L.numeroParaCampo(v)}\u00a0kg`)));
+  kg.value = String(lista.length ? lista[lista.length - 1].kg : 70);
+  const erro = h('div', { class: 'erro', role: 'alert' });
+  tela.append(h('h2', {}, 'Registrar peso'), h('label', { for: 'data-peso' }, 'Data'), data, h('label', { for: 'kg-peso' }, 'Peso'), kg, erro,
+    h('button', { class: 'grande', id: 'registrar-peso', style: 'margin-top:14px', onclick: () => {
+      try { estado.peso = L.registrarPeso(estado.peso || [], { data: data.value, kg: kg.value }); salvar(); avisar('Peso registrado.'); redesenhar(); } catch (e) { erro.textContent = e.message; }
+    } }, 'Registrar peso'));
+  if (lista.length) {
+    tela.append(h('h2', {}, 'Registros'));
+    [...lista].reverse().forEach((p) => tela.append(h('div', { class: 'card linha' }, h('div', { class: 'cresce' }, dataBonita(p.data)), h('b', {}, L.formatarCarga(p.kg)),
+      h('button', { class: 'sec perigo mini', 'aria-label': `Apagar o peso de ${L.dataCompleta(p.data)}`, onclick: async () => {
+        if (!(await confirmarFolha('Apagar este peso?', `O registro de ${L.dataCompleta(p.data)} (${L.formatarCarga(p.kg)}) sai do app.`, 'Apagar', true))) return;
+        estado.peso = L.removerPeso(estado.peso, p.id); salvar(); redesenhar(); } }, ico('lixo')))));
   }
 }
 
@@ -678,7 +802,7 @@ function grafico(dados) {
   const { escala, pontos, rotulos } = dados;
   const x = (f) => ml + f * (W - ml - mr);
   const y = (v) => mt + (H - mt - mb) * (1 - (v - escala.min) / (escala.max - escala.min));
-  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'graf', role: 'img', 'aria-label': 'Gráfico da carga ao longo do tempo' });
+  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'graf', role: 'img', 'aria-label': dados.rotuloGrafico || 'Gráfico da carga ao longo do tempo' });
   svg.append(sv('defs', {}), sv('text', { x: 4, y: 11, class: 'g-eixo' }, dados.tipo === 'tempo' ? 's' : 'kg'));
   svg.firstChild.innerHTML = '<linearGradient id="g-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F79443" stop-opacity=".38"/><stop offset="1" stop-color="#F79443" stop-opacity="0"/></linearGradient>';
   for (const v of escala.ticks) {
@@ -744,6 +868,8 @@ function telaEvolucaoExercicio(nome) {
 }
 function telaEvolucao(r, alvo = tela, comRecordes = false) {
   if (r[1]) return telaEvolucaoExercicio(r[1]);
+  const pesoAtual = estado.peso?.length ? L.formatarCarga(estado.peso[estado.peso.length - 1].kg) : null;
+  alvo.append(h('a', { class: 'card linha', id: 'link-peso', href: '#/peso' }, h('div', { class: 'cresce' }, h('div', { class: 'nome' }, 'Peso corporal'), h('div', { class: 'mudo' }, pesoAtual ? `Último registro: ${pesoAtual}` : 'Opcional. Fica só neste aparelho.')), ico('seta')));
   if (comRecordes) blocoRecordes(alvo);
   const lista = L.exerciciosNoHistorico(estado.historico);
   if (!lista.length) { alvo.append(h('div', { class: 'vazio' }, 'Conclua treinos anotando a carga para ver o gráfico aqui.')); return; }
@@ -1071,33 +1197,45 @@ function telaImportarFicha(r) {
   });
 }
 
-// ---------- Backup (usado pela página Mais) ----------
-async function exportarArquivo() {
-  const texto = L.exportar(estado);
-  const nome = `meutreino-backup-${L.dataLocal()}.json`;
-  const arq = new File([texto], nome, { type: 'application/json' });
+// ---------- Backup (usado pela página Mais, por Hoje, pelo resumo e pela tela do nome) ----------
+// "Salvar backup": no iPhone abre a folha do sistema (Salvar em Arquivos / iCloud Drive); sem suporte, baixa o arquivo.
+// A data do último backup só é gravada quando o compartilhamento ou o download termina sem erro. Cancelar a folha não conta. Devolve true se salvou.
+async function salvarBackup() {
+  const nome = L.nomeArquivoBackup(), arq = new File([L.exportar(estado)], nome, { type: 'application/json' });
   try {
-    if (navigator.canShare?.({ files: [arq] })) { await navigator.share({ files: [arq], title: 'Backup MeuTreino' }); registrarBackup(); return; }
-  } catch (e) { if (e.name === 'AbortError') return; }
-  const url = URL.createObjectURL(arq);
-  const a = h('a', { href: url, download: nome }); document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
-  registrarBackup(); avisar('Backup baixado.');
+    if (navigator.canShare?.({ files: [arq] })) { await navigator.share({ files: [arq], title: 'Backup MeuTreino' }); registrarBackup(); avisar('Backup salvo.'); return true; }
+  } catch (e) { if (e.name === 'AbortError') { avisar('Backup cancelado. Nada foi salvo.'); return false; } }
+  try {
+    const url = URL.createObjectURL(arq);
+    const a = h('a', { href: url, download: nome }); document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  } catch { avisar('Não consegui salvar o backup. Tente de novo.'); return false; }
+  registrarBackup(); avisar('Backup baixado.'); return true;
 }
 function registrarBackup() {
-  try { localStorage.setItem(CHAVE_BACKUP, L.dataLocal()); } catch { /* sem armazenamento: o lembrete continua aparecendo */ }
-  if (abaAtual === 'mais') redesenhar();
+  gravarLS(CHAVE_BACKUP, L.dataLocal()); gravarLS(CHAVE_BACKUP_EM, new Date().toISOString());
+  if (['mais', ''].includes(rota()[0])) redesenhar(); // Mais e Hoje: o aviso some na hora
 }
-const ultimoBackup = () => { try { return localStorage.getItem(CHAVE_BACKUP); } catch { return null; } };
+// lembrete semanal (Mais) e cartão de Hoje (pode ser dispensado por 3 dias): só com histórico novo desde o último backup
+function lembreteAtual(cartao = false) {
+  const args = { ultimoBackup: lerLS(CHAVE_BACKUP), temHistorico: estado.historico.length > 0, historicoNovo: L.historicoNovoDesde(estado.historico, { data: lerLS(CHAVE_BACKUP), em: lerLS(CHAVE_BACKUP_EM) }) };
+  return cartao ? L.cartaoBackupHoje({ ...args, dispensadoEm: lerLS(CHAVE_CARTAO) }) : L.lembreteBackup(args);
+}
 async function importarArquivo(ev, msg) {
   const arq = ev.target.files[0]; ev.target.value = '';
   if (!arq) return;
   try {
     const novo = L.importar(await arq.text());
     const resumo = `${novo.treinos.length} treinos e ${novo.historico.length} registros de histórico`;
-    if (!(await confirmarFolha('Importar este backup?', `Vai SUBSTITUIR tudo que está no app agora por: ${resumo}. Não dá para desfazer. Se quiser, exporte um backup do estado atual antes.`, 'Importar', true))) { msg.textContent = 'Importação cancelada.'; return; }
+    const aberturaVazia = L.oferecerRestaurarNaAbertura(estado) && !L.nomeValido(estado.nome); // instalação nova: não há nada para perder
+    const texto = aberturaVazia ? `Vai carregar o backup: ${resumo}.` : `Vai SUBSTITUIR tudo que está no app agora por: ${resumo}. Não dá para desfazer. O app guarda uma cópia do que está aqui agora (você restaura em Mais).`;
+    if (!(await confirmarFolha(aberturaVazia ? 'Restaurar este backup?' : 'Importar este backup?', texto, aberturaVazia ? 'Restaurar' : 'Importar', !aberturaVazia))) { msg.textContent = 'Importação cancelada.'; return; }
+    // a mesma cópia de segurança da atualização e da ficha: o que estava no app fica guardado e se restaura em Mais
+    if (estado.historico.length && !guardarCopia({ ...L.montarCopia({ dados: L.exportar(estado), versaoOrigem: VERSAO_APP, motivo: 'importar' }), conferida: true })) {
+      msg.className = 'erro'; msg.textContent = 'Não consegui guardar a cópia do que está no app (armazenamento cheio?). Nada foi importado.'; return;
+    }
     estado = novo; salvar(); ultimaBarra.clear(); msg.className = 'ok'; msg.textContent = 'Backup importado com sucesso.'; avisar('Backup importado.');
-    redesenhar(); // backup sem nome: o app pede o nome de novo
+    if (aberturaVazia && location.hash !== '#/') irSemHistorico(['']); else redesenhar(); // restaurou na instalação nova: abre em Hoje. Backup sem nome: o app pede o nome de novo
   } catch (e) { msg.className = 'erro'; msg.textContent = e.message; }
 }
 
@@ -1152,6 +1290,9 @@ function telaMais() {
     estado.config.umaMao = !estado.config.umaMao; salvar(); chaveMao.setAttribute('aria-checked', String(estado.config.umaMao));
   } }, h('i'));
   const arq = h('input', { type: 'file', accept: 'application/json,.json', style: 'display:none', onchange: (ev) => importarArquivo(ev, msg) });
+  const meta = h('select', { id: 'meta-semanal', class: 'sel-fino sel-meta', 'aria-label': 'Meta de treinos por semana', onchange: (ev) => { estado.config.metaSemanal = L.lerMeta(ev.target.value); salvar(); avisar('Meta salva.'); } },
+    [1, 2, 3, 4, 5, 6, 7].map((n) => h('option', { value: String(n) }, n === 1 ? '1 treino' : `${n} treinos`)));
+  meta.value = String(L.lerMeta(estado.config.metaSemanal));
   // apagar tudo: duas etapas, com texto claro de que não tem volta
   const zona = h('div', { class: 'apagar' });
   const etapa0 = () => zona.replaceChildren(h('button', { class: 'perigo grande', onclick: etapa1 }, 'Apagar todos os dados'));
@@ -1166,27 +1307,28 @@ function telaMais() {
     if (!(await confirmarFolha('Restaurar a cópia?', `Vai SUBSTITUIR tudo que está no app agora pelos dados de ${quando} (versão ${copia.versaoOrigem}): ${e.treinos.length} treinos e ${e.historico.length} registros de histórico. O que você fez depois dessa data some. Se quiser, exporte um backup do estado atual antes.`, 'Restaurar', true))) return;
     gravarLS(CHAVE_DESCARTADOS, L.exportar(estado));
     estado = copia.estado; salvar(); ultimaBarra.clear(); avisar('Cópia restaurada.'); redesenhar();
-  } }, `${copia.motivo === 'ficha' ? 'Restaurar a ficha de antes de importar' : 'Restaurar cópia de antes da atualização'} (${L.dataCompleta(L.dataDaCopia(copia)).slice(0, 5)})`) : null;
-  const lemb = L.lembreteBackup({ ultimoBackup: ultimoBackup(), temHistorico: estado.historico.length > 0 });
+  } }, `${copia.motivo === 'ficha' ? 'Restaurar a ficha de antes de importar' : copia.motivo === 'importar' ? 'Restaurar o que havia antes de importar o backup' : 'Restaurar cópia de antes da atualização'} (${L.dataCompleta(L.dataDaCopia(copia)).slice(0, 5)})`) : null;
+  const lemb = lembreteAtual(), ultimo = lerLS(CHAVE_BACKUP);
   const avisoBackup = lemb.mostrar ? h('div', { class: 'lembrete', id: 'lembrete-backup', role: 'status' },
-    h('div', { class: 'cresce' }, h('b', {}, 'Faça um backup'), h('div', { class: 'mudo' }, lemb.motivo === 'nunca' ? 'Você ainda não exportou nenhum backup dos seus treinos.' : `O último backup foi há ${lemb.dias} dias.`)),
-    h('button', { class: 'sec mini', onclick: exportarArquivo }, 'Exportar')) : null;
+    h('div', { class: 'cresce' }, h('b', {}, 'Faça um backup'), h('div', { class: 'mudo' }, lemb.motivo === 'nunca' ? 'Você ainda não salvou nenhum backup dos seus treinos.' : `${L.textoLembrete(lemb)}, e há treinos novos.`)),
+    h('button', { class: 'sec mini', onclick: () => salvarBackup() }, 'Salvar backup')) : null;
   tela.append(h('h1', {}, 'Mais'), h('p', { class: 'sub' }, 'Nome, backup e ajustes'), avisoBackup,
     h('h2', { class: 'mais-sec' }, 'Trocar nome'), h('div', { class: 'card' }, h('div', { class: 'linha' }, campo, salvarNome)),
-    h('h2', { class: 'mais-sec' }, 'Backup'), h('div', { class: 'card' }, h('div', { class: 'mudo' }, 'Exporta ou importa um arquivo com fichas, histórico e nome. Importar substitui tudo.'),
-      h('div', { class: 'acoes' }, h('button', { onclick: exportarArquivo }, 'Exportar'), h('button', { class: 'sec', onclick: () => arq.click() }, 'Importar')), restaurarCopia, arq, msg),
+    h('h2', { class: 'mais-sec' }, 'Backup'), h('div', { class: 'card' }, h('div', { class: 'mudo' }, 'Salva um arquivo com fichas, histórico, peso e nome. No iPhone, escolha "Salvar em Arquivos" (iCloud Drive). Importar substitui tudo.'),
+      h('div', { class: 'mudo', id: 'ultimo-backup', style: 'margin-top:6px' }, ultimo && /^\d{4}-\d{2}-\d{2}$/.test(ultimo) ? `Último backup: ${L.dataCompleta(ultimo)}` : 'Você ainda não salvou nenhum backup.'),
+      h('div', { class: 'acoes' }, h('button', { id: 'salvar-backup', onclick: () => salvarBackup() }, 'Salvar backup'), h('button', { class: 'sec', onclick: () => arq.click() }, 'Importar')), restaurarCopia, arq, msg),
+    h('h2', { class: 'mais-sec' }, 'Meta semanal'), h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Treinos por semana (aparece em Hoje)'), meta),
     h('h2', { class: 'mais-sec' }, 'Som e vibração'), h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Avisar o fim do descanso com bipe e vibração'), chave),
     h('h2', { class: 'mais-sec' }, 'Tela'), h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Manter a tela acesa durante o treino'), chaveTela),
     h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Modo uma mão', h('div', { class: 'pequeno' }, 'Na tela do exercício, as séries, o descanso e o anterior/próximo ficam na metade de baixo.')), chaveMao),
     h('h2', { class: 'mais-sec' }, 'Sobre o app'), h('div', { class: 'card' },
-      h('div', { class: 'mudo' }, `MeuTreino, versão ${VERSAO_APP}`), h('div', { class: 'mudo pequeno', id: 'diagnostico-tela' }, ultimaMedida ? L.textoDiagnosticoTela(ultimaMedida) : ''), h('div', { class: 'mudo' }, 'Animações: personagem 3D Quaternius (CC0)'), h('div', { class: 'mudo' }, 'Seus dados ficam só neste telefone.')),
+      h('div', { class: 'mudo' }, `MeuTreino, versão ${VERSAO_APP}`), h('div', { class: 'mudo' }, 'Animações: personagem 3D Quaternius (CC0)'), h('div', { class: 'mudo' }, 'Seus dados ficam só neste telefone.')),
     h('h2', { class: 'mais-sec' }, 'Zona de risco'), h('div', { class: 'card' }, zona));
 }
 // Mede em px o que o iOS reserva (env(safe-area-inset-*)) lendo o padding calculado de um elemento de teste.
 const sonda = document.createElement('div');
 sonda.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0';
 // Rede de segurança do iOS standalone: se o WebView ficou mais curto que a tela, a nav não reserva o safe-bottom de novo.
-let ultimaMedida = null; // mostrada em Mais > Sobre (diagnóstico temporário)
 function aplicarPadNav() {
   if (!sonda.isConnected) document.body.append(sonda);
   const cs = getComputedStyle(sonda);
@@ -1197,7 +1339,6 @@ function aplicarPadNav() {
   // idêntico à 0.11.1: o padding da nav vem só de paddingInferiorNav; o resto é só diagnóstico
   const padNav = retrato ? L.paddingInferiorNav({ standalone, alturaTela, innerH: innerHeight, safeTop, safeBottom }) : safeBottom;
   document.documentElement.style.setProperty('--pad-nav', padNav + 'px');
-  ultimaMedida = { standalone, innerH: innerHeight, alturaTela, safeTop, safeBottom, padNav, barra: !standalone ? 'navegador' : safeTop > 0 ? 'por baixo' : (alturaTela - innerHeight >= 30 ? 'separada' : 'indefinida') };
 }
 for (const ev of ['load', 'resize', 'orientationchange', 'pageshow']) window.addEventListener(ev, aplicarPadNav);
 aplicarPadNav();
