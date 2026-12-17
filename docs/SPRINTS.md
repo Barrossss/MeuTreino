@@ -6,10 +6,10 @@ Cada sprint vira uma versão. Uma sessão por sprint, porque todas mexem em `app
 | Sprint | Versão | Estado |
 |---|---|---|
 | 7: acabamento e enfeites | 0.7.0 (+0.7.1 correção do Como fazer?) | publicada |
-| 8: treino mais inteligente | 0.8.0 | pronta, dentro da `integracao-0.11.0`; não publicada |
-| 9: progresso | 0.9.0 | pronta, dentro da `integracao-0.11.0`; não publicada |
-| 10: fichas | 0.10.0 | pronta, dentro da `integracao-0.11.0`; não publicada |
-| 11: acabamento e confiança | 0.11.0 | pronta na branch local `integracao-0.11.0`; não publicada |
+| 8: treino mais inteligente | 0.8.0 | publicada (dentro da 0.11.1) |
+| 9: progresso | 0.9.0 | publicada (dentro da 0.11.1) |
+| 10: fichas | 0.10.0 | publicada (dentro da 0.11.1) |
+| 11: acabamento e confiança | 0.11.0 (+0.11.1 visual fino, cópia ao atualizar, carga em roleta nativa, luz com movimento) | publicada |
 | 12: treino na academia | 0.12.0 | planejada |
 | 13: fichas pelo professor, sem servidor | 0.13.0 | planejada |
 
