@@ -4,7 +4,7 @@
 // O braço parado fica estendido com o halter ao lado da coxa. Destaque vermelho nos dois braços.
 import { THREE, DEG, M, v, halter, idaEVolta, lerp } from '../base.js';
 import { marcarMusculosDia2 } from '../musculos-dia2.js';
-import { agarrar } from '../equipamentos-dia2.js';
+import { agarrarM } from '../equipamentos-masc.js';
 import { personagemMasc } from '../personagem-masc.js';
 
 const EX = 0.055;   // cotovelo em x em relação ao ombro (negativo = para dentro, junto ao tronco)
@@ -39,8 +39,7 @@ export default {
         const polegar = v(0, Math.sin(theta), Math.cos(theta));     // polegar para cima no topo
         const palma = v(-s, 0, 0);                                  // palma para dentro
         const punho = E.clone().addScaledVector(f, antebraco);
-        const G = punho.clone().addScaledVector(f, 0.055).addScaledVector(palma, 0.03);
-        agarrar(b, l, G, f, palma, polegar, polegar, v(s * 0.15, -0.2, -1));
+        const G = agarrarM(b, l, punho, f, palma, polegar, polegar, v(s * 0.15, -0.2, -1));
         grupos[l].position.copy(G);
         grupos[l].rotation.set(-theta, 0, 0);                        // cabo do halter ao longo do polegar
       }

@@ -19,7 +19,7 @@ const opc = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) =>
 const pedidos = args.filter((a) => !a.startsWith('--'));
 const pastaEx = path.join(RAIZ, 'ferramentas', 'exercicios');
 const todos = fs.readdirSync(pastaEx).filter((f) => f.endsWith('.js')).map((f) => f.slice(0, -3)).sort();
-const SO_TESTE = new Set(['rosca-martelo']);   // testes: só rodam se pedidos pelo nome (nunca em `todos`)
+const SO_TESTE = new Set(["puxada-frontal-aberta", "remada-baixa-triangulo", "remada-serrote", "remada-articulada", "crucifixo-invertido", "rosca-polia-barra-w", 'rosca-martelo']);   // testes: só rodam se pedidos pelo nome (nunca em `todos`)
 const ids = pedidos.includes('todos') ? todos.filter((x) => !SO_TESTE.has(x)) : pedidos;
 if (!ids.length) { console.log('Uso: node ferramentas/gerar.mjs <id>|todos [--previa] [--folha=arquivo]\nExercícios:', todos.join(', ')); process.exit(1); }
 for (const id of ids) if (!todos.includes(id)) { console.error('Exercício não encontrado:', id); process.exit(1); }
@@ -127,7 +127,17 @@ try {
     const erro = await nav.avaliar('window.ERRO || null');
     if (erro) throw new Error(`${id}: ${erro}`);
     if (!(await nav.avaliar('!!window.PRONTO'))) throw new Error(id + ': a página não ficou pronta');
-    if (opc.previa) {
+    if (opc.fotos && opc.fotos !== true) {
+      // fotos de conferência: arquivo JSON com [{u, pos, alvo, fov, tam, arquivo}]
+      const lista = JSON.parse(fs.readFileSync(path.resolve(RAIZ, opc.fotos), 'utf8'));
+      for (const f of lista) {
+        const b64 = await nav.avaliar(`window.foto(${f.u}, ${JSON.stringify(f.pos)}, ${JSON.stringify(f.alvo)}, ${f.fov || 30}, ${f.tam || 900})`);
+        const dest = path.resolve(RAIZ, f.arquivo);
+        fs.mkdirSync(path.dirname(dest), { recursive: true });
+        fs.writeFileSync(dest, Buffer.from(b64, 'base64'));
+        console.log('  foto:', dest);
+      }
+    } else if (opc.previa) {
       await nav.avaliar(`window.gerar(${JSON.stringify(INDICES_FOLHA)})`);
       fs.mkdirSync(previaDir, { recursive: true });
       await folha([id], path.join(previaDir, id + '.png'));
