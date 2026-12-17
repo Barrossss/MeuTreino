@@ -242,7 +242,7 @@ await passo('Versão nova: faixa só com sw novo esperando; toque recarrega uma 
   await tocar('#nova-versao');
   await ate('window.__marca === undefined', 'recarregou depois do toque', 10000);
   await ate('document.querySelector("#tela").children.length', 'app de volta');
-  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.12.0. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
+  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.12.1. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
   const guardada = await js('JSON.parse(localStorage.getItem("meutreino-copia-atualizacao"))');
   if (!guardada || guardada.conferida !== true || !JSON.parse(guardada.dados).treinos.length || !guardada.versaoOrigem) throw new Error('cópia de antes da atualização não ficou guardada e conferida');
   await esperar(2500);
@@ -717,9 +717,9 @@ await passo('Telas novas em 375×667 com fonte grande: tela do dia com supersér
   await js("document.documentElement.style.fontSize = ''; 0"); await tamanhoTela(430, 932);
 });
 
-await passo('Tela cheia (barra de status translúcida): topo físico, nav colada embaixo e conteúdo fora da barra, em vários perfis de aparelho', async () => {
+await passo('Barra de status black (0.12.1, igual à 0.11.1): nav colada embaixo e conteúdo fora da barra, em vários perfis de aparelho', async () => {
   const meta = fs.readFileSync(new URL('../app/index.html', import.meta.url), 'utf8');
-  if (!meta.includes('apple-mobile-web-app-status-bar-style" content="black-translucent"') || !meta.includes('viewport-fit=cover')) throw new Error('meta da barra de status/viewport-fit');
+  if (!meta.includes('apple-mobile-web-app-status-bar-style" content="black"')) throw new Error('meta da barra de status deve ser black (0.12.1)');
   let scriptStandalone = null;
   const perfil = async (rot, { w, h2, telaH, top, bottom, standalone }) => {
     if (scriptStandalone) await P('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptStandalone });
@@ -738,7 +738,7 @@ await passo('Tela cheia (barra de status translúcida): topo físico, nav colada
   if (m.altura !== '' || Math.abs(m.navBase - 852) > 1 || m.navPad < 33.5 || m.h1Topo < 59 || m.luzTopo > 0 || m.mainTopo !== 0) err('normal', m, 'layout');
   await foto('s12-hoje-safe-area');
   m = await perfil('iPhone 15 encurtado', { w: 393, h2: 793, telaH: 852, top: 59, bottom: 34, standalone: true });
-  if (m.altura !== '852px' || Math.abs(m.corpo - 852) > 1 || Math.abs(m.navBase - 852) > 1 || m.navPad < 33.5 || m.h1Topo < 59 || m.luzTopo > 0) err('encurtado', m, 'layout');
+  if (m.altura !== '' || Math.abs(m.navBase - 793) > 1 || m.navPad > 0.5 || m.h1Topo < 59) err('encurtado', m, 'layout (0.12.1: sem esticar, nav sem padding extra)');
   m = await perfil('iPhone SE', { w: 375, h2: 667, telaH: 667, top: 20, bottom: 0, standalone: true });
   if (m.altura !== '' || Math.abs(m.navBase - 667) > 1 || m.navPad > 0.5 || m.h1Topo < 20) err('SE', m, 'layout');
   m = await perfil('Android S22', { w: 360, h2: 780, telaH: 780, top: 0, bottom: 0, standalone: true });

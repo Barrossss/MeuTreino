@@ -281,7 +281,7 @@ test('medidasShell: iPhone 15 normal, encurtado (iOS 26), SE sem notch, Android 
   // iPhone 15, WebView inteiro: sem extensão; nav reserva só a base segura
   assert.deepEqual(L.medidasShell({ standalone: true, alturaTela: 852, innerH: 852, safeTop: 59, safeBottom: 34 }), { encurtado: false, barra: 'por baixo', alturaApp: null, padNav: 34, padTopo: 59 });
   // iPhone 15, WebView encurtado (innerHeight 793): estende até 852 e a nav fica colada embaixo (reserva a base segura, sem subir)
-  assert.deepEqual(L.medidasShell({ standalone: true, alturaTela: 852, innerH: 793, safeTop: 59, safeBottom: 34 }), { encurtado: true, barra: 'por baixo', alturaApp: 852, padNav: 34, padTopo: 59 });
+  assert.deepEqual(L.medidasShell({ standalone: true, alturaTela: 852, innerH: 793, safeTop: 59, safeBottom: 34 }), { encurtado: true, barra: 'por baixo', alturaApp: null, padNav: 0, padTopo: 59 });
   // iPhone SE (sem notch, safe-top 20 só na barra, base 0)
   assert.deepEqual(L.medidasShell({ standalone: true, alturaTela: 667, innerH: 667, safeTop: 20, safeBottom: 0 }), { encurtado: false, barra: 'por baixo', alturaApp: null, padNav: 0, padTopo: 20 });
   assert.equal(L.medidasShell({ standalone: true, alturaTela: 667, innerH: 647, safeTop: 20, safeBottom: 0 }).encurtado, false, 'diferença pequena (≤ 20) não conta');
@@ -297,7 +297,7 @@ test('medidasShell: iPhone 15 normal, encurtado (iOS 26), SE sem notch, Android 
 
 test('diagnóstico de tela: texto com os números medidos', () => {
   const m = { standalone: true, innerH: 793, alturaTela: 852, safeTop: 59, safeBottom: 34, ...L.medidasShell({ standalone: true, alturaTela: 852, innerH: 793, safeTop: 59, safeBottom: 34 }) };
-  assert.equal(L.textoDiagnosticoTela(m), 'Tela: modo app · innerHeight 793 · screen 852 · topo seguro 59 · base segura 34 · barra: por baixo · padding da nav 34 · altura do app 852 (WebView encurtado)');
+  assert.equal(L.textoDiagnosticoTela(m), 'Tela: modo app · innerHeight 793 · screen 852 · topo seguro 59 · base segura 34 · barra: por baixo · padding da nav 0 · altura do app 100% (WebView encurtado)');
   assert.match(L.textoDiagnosticoTela({ standalone: false, innerH: 660.5, alturaTela: 852, safeTop: 0, safeBottom: 0, padNav: 0, alturaApp: null, encurtado: false, barra: 'navegador' }), /navegador · innerHeight 660,5 .* altura do app 100%$/);
 });
 

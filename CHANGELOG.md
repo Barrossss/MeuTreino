@@ -125,3 +125,6 @@ Sprint 12, em três etapas.
 - Descanso: "Pular" voltou a ser secundário (escuro, contorno de 1 px) e "Confirmar?" é o laranja cheio.
 - Luz que acompanha o movimento: deslocamento de até 90 px (antes 36), variação maior de tamanho e opacidade e um segundo brilho menor em sentido contrário, ainda só com `transform`/`opacity` e suavização. A camada principal sobra para cima, sem corte no topo. Com a luz ligada em Hoje, se nenhum evento do sensor chegar em ~1 s (no iOS em modo app a permissão pode não valer de uma abertura para outra), o 1º toque pede a permissão de novo, uma vez só, e religa o ouvinte. Eventos vazios (beta e gamma nulos) não contam. Em Mais, abaixo do interruptor, aparece "O iPhone está com 'Reduzir movimento' ligado; a luz fica parada." quando for o caso.
 - Diagnóstico temporário em Mais > Sobre: modo da barra de status ("barra: por baixo" / "separada"), permissão do sensor, eventos recebidos, últimos beta/gamma e "reduzir movimento".
+
+## 0.12.1 - 2026-12-17
+- Correção: no iPhone (iOS 26) a tela cheia da 0.12.0 deslocou o app para baixo e a barra de abas ficou sob o indicador de início. Voltamos a barra de status para `black` e o cálculo da barra de baixo ao da 0.11.1 (testado no aparelho). Dados e recursos da 0.12.0 continuam iguais. A linha de diagnóstico em Mais > Sobre continua.

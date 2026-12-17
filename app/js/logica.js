@@ -1143,7 +1143,8 @@ export function medidasShell({ standalone, alturaTela, innerH, safeTop = 0, safe
   // barra de status: 'por baixo' (translúcida: a página desenha sob ela e o safe-area de cima é > 0), 'separada' (a antiga `black`: o WebView começa abaixo dela e o safe-area de cima é 0)
   // ou 'navegador' (fora do modo app). Nos dois modos do app o padding sai do env(), então nunca há conteúdo sob a hora nem espaço duplicado.
   const barra = !standalone ? 'navegador' : safeTop > 0 ? 'por baixo' : (alturaTela - innerH >= 30 ? 'separada' : 'indefinida');
-  return { encurtado, barra, alturaApp: encurtado ? Math.round(alturaTela) : null, padNav: Math.max(0, safeBottom), padTopo: Math.max(0, safeTop) };
+  // 0.12.1: volta ao comportamento da 0.11.1 (testado no iPhone): sem esticar o app; com o WebView encurtado a nav fica sem padding extra.
+  return { encurtado, barra, alturaApp: null, padNav: encurtado ? 0 : Math.max(0, safeBottom), padTopo: Math.max(0, safeTop) };
 }
 
 /** Linha de diagnóstico temporária (Mais > Sobre), para a pessoa mandar o print e conferirmos no aparelho de verdade. */
