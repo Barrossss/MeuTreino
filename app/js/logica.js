@@ -365,3 +365,87 @@ export function formatarRelogio(seg) {
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
   return h ? `${h}:${p(m)}:${p(s % 60)}` : `${p(m)}:${p(s % 60)}`;
 }
+
+// ---------- Sprint 9: progresso ----------
+// Datas AAAA-MM-DD viram "número do dia" (UTC, sem fuso nem horário de verão) para somar e comparar.
+export function diaNum(iso) {
+  const [a, m, d] = String(iso).split('-').map(Number);
+  return Math.round(Date.UTC(a, m - 1, d) / 86400000);
+}
+export function isoDeDiaNum(n) {
+  const d = new Date(n * 86400000), p = (x) => String(x).padStart(2, '0');
+  return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}`;
+}
+
+/**
+ * Escala do eixo Y: valores "redondos" (passos 1, 2, 2,5 ou 5 × 10^k) cobrindo min e max, com 3 ou 4 marcas.
+ * Devolve { min, max, passo, ticks }.
+ */
+export function escalaGrafico(valores) {
+  const v = valores.filter((x) => Number.isFinite(x));
+  if (!v.length) return { min: 0, max: 30, passo: 10, ticks: [0, 10, 20, 30] };
+  const vmin = Math.min(...v), vmax = Math.max(...v);
+  const faixa = vmax - vmin || Math.max(vmax * 0.2, 2);
+  const lista = [];
+  for (let e = -1; e <= 5; e++) for (const b of [1, 2, 2.5, 5]) lista.push(b * 10 ** e);
+  let res = null;
+  for (const passo of lista) {
+    let min = Math.floor(vmin / passo + 1e-9) * passo, max = Math.ceil(vmax / passo - 1e-9) * passo;
+    if (vmin === vmax) { min = Math.max(0, min - passo); max = min + passo * 2; if (max < vmax) max += passo; }
+    let n = Math.round((max - min) / passo) + 1;
+    while (n < 3) { max += passo; n++; }
+    if (n <= 4) { res = { min, max, passo, n }; break; }
+  }
+  const { min, max, passo, n } = res || { min: 0, max: vmax, passo: vmax, n: 2 };
+  const ticks = Array.from({ length: n }, (_, i) => Math.round((min + i * passo) * 100) / 100);
+  return { min: ticks[0], max: ticks[ticks.length - 1], passo, ticks };
+}
+
+/** Posição horizontal (0 a 1) de cada data no gráfico, proporcional ao tempo. Uma data só: 0,5. */
+export function posicoesX(datas) {
+  const n = datas.map(diaNum), a = Math.min(...n), b = Math.max(...n);
+  return n.map((x) => (b === a ? 0.5 : (x - a) / (b - a)));
+}
+
+/** Rótulos do eixo X: no máximo `max` datas curtas (dd/mm) espalhadas no tempo. Cada item: { frac, texto }. */
+export function rotulosEixoX(datas, max = 4) {
+  if (!datas.length) return [];
+  const n = datas.map(diaNum), a = Math.min(...n), b = Math.max(...n);
+  if (a === b) return [{ frac: 0.5, texto: dataCurta(isoDeDiaNum(a)) }];
+  const qtd = Math.max(2, Math.min(max, b - a + 1));
+  return Array.from({ length: qtd }, (_, i) => {
+    const frac = i / (qtd - 1);
+    return { frac, texto: dataCurta(isoDeDiaNum(Math.round(a + (b - a) * frac))) };
+  });
+}
+
+/** "5,5" sem a unidade, para o eixo (inteiros sem vírgula). */
+export function numeroBR(n) { return String(Math.round(n * 100) / 100).replace('.', ','); }
+
+/** "+2,5 kg", "−1 kg" ou "0 kg". */
+export function formatarVariacao(v) {
+  if (v === null || v === undefined) return '—';
+  if (v === 0) return '0 kg';
+  return (v > 0 ? '+' : '−') + numeroBR(Math.abs(v)) + ' kg';
+}
+
+/** Data completa dd/mm/aaaa a partir de AAAA-MM-DD. */
+export function dataCompleta(iso) {
+  const [a, m, d] = String(iso).split('-');
+  return `${d}/${m}/${a}`;
+}
+
+/** Dados da tela do gráfico: pontos com x (0-1), escala, rótulos, recorde (primeiro ponto com a maior carga) e números de baixo. */
+export function dadosGrafico(historico, nome) {
+  const ev = evolucao(historico, nome);
+  const pontos = ev.pontos;
+  const escala = escalaGrafico(pontos.map((p) => p.carga));
+  const xs = posicoesX(pontos.map((p) => p.data));
+  let iRecorde = -1;
+  pontos.forEach((p, i) => { if (iRecorde < 0 && p.carga === ev.maior) iRecorde = i; });
+  return {
+    pontos: pontos.map((p, i) => ({ ...p, x: xs[i], recorde: i === iRecorde && pontos.length > 1 })),
+    escala, rotulos: rotulosEixoX(pontos.map((p) => p.data)),
+    atual: ev.ultimo, recorde: iRecorde >= 0 ? { carga: ev.maior, data: pontos[iRecorde].data } : null, variacao: ev.variacao,
+  };
+}

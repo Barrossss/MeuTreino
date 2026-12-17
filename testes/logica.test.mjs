@@ -307,3 +307,38 @@ test('formatarRelogio: mm:ss e h:mm:ss', () => {
   assert.equal(L.formatarRelogio(754), '12:34');
   assert.equal(L.formatarRelogio(3725), '1:02:05');
 });
+
+// ---------- Sprint 9: gráfico ----------
+test('escalaGrafico: 3 a 4 marcas redondas cobrindo os valores', () => {
+  for (const v of [[20, 22.5, 30], [10, 80], [5], [0], [32.5, 35, 37.5, 40], [100, 100], [12, 13], [1000, 1800]]) {
+    const e = L.escalaGrafico(v);
+    assert.ok(e.ticks.length >= 3 && e.ticks.length <= 4, JSON.stringify([v, e]));
+    assert.ok(e.min <= Math.min(...v) && e.max >= Math.max(...v), JSON.stringify([v, e]));
+  }
+  assert.deepEqual(L.escalaGrafico([20, 30]).ticks, [20, 25, 30]);
+  assert.deepEqual(L.escalaGrafico([20, 40]).ticks, [20, 30, 40]);
+  assert.equal(L.escalaGrafico([5]).min >= 0, true);
+});
+test('rotulosEixoX: no máximo 4 datas curtas, com virada de mês e de ano', () => {
+  const datas = ['2025-12-20', '2026-01-03', '2026-01-17', '2026-02-02', '2026-02-20'];
+  const r = L.rotulosEixoX(datas);
+  assert.equal(r.length, 4);
+  assert.equal(r[0].texto, '20/12');
+  assert.equal(r[3].texto, '20/02');
+  assert.deepEqual(L.rotulosEixoX(['2026-03-05']).map((x) => x.texto), ['05/03']);
+  assert.equal(L.rotulosEixoX(['2026-03-05', '2026-03-06']).length, 2);
+  assert.deepEqual(L.posicoesX(['2026-01-01', '2026-01-11', '2026-01-21']), [0, 0.5, 1]);
+});
+test('formatarVariacao e dadosGrafico', () => {
+  assert.equal(L.formatarVariacao(2.5), '+2,5 kg');
+  assert.equal(L.formatarVariacao(-1), '−1 kg');
+  assert.equal(L.formatarVariacao(0), '0 kg');
+  const reg = (data, carga, i) => ({ id: 'h' + i, data, concluidoEm: data + 'T10:00:00Z', exercicios: [{ nome: 'Supino', carga }] });
+  const d = L.dadosGrafico([reg('2026-02-01', 40, 3), reg('2026-01-01', 30, 1), reg('2026-01-15', 40, 2)], 'Supino');
+  assert.equal(d.pontos.length, 3);
+  assert.equal(d.atual, 40);
+  assert.deepEqual(d.recorde, { carga: 40, data: '2026-01-15' });
+  assert.equal(d.variacao, 10);
+  assert.equal(d.pontos.filter((p) => p.recorde).length, 1);
+  assert.equal(L.dadosGrafico([reg('2026-01-01', 30, 1)], 'Supino').pontos[0].recorde, false);
+});

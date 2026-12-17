@@ -417,49 +417,91 @@ function telaHistorico(alvo = tela) {
 }
 
 // ---------- Evolução ----------
-function grafico(pontos) {
-  const W = 340, H = 210, ml = 44, mr = 14, mt = 16, mb = 34;
-  let min = Math.min(...pontos.map((p) => p.carga)), max = Math.max(...pontos.map((p) => p.carga));
-  if (min === max) { min = Math.max(0, min - 5); max += 5; }
-  const x = (i) => ml + (pontos.length === 1 ? (W - ml - mr) / 2 : (i * (W - ml - mr)) / (pontos.length - 1));
-  const y = (v) => mt + (H - mt - mb) * (1 - (v - min) / (max - min));
-  const n = (tag, a, txt) => {
-    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
-    for (const [k, v] of Object.entries(a)) el.setAttribute(k, v);
-    if (txt !== undefined) el.textContent = txt;
-    return el;
-  };
-  const svg = n('svg', { viewBox: `0 0 ${W} ${H}`, class: 'graf', role: 'img', 'aria-label': 'Gráfico da carga ao longo do tempo' });
-  for (let k = 0; k <= 3; k++) {
-    const v = min + ((max - min) * k) / 3, yy = y(v);
-    svg.append(n('line', { x1: ml, x2: W - mr, y1: yy, y2: yy, stroke: '#333333' }),
-      n('text', { x: ml - 6, y: yy + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#B3B3B3' }, String(Math.round(v * 10) / 10).replace('.', ',')));
+const SVGNS = 'http://www.w3.org/2000/svg';
+function sv(tag, a, txt) {
+  const el = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(a || {})) el.setAttribute(k, v);
+  if (txt !== undefined) el.textContent = txt;
+  return el;
+}
+// Gráfico de linha em SVG próprio: viewBox fixo, largura 100% (escala junto com a tela). Tocar num ponto abre o balão.
+function grafico(dados) {
+  const W = 340, H = 236, ml = 40, mr = 16, mt = 18, mb = 34;
+  const { escala, pontos, rotulos } = dados;
+  const x = (f) => ml + f * (W - ml - mr);
+  const y = (v) => mt + (H - mt - mb) * (1 - (v - escala.min) / (escala.max - escala.min));
+  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'graf', role: 'img', 'aria-label': 'Gráfico da carga ao longo do tempo' });
+  svg.append(sv('defs', {}), sv('text', { x: 4, y: 11, class: 'g-eixo' }, 'kg'));
+  svg.firstChild.innerHTML = '<linearGradient id="g-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F79443" stop-opacity=".38"/><stop offset="1" stop-color="#F79443" stop-opacity="0"/></linearGradient>';
+  for (const v of escala.ticks) {
+    svg.append(sv('line', { x1: ml, x2: W - mr, y1: y(v), y2: y(v), class: 'g-grade' }), sv('text', { x: ml - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'g-eixo' }, L.numeroBR(v)));
   }
-  svg.append(n('polyline', { points: pontos.map((p, i) => `${x(i)},${y(p.carga)}`).join(' '), fill: 'none', stroke: '#F79443', 'stroke-width': 3, 'stroke-linejoin': 'round' }));
-  pontos.forEach((p, i) => svg.append(n('circle', { cx: x(i), cy: y(p.carga), r: 5, fill: '#F79443', stroke: '#000', 'stroke-width': 2 })));
-  const rot = (i, anc) => svg.append(n('text', { x: x(i), y: H - 10, 'text-anchor': anc, 'font-size': 11, fill: '#B3B3B3' }, dataBonita(pontos[i].data).slice(5)));
-  rot(0, pontos.length === 1 ? 'middle' : 'start');
-  if (pontos.length > 1) rot(pontos.length - 1, 'end');
-  svg.append(n('text', { x: 4, y: 12, 'font-size': 11, fill: '#B3B3B3' }, 'kg'));
+  for (const r of rotulos) {
+    const anc = r.frac === 0 ? 'start' : r.frac === 1 ? 'end' : 'middle';
+    svg.append(sv('text', { x: x(r.frac) + (r.frac === 0 ? -6 : r.frac === 1 ? 6 : 0), y: H - 10, 'text-anchor': anc, class: 'g-eixo' }, r.texto));
+  }
+  const xy = pontos.map((p) => [x(p.x), y(p.carga)]);
+  if (pontos.length > 1) {
+    const linha = xy.map((q) => q.join(',')).join(' ');
+    svg.append(sv('polygon', { points: `${xy[0][0]},${y(escala.min)} ${linha} ${xy[xy.length - 1][0]},${y(escala.min)}`, fill: 'url(#g-grad)' }),
+      sv('polyline', { points: linha, class: 'g-linha' }));
+  }
+  const balao = sv('g', { class: 'g-balao', visibility: 'hidden', 'pointer-events': 'none' });
+  const fundo = sv('rect', { rx: 8, ry: 8, height: 38 }), t1 = sv('text', { class: 'g-b1' }), t2 = sv('text', { class: 'g-b2' });
+  balao.append(fundo, t1, t2);
+  const marcas = [];
+  let aberto = -1;
+  const fechar = () => { aberto = -1; balao.setAttribute('visibility', 'hidden'); marcas.forEach((c, i) => c.classList.remove('sel')); };
+  pontos.forEach((p, i) => {
+    const [cx, cy] = xy[i];
+    if (p.recorde) svg.append(sv('circle', { cx, cy, r: 10, class: 'g-halo' }));
+    const c = sv('circle', { cx, cy, r: p.recorde ? 6 : 4.5, class: 'g-ponto' + (p.recorde ? ' rec' : '') });
+    marcas.push(c); svg.append(c);
+  });
+  pontos.forEach((p, i) => {
+    const [cx, cy] = xy[i];
+    const alvo = sv('circle', { cx, cy, r: 16, class: 'g-alvo', tabindex: 0, role: 'button', 'aria-label': `${L.dataCompleta(p.data)}: ${L.formatarCarga(p.carga)}` });
+    const abrir = (ev) => {
+      ev.stopPropagation();
+      if (aberto === i) { fechar(); return; }
+      fechar(); aberto = i; marcas[i].classList.add('sel');
+      t1.textContent = L.dataCompleta(p.data) + (p.recorde ? ' · recorde' : ''); t2.textContent = L.formatarCarga(p.carga);
+      const larg = Math.max(86, t1.getComputedTextLength?.() + 18 || 0, 86);
+      const bx = Math.min(Math.max(cx - larg / 2, 2), W - larg - 2), by = cy - 50 < 2 ? cy + 14 : cy - 50;
+      fundo.setAttribute('x', bx); fundo.setAttribute('y', by); fundo.setAttribute('width', larg);
+      t1.setAttribute('x', bx + larg / 2); t1.setAttribute('y', by + 15); t2.setAttribute('x', bx + larg / 2); t2.setAttribute('y', by + 31);
+      balao.setAttribute('visibility', 'visible');
+    };
+    alvo.addEventListener('click', abrir);
+    alvo.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') abrir(ev); });
+    svg.append(alvo);
+  });
+  svg.append(balao);
+  svg.addEventListener('click', fechar);
   return svg;
 }
+function telaEvolucaoExercicio(nome) {
+  const d = L.dadosGrafico(estado.historico, nome);
+  tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/evolucao' }, ico('voltar'), 'Evolução')), h('h1', { style: 'font-size:24px' }, nome));
+  if (!d.pontos.length) { tela.append(h('div', { class: 'vazio' }, 'Sem cargas registradas para este exercício.')); return; }
+  tela.append(h('div', { class: 'graf-caixa' }, grafico(d)));
+  if (d.pontos.length === 1) tela.append(h('p', { class: 'mudo centro graf-aviso' }, 'Treine mais vezes para ver a evolução'));
+  else tela.append(h('p', { class: 'mudo centro graf-aviso' }, 'Toque num ponto para ver a data e a carga.'));
+  const dado = (rot, val, sub) => h('div', { class: 'card dado' }, h('div', { class: 'valor' }, val), h('div', { class: 'mudo' }, rot), sub ? h('div', { class: 'mudo pequeno' }, sub) : null);
+  tela.append(h('div', { class: 'dados tres' }, dado('Carga atual', L.formatarCarga(d.atual)),
+    dado('Recorde', L.formatarCarga(d.recorde.carga), L.dataCurta(d.recorde.data)),
+    dado('Desde o início', d.pontos.length > 1 ? L.formatarVariacao(d.variacao) : '—')));
+  tela.append(h('h2', {}, 'Registros'));
+  [...d.pontos].reverse().forEach((p) => tela.append(h('div', { class: 'card linha' }, h('div', { class: 'cresce' }, dataBonita(p.data)), h('b', {}, L.formatarCarga(p.carga)))));
+}
 function telaEvolucao(r, alvo = tela) {
-  const nome = r[1];
-  if (nome) {
-    const ev = L.evolucao(estado.historico, nome);
-    tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/progresso' }, '‹ Voltar')), h('h1', { style: 'font-size:24px' }, nome));
-    if (!ev.pontos.length) { tela.append(h('div', { class: 'vazio' }, 'Sem cargas registradas para este exercício.')); return; }
-    const sinal = ev.variacao > 0 ? '+' : '';
-    tela.append(h('p', { class: 'sub' }, `Maior carga: ${L.formatarCarga(ev.maior)} · Variação: ${sinal}${String(ev.variacao).replace('.', ',')} kg`), grafico(ev.pontos), h('h2', {}, 'Registros'));
-    [...ev.pontos].reverse().forEach((p) => tela.append(h('div', { class: 'card linha' }, h('div', { class: 'cresce' }, dataBonita(p.data)), h('b', {}, L.formatarCarga(p.carga)))));
-    return;
-  }
+  if (r[1]) return telaEvolucaoExercicio(r[1]);
   const lista = L.exerciciosNoHistorico(estado.historico);
   if (!lista.length) { alvo.append(h('div', { class: 'vazio' }, 'Conclua treinos anotando a carga para ver o gráfico aqui.')); return; }
   for (const it of lista) {
     const ev = L.evolucao(estado.historico, it.nome);
     alvo.append(h('a', { class: 'card linha', href: '#/evolucao/' + encodeURIComponent(it.nome) },
-      h('div', { class: 'cresce' }, h('div', { class: 'nome' }, it.nome), h('div', { class: 'mudo' }, `${it.n} registro${it.n > 1 ? 's' : ''}`)), h('b', {}, L.formatarCarga(ev.ultimo))));
+      h('div', { class: 'cresce' }, h('div', { class: 'nome' }, it.nome), h('div', { class: 'mudo' }, `${it.n} registro${it.n > 1 ? 's' : ''}`)), h('b', {}, L.formatarCarga(ev.ultimo)), ico('seta')));
   }
 }
 
