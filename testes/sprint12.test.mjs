@@ -149,22 +149,22 @@ test('esquema 2: dados da 0.11.1 (esquema 1) abrem sem perder nada e ganham os c
     historico: [{ id: 'h', data: '2026-12-01', treinoId: 't', treinoNome: 'D', exercicios: [{ nome: 'Supino', carga: 40, seriesFeitas: 4, seriesTotal: 4, reps: '8-10' }] }],
     sessao: { treinoId: 't', data: '2026-12-17', iniciadoEm: '2026-12-17T10:00:00.000Z', feitas: { e: [true, false, false, false] }, cargas: { e: 42.5 } } });
   const e = L.importar(v1);
-  assert.equal(e.versao, 2); assert.equal(e.nome, 'Ana');
-  assert.deepEqual(e.config, { som: false, telaAcesa: true, umaMao: false });
+  assert.equal(e.versao, 3); assert.equal(e.nome, 'Ana');
+  assert.deepEqual(e.config, { som: false, telaAcesa: true, umaMao: false, metaSemanal: 3 });
   assert.deepEqual(e.treinos[0].exercicios[0], { id: 'e', nome: 'Supino', series: 4, reps: '8-10', carga: 42.5, descanso: 90, anim: 'supino-maquina', nota: 'banco 3',
     aquecimento: 0, tipo: 'reps', tempo: null, superserie: false });
   assert.deepEqual(e.historico, JSON.parse(v1).historico, 'histórico intacto');
   assert.deepEqual(e.sessao.feitas, { e: [true, false, false, false] }); assert.equal(e.sessao.cargas.e, 42.5);
   assert.deepEqual(e.sessao.aquec, { e: [] }); assert.deepEqual(e.sessao.tempos, { e: [null, null, null, null] }); assert.deepEqual(e.sessao.trocas, {});
-  assert.deepEqual(L.importar(L.exportar(e)), e, 'ida e volta no esquema 2');
-  assert.throws(() => L.importar(JSON.stringify({ ...JSON.parse(v1), versao: 3 })), /mais nova/);
-  assert.equal(L.migrar({ versao: 2, config: {} }).versao, 2);
+  assert.deepEqual(L.importar(L.exportar(e)), e, 'ida e volta no esquema 3');
+  assert.throws(() => L.importar(JSON.stringify({ ...JSON.parse(v1), versao: 4 })), /mais nova/);
+  assert.equal(L.migrar({ versao: 3, config: {} }).versao, 3);
 });
 
 test('esquema 2: backup antigo com cópia de segurança (lerCopia) e conferirDados continuam funcionando', () => {
   const v1 = JSON.stringify({ app: 'MeuTreino', versao: 1, nome: 'Ana', treinos: [{ id: 't', nome: 'D', exercicios: [{ id: 'e', nome: 'X', series: 3, reps: '10', carga: 20, descanso: 60 }] }], semana: [null, null, null, null, null, null, null], historico: [{ id: 'h', data: '2026-12-01', treinoNome: 'D', exercicios: [] }] });
   const c = L.lerCopia(L.textoDaCopia(L.montarCopia({ dados: v1, versaoOrigem: '0.11.1' })));
-  assert.ok(c); assert.equal(c.estado.versao, 2);
+  assert.ok(c); assert.equal(c.estado.versao, 3);
   assert.equal(L.conferirDados(L.importar(v1), c).ok, true);
 });
 
@@ -276,8 +276,3 @@ test('imagem do treino: números formatados, só o nome escolhido, até 3 record
   assert.equal(sem.numeros[0].valor, '—'); assert.equal(sem.recordes.length, 0); assert.equal(sem.nome, '');
 });
 
-test('diagnóstico de tela: texto com os números medidos', () => {
-  const m = { standalone: true, innerH: 793, alturaTela: 852, safeTop: 59, safeBottom: 34, padNav: 0, barra: 'por baixo' };
-  assert.equal(L.textoDiagnosticoTela(m), 'Tela: modo app · innerHeight 793 · screen 852 · topo seguro 59 · base segura 34 · barra: por baixo · padding da nav 0');
-  assert.match(L.textoDiagnosticoTela({ standalone: false, innerH: 660.5, alturaTela: 852, safeTop: 0, safeBottom: 0, padNav: 0, barra: 'navegador' }), /navegador · innerHeight 660,5 .* padding da nav 0$/);
-});

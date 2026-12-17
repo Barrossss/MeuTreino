@@ -1,7 +1,9 @@
 // Lógica pura do MeuTreino (sem DOM, sem armazenamento). Testada em testes/.
 // Esquema 2 (0.12.0): exercício ganha aquecimento, tipo (repetições ou tempo), tempo e supersérie; a sessão ganha aquec, tempos e trocas;
 // a configuração ganha umaMao. Dados do esquema 1 (0.7.1 a 0.11.1) abrem pela migração (migrar) com valores padrão, sem perder nada.
-export const VERSAO_ESQUEMA = 2;
+// Esquema 3 (0.13.0): a configuração ganha metaSemanal (treinos por semana) e o estado ganha `peso` (registros de peso corporal, opcionais).
+// Registros do histórico podem ganhar `editadoEm` (editado ou registrado depois). Dados dos esquemas 1 e 2 abrem pela mesma migração.
+export const VERSAO_ESQUEMA = 3;
 export const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 export const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 export const DESCANSO_PADRAO = 60;
@@ -9,7 +11,8 @@ export const MAX_AQUECIMENTO = 3;
 export const TEMPO_PADRAO = 30;
 
 /** Preferências do app. som: bipe e vibração ao fim do descanso. telaAcesa: manter a tela acesa durante o treino. umaMao: botões principais na metade de baixo. */
-export const CONFIG_PADRAO = { som: true, telaAcesa: true, umaMao: false };
+export const META_PADRAO = 3;
+export const CONFIG_PADRAO = { som: true, telaAcesa: true, umaMao: false, metaSemanal: META_PADRAO };
 
 export function novoId(prefixo = 'id') {
   return prefixo + '-' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
@@ -57,7 +60,7 @@ export function formatarCarga(n) {
 
 export function estadoVazio() {
   // nome: obrigatório. null = ainda não informado (o app bloqueia até a pessoa preencher).
-  return { versao: VERSAO_ESQUEMA, nome: null, config: { ...CONFIG_PADRAO }, treinos: [], semana: [null, null, null, null, null, null, null], historico: [], sessao: null };
+  return { versao: VERSAO_ESQUEMA, nome: null, config: { ...CONFIG_PADRAO }, treinos: [], semana: [null, null, null, null, null, null, null], historico: [], peso: [], sessao: null };
 }
 
 /** Monta o estado inicial a partir do JSON da ficha inicial. */
@@ -388,10 +391,18 @@ export function exportar(estado, agora = new Date()) {
 
 const ehTexto = (v) => typeof v === 'string';
 
-/** Migração do esquema: 1 (0.7.1 a 0.11.1) → 2. Só acrescenta o que falta (valores padrão); nada é apagado ou renomeado. */
+/** Meta semanal válida: inteiro de 1 a 7; qualquer outra coisa vira o padrão (3). */
+export function lerMeta(v) {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) && n >= 1 && n <= 7 ? n : META_PADRAO;
+}
+
+/** Migração do esquema: 1 (0.7.1 a 0.11.1) → 2 → 3 (0.13.0). Só acrescenta o que falta (valores padrão); nada é apagado ou renomeado. */
 export function migrar(o) {
   if (o.versao >= VERSAO_ESQUEMA) return o;
-  return { ...o, versao: VERSAO_ESQUEMA, config: { ...(o.config || {}), umaMao: o.config?.umaMao === true } };
+  let r = o;
+  if (!(r.versao >= 2)) r = { ...r, versao: 2, config: { ...(r.config || {}), umaMao: r.config?.umaMao === true } };
+  return { ...r, versao: VERSAO_ESQUEMA, config: { ...(r.config || {}), metaSemanal: lerMeta(r.config?.metaSemanal) }, peso: Array.isArray(r.peso) ? r.peso : [] };
 }
 
 /** Sessão em andamento com os campos do esquema 2 (aquec, tempos, trocas). */
@@ -436,8 +447,8 @@ export function importar(texto) {
   }));
   const sessao = o.sessao && ids.has(o.sessao.treinoId) && o.sessao.feitas && o.sessao.cargas ? normalizarSessao(o.sessao, treinos) : null;
   const nome = ehTexto(o.nome) ? nomeValido(o.nome) : null;
-  const config = { som: o.config?.som !== false, telaAcesa: o.config?.telaAcesa !== false, umaMao: o.config?.umaMao === true }; // chaves novas ausentes = padrão
-  return { versao: VERSAO_ESQUEMA, nome, config, treinos, semana: o.semana, historico: o.historico, sessao };
+  const config = { som: o.config?.som !== false, telaAcesa: o.config?.telaAcesa !== false, umaMao: o.config?.umaMao === true, metaSemanal: lerMeta(o.config?.metaSemanal) }; // chaves novas ausentes = padrão
+  return { versao: VERSAO_ESQUEMA, nome, config, treinos, semana: o.semana, historico: o.historico, peso: normalizarPeso(o.peso), sessao };
 }
 
 // ---------- Edição de fichas ----------
@@ -848,22 +859,68 @@ export function recordesRecentes(historico, limite = Infinity) {
 
 
 // ---------- Sprint 11: confiança ----------
-export const DIAS_LEMBRETE_BACKUP = 30;
+// Lembrete semanal desde a 0.13.0 (antes: 30 dias).
+export const DIAS_LEMBRETE_BACKUP = 7;
+export const DIAS_DISPENSA_CARTAO = 3;
+const dataValida = (t) => typeof t === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t);
 const diasEntre = (a, b) => {
   const [a1, m1, d1] = a.split('-').map(Number), [a2, m2, d2] = b.split('-').map(Number);
   return Math.round((Date.UTC(a2, m2 - 1, d2) - Date.UTC(a1, m1 - 1, d1)) / 86400000);
 };
+/** Nome do arquivo de backup: meutreino-backup-AAAA-MM-DD.json. */
+export const nomeArquivoBackup = (hoje = dataLocal()) => `meutreino-backup-${hoje}.json`;
 
 /**
- * Lembrete de backup (Mais). ultimoBackup: AAAA-MM-DD ou null. Avisa se passou de 30 dias,
- * ou se nunca exportou e já existe histórico de treino. Sem histórico e sem backup, não incomoda.
- * Devolve { mostrar, motivo: 'antigo' | 'nunca' | null, dias }.
+ * Há histórico novo (feito, editado ou registrado) depois do último backup? ultimo = { data: AAAA-MM-DD ou null, em: ISO ou null }.
+ * Com o instante exato (em), vale ele; só com a data, vale o dia (registro do mesmo dia do backup não conta como novo).
+ * Sem backup nenhum, qualquer histórico é novo.
  */
-export function lembreteBackup({ ultimoBackup, temHistorico, hoje = dataLocal() }) {
-  const valido = typeof ultimoBackup === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ultimoBackup);
-  if (!valido) return temHistorico ? { mostrar: true, motivo: 'nunca', dias: null } : { mostrar: false, motivo: null, dias: null };
+export function historicoNovoDesde(historico, ultimo = {}) {
+  if (!historico?.length) return false;
+  const em = typeof ultimo?.em === 'string' && !Number.isNaN(Date.parse(ultimo.em)) ? Date.parse(ultimo.em) : null;
+  const data = dataValida(ultimo?.data) ? ultimo.data : null;
+  if (em === null && data === null) return true;
+  return historico.some((r) => {
+    const t = Date.parse(r.editadoEm || r.concluidoEm || '');
+    if (em !== null && Number.isFinite(t)) return t > em;
+    return (r.editadoEm ? dataLocal(new Date(r.editadoEm)) : r.data) > (data ?? dataLocal(new Date(em)));
+  });
+}
+
+/**
+ * Lembrete de backup (Mais e cartão de Hoje). ultimoBackup: AAAA-MM-DD ou null. Avisa quando faz mais de 7 dias desde o último backup
+ * E existe histórico novo desde então (historicoNovo; se não vier, vale temHistorico). Nunca salvou backup e já tem histórico: avisa.
+ * Sem histórico novo, não incomoda. Devolve { mostrar, motivo: 'antigo' | 'nunca' | null, dias }.
+ */
+export function lembreteBackup({ ultimoBackup, temHistorico, historicoNovo, hoje = dataLocal() }) {
+  const novo = historicoNovo === undefined ? !!temHistorico : !!historicoNovo;
+  if (!dataValida(ultimoBackup)) return temHistorico ? { mostrar: true, motivo: 'nunca', dias: null } : { mostrar: false, motivo: null, dias: null };
   const dias = diasEntre(ultimoBackup, hoje);
-  return dias > DIAS_LEMBRETE_BACKUP ? { mostrar: true, motivo: 'antigo', dias } : { mostrar: false, motivo: null, dias: Math.max(0, dias) };
+  return dias > DIAS_LEMBRETE_BACKUP && novo ? { mostrar: true, motivo: 'antigo', dias } : { mostrar: false, motivo: null, dias: Math.max(0, dias) };
+}
+
+/** O cartão do fim de Hoje: o mesmo lembrete, menos quando foi dispensado há menos de 3 dias (dispensadoEm: AAAA-MM-DD). */
+export function cartaoBackupHoje({ dispensadoEm = null, hoje = dataLocal(), ...resto }) {
+  const l = lembreteBackup({ ...resto, hoje });
+  if (!l.mostrar) return l;
+  if (dataValida(dispensadoEm)) { const d = diasEntre(dispensadoEm, hoje); if (d >= 0 && d < DIAS_DISPENSA_CARTAO) return { mostrar: false, motivo: null, dias: l.dias }; }
+  return l;
+}
+
+/** Texto curto do lembrete: "Faz 9 dias sem backup" ou, se nunca salvou, "Você ainda não salvou nenhum backup". */
+export function textoLembrete(l) {
+  if (l?.motivo === 'antigo') return `Faz ${l.dias} dias sem backup`;
+  return 'Você ainda não salvou nenhum backup';
+}
+
+/** O resumo do treino oferece "Salvar backup" se nunca salvou ou se o último tem mais de 7 dias. */
+export function oferecerBackupNoResumo({ ultimoBackup, hoje = dataLocal() }) {
+  return !dataValida(ultimoBackup) || diasEntre(ultimoBackup, hoje) > DIAS_LEMBRETE_BACKUP;
+}
+
+/** A tela do nome oferece "Restaurar um backup" quando o app abre sem nenhum histórico (instalação nova). */
+export function oferecerRestaurarNaAbertura(estado) {
+  return !estado?.historico?.length;
 }
 
 /** Faixa de versão nova: só quando já há um service worker controlando a página E existe um novo esperando (nunca na 1ª instalação). */
@@ -924,6 +981,7 @@ export function conferirDados(estado, copia) {
     if (base.treinos.length && !estado.treinos.some((t) => Array.isArray(t.exercicios) && t.exercicios.length)) problemas.push('fichas sem exercícios');
     if (estado.historico.length < base.historico.length) problemas.push('histórico a menos');
     if (base.nome && !estado.nome) problemas.push('nome perdido');
+    if (Array.isArray(base.peso) && base.peso.length && (!Array.isArray(estado.peso) || estado.peso.length < base.peso.length)) problemas.push('peso a menos');
   }
   return { ok: problemas.length === 0, problemas };
 }
@@ -1099,8 +1157,124 @@ export function sincronizarSessao(sessao, treino) {
   return s;
 }
 
-/** Linha de diagnóstico temporária (Mais > Sobre), para a pessoa mandar o print e conferirmos no aparelho de verdade. */
-export function textoDiagnosticoTela(m) {
-  const n = (x) => (Number.isFinite(x) ? String(Math.round(x * 10) / 10).replace('.', ',') : '—');
-  return `Tela: ${m.standalone ? 'modo app' : 'navegador'} · innerHeight ${n(m.innerH)} · screen ${n(m.alturaTela)} · topo seguro ${n(m.safeTop)} · base segura ${n(m.safeBottom)} · barra: ${m.barra === 'por baixo' ? 'por baixo' : m.barra === 'separada' ? 'separada' : m.barra === 'navegador' ? 'navegador' : 'indefinida'} · padding da nav ${n(m.padNav)}`;
+// ---------- Sprint 14 (0.13.0): histórico editável, meta semanal e peso ----------
+const quandoReg = (r) => r.concluidoEm || r.data;
+/** Histórico do mais recente para o mais antigo (data do treino e, no mesmo dia, o instante de conclusão). */
+export function historicoOrdenado(historico) {
+  return [...historico].sort((a, b) => (b.data || '').localeCompare(a.data || '') || quandoReg(b).localeCompare(quandoReg(a)));
+}
+const dataReal = (t) => { if (!dataValida(t)) return false; const [a, m, d] = t.split('-').map(Number); const x = new Date(Date.UTC(a, m - 1, d)); return x.getUTCFullYear() === a && x.getUTCMonth() === m - 1 && x.getUTCDate() === d; };
+/** Data de treino aceita: AAAA-MM-DD real, de 2000 em diante e não depois de hoje. Devolve null se estiver certa, ou a mensagem de erro. */
+export function erroDeData(data, hoje = dataLocal()) {
+  if (!dataReal(data) || data < '2000-01-01') return 'Escolha uma data válida.';
+  if (data > hoje) return 'A data não pode ser no futuro.';
+  return null;
+}
+const meioDia = (data) => { const [a, m, d] = data.split('-').map(Number); return new Date(a, m - 1, d, 12).toISOString(); };
+
+/**
+ * Edita um registro do histórico: data, e por exercício (por posição) séries feitas e carga. Devolve o registro novo (o original não muda).
+ * Exercício que fica com 0 séries sai do registro (como ao concluir um treino); sem nenhum exercício, lança erro. Mudar a data move
+ * junto o início e a conclusão (a duração e a ordem se mantêm). Marca `editadoEm`. Lança Error em português se algo estiver errado.
+ */
+export function editarRegistro(registro, { data, exercicios = [] }, agora = new Date(), hoje = dataLocal(agora)) {
+  const erro = erroDeData(data, hoje); if (erro) throw new Error(erro);
+  const lista = [];
+  registro.exercicios.forEach((e, i) => {
+    const m = exercicios[i] || {};
+    const feitas = m.seriesFeitas === undefined ? e.seriesFeitas : Math.max(0, Math.min(e.seriesTotal || 0, Math.round(Number(m.seriesFeitas)) || 0));
+    if (!feitas) return;
+    const novo = { ...e, seriesFeitas: feitas };
+    if (e.tipo === 'tempo') {
+      novo.tempos = (Array.isArray(e.tempos) ? e.tempos : []).slice(0, feitas);
+      if (novo.tempos.length) novo.tempo = Math.max(...novo.tempos);
+    } else if (m.carga !== undefined) novo.carga = lerCarga(m.carga);
+    lista.push(novo);
+  });
+  if (!lista.length) throw new Error('Marque ao menos uma série feita.');
+  const sair = { ...registro, data, exercicios: lista, editadoEm: agora.toISOString() };
+  if (data !== registro.data) {
+    const delta = diasEntre(registro.data, data) * 86400000;
+    for (const k of ['iniciadoEm', 'concluidoEm']) if (registro[k] && Number.isFinite(Date.parse(registro[k]))) sair[k] = new Date(Date.parse(registro[k]) + delta).toISOString();
+    if (!registro.concluidoEm) sair.concluidoEm = meioDia(data);
+  }
+  return sair;
+}
+
+/** Troca um registro (por id) pelo editado e devolve o histórico em ordem. */
+export function substituirRegistro(historico, id, novo) { return historicoOrdenado(historico.map((r) => (r.id === id ? novo : r))); }
+/** Tira um registro (por id) do histórico. */
+export function removerRegistro(historico, id) { return historico.filter((r) => r.id !== id); }
+
+/**
+ * Treino esquecido: monta o registro de um dia da ficha feito numa data passada. marcas = [{ exId, seriesFeitas, carga }] (um por exercício da ficha).
+ * Exercício sem série feita fica de fora; sem nenhum, lança erro. Não mexe na ficha. Sem início (a duração aparece como "—") e marcado `editadoEm`.
+ */
+export function registroPassado(treino, { data, marcas = [] }, agora = new Date(), hoje = dataLocal(agora)) {
+  const erro = erroDeData(data, hoje); if (erro) throw new Error(erro);
+  const exercicios = [];
+  for (const e of treino.exercicios) {
+    const m = marcas.find((x) => x.exId === e.id) || {};
+    const total = nSeries(e), feitas = Math.max(0, Math.min(total, Math.round(Number(m.seriesFeitas)) || 0));
+    if (!feitas) continue;
+    const reg = { exId: e.id, nome: e.nome, anim: e.anim, seriesFeitas: feitas, seriesTotal: total, reps: e.reps, carga: ehTempo(e) ? null : lerCarga(m.carga) };
+    if (ehTempo(e)) { reg.tipo = 'tempo'; reg.tempo = e.tempo ?? TEMPO_PADRAO; reg.tempos = Array.from({ length: feitas }, () => reg.tempo); }
+    exercicios.push(reg);
+  }
+  if (!exercicios.length) throw new Error('Marque ao menos uma série feita.');
+  return { id: novoId('h'), data, concluidoEm: meioDia(data), editadoEm: agora.toISOString(), treinoId: treino.id, treinoNome: treino.nome, exercicios };
+}
+
+// ----- meta semanal -----
+/** Dias distintos com treino na semana (segunda a domingo) de `iso`. */
+const diasDaSemana = (historico, iso) => {
+  const seg = segundaDe(diaNum(iso)), ini = isoDeDiaNum(seg), fim = isoDeDiaNum(seg + 6);
+  return new Set(historico.filter((r) => r.data >= ini && r.data <= fim).map((r) => r.data));
+};
+/** Progresso da meta na semana de hoje: { feitos (dias com treino), meta, fracao (0 a 1), batida }. */
+export function progressoMeta(historico, hojeIso, meta = META_PADRAO) {
+  const m = lerMeta(meta), feitos = diasDaSemana(historico, hojeIso).size;
+  return { feitos, meta: m, fracao: Math.min(1, feitos / m), batida: feitos >= m };
+}
+/** "2 de 3 nesta semana". */
+export function textoMeta(p) { return `${p.feitos} de ${p.meta} nesta semana`; }
+/** Este registro foi o que fez a semana chegar na meta? (os treinos anteriores a ele não bastavam e com ele bastam). */
+export function bateuMetaNoRegistro(historico, registro, meta = META_PADRAO) {
+  const m = lerMeta(meta), antes = diasDaSemana(historico.filter((r) => r.id !== registro.id && quandoReg(r) < quandoReg(registro)), registro.data);
+  return antes.size < m && antes.size + (antes.has(registro.data) ? 0 : 1) >= m;
+}
+
+// ----- peso corporal -----
+export const PESO_MIN = 30, PESO_MAX = 200, PESO_PASSO = 0.5;
+/** Registros de peso válidos (data real, kg de 20 a 400), um por data (o último vale), em ordem de data. Lixo é descartado. */
+export function normalizarPeso(lista) {
+  const por = new Map();
+  for (const p of Array.isArray(lista) ? lista : []) {
+    const kg = typeof p?.kg === 'number' ? p.kg : lerNumeroBR(p?.kg);
+    if (!dataReal(p?.data) || !(kg >= 20 && kg <= 400)) continue;
+    por.set(p.data, { id: typeof p.id === 'string' ? p.id : novoId('p'), data: p.data, kg: Math.round(kg * 100) / 100 });
+  }
+  return [...por.values()].sort((a, b) => a.data.localeCompare(b.data));
+}
+/** Opções do seletor de peso: 30 a 200 kg de 0,5 em 0,5; um valor salvo fora do passo (importado) entra no lugar certo. */
+export function opcoesPeso(atual = null) {
+  const v = Array.from({ length: (PESO_MAX - PESO_MIN) / PESO_PASSO + 1 }, (_, i) => PESO_MIN + i * PESO_PASSO);
+  const a = typeof atual === 'number' && Number.isFinite(atual) && atual >= 20 && atual <= 400 ? Math.round(atual * 100) / 100 : null;
+  if (a !== null && !v.includes(a)) { v.push(a); v.sort((x, y) => x - y); }
+  return v;
+}
+/** Registra o peso de uma data (substitui se já existe naquela data). Lança erro em português se a data ou o peso não valem. */
+export function registrarPeso(lista, { data, kg }, hoje = dataLocal()) {
+  const erro = erroDeData(data, hoje); if (erro) throw new Error(erro);
+  const n = typeof kg === 'number' ? kg : lerNumeroBR(kg);
+  if (!(n >= PESO_MIN && n <= PESO_MAX)) throw new Error(`Peso: de ${PESO_MIN} a ${PESO_MAX} kg.`);
+  return normalizarPeso([...lista.filter((p) => p.data !== data), { id: novoId('p'), data, kg: n }]);
+}
+export function removerPeso(lista, id) { return lista.filter((p) => p.id !== id); }
+/** Dados do gráfico de peso, no mesmo formato do gráfico de evolução (pontos com x de 0 a 1, escala, rótulos). Sem recorde. */
+export function dadosGraficoPeso(peso) {
+  const l = normalizarPeso(peso), escala = escalaGrafico(l.map((p) => p.kg)), xs = posicoesX(l.map((p) => p.data));
+  const primeiro = l[0]?.kg ?? null, ultimo = l[l.length - 1]?.kg ?? null;
+  return { pontos: l.map((p, i) => ({ data: p.data, carga: p.kg, x: xs[i], recorde: false })), escala, rotulos: rotulosEixoX(l.map((p) => p.data)),
+    atual: ultimo, variacao: primeiro !== null ? +(ultimo - primeiro).toFixed(2) : null, rotuloGrafico: 'Gráfico do peso ao longo do tempo' };
 }

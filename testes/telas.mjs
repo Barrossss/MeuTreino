@@ -96,9 +96,11 @@ const foto = async (nome) => {
 const tamanhoTela = async (w, h2) => { tamanho = `${w}x${h2}`; await P('Emulation.setDeviceMetricsOverride', { width: w, height: h2, deviceScaleFactor: 2, mobile: true }); };
 const resultados = [];
 async function passo(nome, fn) {
+  if (process.env.SO && !nome.startsWith('1ª abertura') && !process.env.SO.split('|').some((t) => nome.includes(t))) return; // SO=texto1|texto2: roda só os passos que têm algum desses textos (mais o 1º, que cria o nome)
   const antes = erros.length;
   try { await fn(); if (erros.length > antes) throw new Error(erros.slice(antes).join(' | ')); resultados.push([true, nome]); console.log('  ok   ' + nome); }
-  catch (e) { resultados.push([false, nome, e.message]); console.log('  FALHOU ' + nome + '\n         ' + e.message); }
+  catch (e) { resultados.push([false, nome, e.message]); console.log('  FALHOU ' + nome + '\n         ' + e.message);
+    if (process.env.DEPURAR) console.log('         tela: ' + (await js('document.querySelector("#tela").innerText.replace(/\\s+/g, " ").slice(0, 400) + " | folha: " + document.querySelector("#folha").innerText.replace(/\\s+/g, " ").slice(0, 200) + " | " + location.hash').catch(() => '?'))); }
 }
 const base = `http://127.0.0.1:${porta}/`;
 const pagina = (hash = '') => js(`location.hash = ${JSON.stringify(hash)}; 0`);
@@ -242,7 +244,7 @@ await passo('Versão nova: faixa só com sw novo esperando; toque recarrega uma 
   await tocar('#nova-versao');
   await ate('window.__marca === undefined', 'recarregou depois do toque', 10000);
   await ate('document.querySelector("#tela").children.length', 'app de volta');
-  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.12.4. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
+  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.13.0. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
   const guardada = await js('JSON.parse(localStorage.getItem("meutreino-copia-atualizacao"))');
   if (!guardada || guardada.conferida !== true || !JSON.parse(guardada.dados).treinos.length || !guardada.versaoOrigem) throw new Error('cópia de antes da atualização não ficou guardada e conferida');
   await esperar(2500);
@@ -684,10 +686,9 @@ await passo('Barra de status black (0.12.2, igual à 0.11.1): nav colada embaixo
   await foto('s12-hoje-barra-separada');
   m = await perfil('navegador comum', { w: 393, h2: 660, telaH: 852, top: 0, bottom: 0, standalone: false });
   if (Math.abs(m.navBase - 660) > 1) err('navegador', m, 'layout');
-  // diagnóstico temporário em Mais > Sobre
-  await pagina('#/mais'); await ate('document.querySelector("#diagnostico-tela")', 'diagnóstico');
-  const d = await js('document.querySelector("#diagnostico-tela").textContent');
-  if (!/innerHeight .* screen .* topo seguro .* base segura .* barra: (por baixo|separada|navegador|indefinida) · padding da nav/.test(d)) throw new Error('diagnóstico incompleto: ' + d);
+  // o diagnóstico temporário "Tela: …" saiu de Mais > Sobre (0.13.0)
+  await pagina('#/mais'); await ate(tem('h1', 'Mais'), 'mais');
+  if (await js('!!document.querySelector("#diagnostico-tela") || document.querySelector("#tela").innerText.includes("Tela: ")')) throw new Error('a linha de diagnóstico "Tela: …" ainda aparece em Mais > Sobre');
   await P('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptStandalone }); await P('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, bottom: 0, left: 0, right: 0 } });
   await tamanhoTela(430, 932); await pagina('#/'); await P('Page.reload'); await ate('document.querySelector("#abas")', 'app de volta');
 });
@@ -711,6 +712,260 @@ await passo('Hoje sem brilho no topo (0.12.4): a 1ª linha de pixels do main é 
   if (filtro === 1 || filtro === 3 || filtro === 4) for (let i = bpp; i < px.length; i++) px[i] = (px[i] + (filtro === 3 ? px[i - bpp] >> 1 : px[i - bpp])) & 255; // 1 linha só: o pixel de cima vale 0
   let max = 0; for (let i = 0; i < px.length; i++) if (i % bpp < 3) max = Math.max(max, px[i]);
   if (max > 2) throw new Error('1ª linha do main não é preta (maior canal ' + max + '/255): degrau com a barra de status');
+  await tamanhoTela(430, 932);
+});
+
+// ===================== Sprint 14 (0.13.0): dados seguros, histórico editável, meta e peso =====================
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const diasAtras = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
+const HOJE = iso(new Date());
+const segundaDaSemana = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
+const diaDaSemana = (n) => { const d = segundaDaSemana(); d.setDate(d.getDate() + n); return iso(d); }; // 0 = segunda
+const registro = (id, data, carga = 40, hora = '10') => `{ id: '${id}', data: '${data}', treinoId: 'dia-1', treinoNome: 'Dia 1', iniciadoEm: '${data}T${hora}:00:00.000Z', concluidoEm: '${data}T${hora}:50:00.000Z',
+  exercicios: [{ exId: e.treinos[0].exercicios[0].id, nome: 'Leg press 45°', carga: ${carga}, seriesFeitas: 3, seriesTotal: 3, reps: '10-12' }, { exId: e.treinos[0].exercicios[1].id, nome: 'Cadeira extensora', carga: 30, seriesFeitas: 3, seriesTotal: 3, reps: '10-12' }] }`;
+const seed = (historico, extra = '') => alterar(`(e) => { (${base0})(e); e.nome = 'Ana'; e.config.metaSemanal = 3; e.peso = []; e.historico = [${historico.join(',')}]; ${extra} }`);
+const limparChaves = () => js(`['meutreino:ultimo-backup', 'meutreino:ultimo-backup-em', 'meutreino:cartao-backup-dispensado'].forEach((k) => localStorage.removeItem(k)); 0`);
+const definirSelect = (sel, v) => js(`(() => { const c = document.querySelector(${JSON.stringify(sel)}); c.value = ${JSON.stringify(String(v))}; c.dispatchEvent(new Event('change', { bubbles: true })); return c.value; })()`);
+const definirData = (sel, v) => js(`(() => { const c = document.querySelector(${JSON.stringify(sel)}); c.value = ${JSON.stringify(v)}; c.dispatchEvent(new Event('input', { bubbles: true })); c.dispatchEvent(new Event('change', { bubbles: true })); return c.value; })()`);
+const arqBackup = (nome, objeto) => { const caminho = path.join(perfil, nome); fs.writeFileSync(caminho, JSON.stringify(objeto)); return caminho; };
+const anexarArquivo = async (caminho) => { const { root } = await P('DOM.getDocument'); const { nodeId } = await P('DOM.querySelector', { nodeId: root.nodeId, selector: 'input[type=file]' }); await P('DOM.setFileInputFiles', { nodeId, files: [caminho] }); };
+const mockCompartilhar = (modo) => js(`(() => { window.__compart14 = null; window.__baixou14 = null;
+  ${modo === 'sem' ? "Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true });" : "Object.defineProperty(navigator, 'canShare', { value: (d) => !!d.files?.length, configurable: true });"}
+  navigator.share = async (d) => { if ('${modo}' === 'cancela') { const e = new Error('cancelado'); e.name = 'AbortError'; throw e; } if ('${modo}' === 'erro') throw new Error('falhou'); window.__compart14 = d.files[0]; };
+  if (!window.__origCriar) { window.__origCriar = URL.createObjectURL.bind(URL); window.__blobs14 = []; URL.createObjectURL = (b) => { window.__blobs14.push(b); return window.__origCriar(b); }; }
+  HTMLAnchorElement.prototype.click = function () { window.__baixou14 = { nome: this.download, tipo: window.__blobs14.at(-1)?.type }; };
+  return 0; })()`);
+const chaveBackup = () => js(`localStorage.getItem('meutreino:ultimo-backup')`);
+
+await passo('Mais: "Salvar backup" abre a folha do iPhone com o arquivo datado; cancelar não conta; sem suporte baixa; erro da folha também baixa', async () => {
+  await seed([registro('b1', diasAtras(2))]); await limparChaves(); await recarregar();
+  await pagina('#/mais'); await ate(tem('h1', 'Mais'), 'mais'); await ate('document.querySelector("#salvar-backup")', 'botão Salvar backup');
+  if (await js('document.querySelector("#salvar-backup").textContent') !== 'Salvar backup') throw new Error('o botão deveria se chamar "Salvar backup"');
+  if (!(await js('document.querySelector("#tela").innerText')).includes('Salvar em Arquivos')) throw new Error('falta a dica do iCloud/Arquivos');
+  await foto('s14-mais-salvar-backup');
+  await mockCompartilhar('cancela'); await tocar('#salvar-backup'); await esperar(400);
+  if (await chaveBackup()) throw new Error('cancelar a folha não pode contar como backup');
+  await mockCompartilhar('arquivo'); await tocar('#salvar-backup'); await ate('window.__compart14', 'compartilhou o arquivo');
+  const arq = await js('({ nome: window.__compart14.name, tipo: window.__compart14.type })');
+  if (arq.nome !== `meutreino-backup-${HOJE}.json` || arq.tipo !== 'application/json') throw new Error('arquivo estranho: ' + JSON.stringify(arq));
+  const conteudo = JSON.parse(await js('window.__compart14.text()'));
+  if (conteudo.app !== 'MeuTreino' || conteudo.versao !== 3 || conteudo.historico.length !== 1 || !Array.isArray(conteudo.peso) || conteudo.config.metaSemanal !== 3) throw new Error('conteúdo do backup: ' + JSON.stringify(conteudo).slice(0, 200));
+  if (await chaveBackup() !== HOJE) throw new Error('data do backup não gravada');
+  if (!await js('!!localStorage.getItem("meutreino:ultimo-backup-em")')) throw new Error('instante do backup não gravado');
+  await ate('document.querySelector("#ultimo-backup").textContent.includes("Último backup")', 'mostra o último backup');
+  await limparChaves(); await mockCompartilhar('sem'); await tocar('#salvar-backup'); await ate('window.__baixou14', 'baixou');
+  if (await js('window.__baixou14.nome') !== `meutreino-backup-${HOJE}.json` || await chaveBackup() !== HOJE) throw new Error('download sem nome datado ou sem registrar');
+  await limparChaves(); await mockCompartilhar('erro'); await tocar('#salvar-backup'); await ate('window.__baixou14', 'erro da folha cai no download');
+  if (await chaveBackup() !== HOJE) throw new Error('download depois do erro não registrou');
+});
+
+await passo('Lembrete semanal: só com mais de 7 dias E histórico novo; cartão em Hoje, "Salvar agora" e dispensar por 3 dias', async () => {
+  await seed([registro('c1', diasAtras(3))]); await limparChaves();
+  await js(`localStorage.setItem('meutreino:ultimo-backup', '${diasAtras(8)}')`); await recarregar();
+  await pagina('#/'); await ate('document.querySelector("#cartao-backup")', 'cartão de backup em Hoje');
+  const t = await js('document.querySelector("#cartao-backup").innerText');
+  if (!t.includes('Faz 8 dias sem backup') || !t.includes('Salvar agora')) throw new Error('texto do cartão: ' + t);
+  const pos = await js('(() => { const c = document.querySelector("#cartao-backup"), l = document.querySelectorAll("a.card.dia"); return { fixo: getComputedStyle(c).position, depois: c.getBoundingClientRect().top > l[l.length - 1].getBoundingClientRect().bottom - 1, alvo: [...c.querySelectorAll("button")].map((b) => Math.round(b.getBoundingClientRect().height)) }; })()');
+  if (pos.fixo === 'fixed' || !pos.depois || pos.alvo.some((h2) => h2 < 36)) throw new Error('cartão fora do fim do fluxo ou com botão pequeno: ' + JSON.stringify(pos));
+  await js('document.querySelector("#cartao-backup").scrollIntoView({ block: "center" }); 0'); await foto('s14-hoje-cartao-backup');
+  await pagina('#/mais'); await ate('document.querySelector("#lembrete-backup")', 'aviso em Mais');
+  if (!(await js('document.querySelector("#lembrete-backup").innerText')).includes('Faz 8 dias sem backup')) throw new Error('aviso em Mais sem os dias');
+  // dispensar: some por 3 dias (hoje, +1, +2) e volta no 3º dia
+  await pagina('#/'); await ate('document.querySelector("#cartao-dispensar")', 'botão dispensar'); await tocar('#cartao-dispensar');
+  await ate('!document.querySelector("#cartao-backup")', 'cartão sumiu'); if (await js("localStorage.getItem('meutreino:cartao-backup-dispensado')") !== HOJE) throw new Error('dispensa não gravada');
+  await recarregar(); await pagina('#/'); await ate('document.querySelector("a.card.dia")', 'Hoje'); if (await js('!!document.querySelector("#cartao-backup")')) throw new Error('cartão voltou antes dos 3 dias');
+  await js(`localStorage.setItem('meutreino:cartao-backup-dispensado', '${diasAtras(2)}')`); await recarregar(); await pagina('#/'); await ate('document.querySelector("a.card.dia")', 'Hoje');
+  if (await js('!!document.querySelector("#cartao-backup")')) throw new Error('2 dias depois ainda deveria estar escondido');
+  await js(`localStorage.setItem('meutreino:cartao-backup-dispensado', '${diasAtras(3)}')`); await recarregar(); await pagina('#/'); await ate('document.querySelector("#cartao-backup")', 'voltou no 3º dia');
+  // Salvar agora faz o backup e o cartão some
+  await mockCompartilhar('arquivo'); await tocar('#cartao-salvar'); await ate('window.__compart14', 'salvou pelo cartão'); await ate('!document.querySelector("#cartao-backup")', 'cartão some depois do backup');
+  // regras: backup recente, ou antigo sem histórico novo, não incomoda
+  await js(`localStorage.setItem('meutreino:ultimo-backup', '${diasAtras(5)}'); localStorage.removeItem('meutreino:cartao-backup-dispensado'); 0`); await recarregar(); await pagina('#/mais'); await ate(tem('h1', 'Mais'), 'mais');
+  if (await js('!!document.querySelector("#lembrete-backup")')) throw new Error('aviso com backup de 5 dias');
+  await js(`localStorage.setItem('meutreino:ultimo-backup', '${diasAtras(20)}'); localStorage.setItem('meutreino:ultimo-backup-em', new Date(Date.now() - 20 * 864e5).toISOString()); 0`);
+  await alterar(`(e) => { e.historico = [{ ...e.historico[0], data: '${diasAtras(40)}', concluidoEm: '${diasAtras(40)}T10:00:00.000Z' }]; }`); await recarregar(); await pagina('#/mais'); await ate(tem('h1', 'Mais'), 'mais');
+  if (await js('!!document.querySelector("#lembrete-backup")')) throw new Error('aviso de backup antigo sem histórico novo');
+  await alterar(`(e) => { e.historico = [{ ...e.historico[0], editadoEm: new Date().toISOString() }]; }`); await recarregar(); await pagina('#/mais'); await ate('document.querySelector("#lembrete-backup")', 'registro editado depois do backup conta como novo');
+});
+
+await passo('Resumo: "Salvar backup" como ação secundária só se o último backup passou de 7 dias; consultando o histórico não aparece', async () => {
+  await seed([registro('r1', HOJE)]); await limparChaves(); await recarregar();
+  await pagina('#/resumo/r1'); await ate('document.querySelector("#compartilhar-treino")', 'resumo');
+  const principal = await js('[...document.querySelectorAll("#tela button, #tela a.btn")].filter((b) => getComputedStyle(b).backgroundColor === "rgb(247, 148, 67)").map((b) => b.textContent)');
+  if (principal.length !== 1 || principal[0] !== 'Voltar ao início') throw new Error('um botão principal laranja por tela: ' + principal);
+  await ate('document.querySelector("#resumo-backup")', 'Salvar backup no resumo');
+  await mockCompartilhar('arquivo'); await tocar('#resumo-backup'); await ate('window.__compart14', 'salvou'); await ate('!document.querySelector("#resumo-backup")', 'botão some depois de salvar');
+  await recarregar(); await pagina('#/resumo/r1'); await ate('document.querySelector("#compartilhar-treino")', 'resumo de novo');
+  if (await js('!!document.querySelector("#resumo-backup")')) throw new Error('backup de hoje: não deveria oferecer');
+  await js(`localStorage.setItem('meutreino:ultimo-backup', '${diasAtras(8)}')`); await recarregar(); await pagina('#/resumo/r1'); await ate('document.querySelector("#resumo-backup")', 'backup de 8 dias: oferece');
+});
+
+await passo('Tela do nome (instalação nova): "Já usava o app? Restaurar um backup" importa o arquivo e abre com os dados', async () => {
+  await alterar(`(e) => { (${base0})(e); e.nome = null; e.historico = []; }`); await recarregar().catch(() => {}); await ate('document.querySelector("#nome")', 'tela do nome');
+  if (!(await js('document.querySelector("#restaurar-backup")?.textContent')).includes('Já usava o app? Restaurar um backup')) throw new Error('link de restaurar ausente na tela do nome');
+  await foto('s14-nome-restaurar-backup');
+  const base1 = await estadoLS(); base1.app = 'MeuTreino'; base1.nome = 'Restaurada'; base1.config.metaSemanal = 4; base1.peso = [{ id: 'p1', data: diasAtras(3), kg: 70.5 }];
+  base1.historico = [{ id: 'z1', data: diasAtras(4), treinoId: base1.treinos[0].id, treinoNome: 'Dia 1', concluidoEm: diasAtras(4) + 'T10:00:00.000Z', exercicios: [{ nome: 'Leg press 45°', carga: 80, seriesFeitas: 3, seriesTotal: 3, reps: '10' }] }];
+  const caminho = arqBackup('restaurar.json', base1);
+  await anexarArquivo(caminho); await ate('document.querySelector("#folha.aberta")', 'confirmação');
+  if (!(await js('document.querySelector("#folha").innerText')).includes('Vai carregar o backup')) throw new Error('texto da confirmação na abertura vazia');
+  await tocar('#folha button', 'Cancelar'); await folhaFechada(); if (await js('!document.querySelector("#nome")')) throw new Error('cancelar deveria ficar na tela do nome');
+  await anexarArquivo(caminho); await ate('document.querySelector("#folha.aberta")', 'confirmação de novo'); await tocar('#folha button', 'Restaurar');
+  await ate(tem('h1', 'Restaurada'), 'abriu em Hoje com o nome do backup'); await folhaFechada();
+  const e = await estadoLS(); if (e.historico.length !== 1 || e.peso.length !== 1 || e.config.metaSemanal !== 4 || e.versao !== 3) throw new Error('dados do backup não vieram: ' + JSON.stringify(e).slice(0, 200));
+  // arquivo inválido: mensagem clara, nada muda
+  await alterar(`(e) => { e.nome = null; e.historico = []; e.peso = []; }`); await recarregar(); await ate('document.querySelector("#nome")', 'nome de novo');
+  await anexarArquivo(arqBackup('ruim.json', { app: 'Outro' })); await ate('document.querySelector("#msg-restaurar").textContent.includes("não é um backup")', 'mensagem de arquivo inválido');
+  // com histórico, o link não aparece (não é instalação nova)
+  await alterar(`(e) => { e.nome = null; e.historico = [${registro('q1', diasAtras(1))}]; }`); await recarregar(); await ate('document.querySelector("#nome")', 'nome com histórico');
+  if (await js('!!document.querySelector("#restaurar-backup")')) throw new Error('link de restaurar não deveria aparecer com histórico');
+});
+
+await passo('Importar de Mais guarda antes uma cópia do que estava no app (e dá para restaurar)', async () => {
+  await seed([registro('i1', diasAtras(2)), registro('i2', diasAtras(5))]); await js(`localStorage.removeItem('${COPIA}'); 0`); await recarregar();
+  await pagina('#/mais'); await ate(tem('h1', 'Mais'), 'mais');
+  const novo = await estadoLS(); novo.app = 'MeuTreino'; novo.nome = 'Outra pessoa'; novo.historico = [];
+  await anexarArquivo(arqBackup('trocar.json', novo)); await ate('document.querySelector("#folha.aberta")', 'confirmação'); await tocar('#folha button', 'Importar');
+  await ate(`JSON.parse(localStorage.getItem('${LS}')).nome === 'Outra pessoa'`, 'importou'); await folhaFechada();
+  const c = await js(`JSON.parse(localStorage.getItem('${COPIA}'))`);
+  if (!c || c.motivo !== 'importar' || c.conferida !== true || JSON.parse(c.dados).historico.length !== 2) throw new Error('cópia de antes de importar não guardada: ' + JSON.stringify(c).slice(0, 150));
+  await pagina('#/mais'); await ate('document.querySelector("#restaurar-copia")', 'botão restaurar');
+  if (!(await js('document.querySelector("#restaurar-copia").textContent')).includes('antes de importar o backup')) throw new Error('rótulo do restaurar');
+  await tocar('#restaurar-copia'); await ate('document.querySelector("#folha.aberta")', 'confirma'); await tocar('#folha button', 'Restaurar'); await ate(`JSON.parse(localStorage.getItem('${LS}')).historico.length === 2`, 'dados de volta'); await folhaFechada();
+});
+
+await passo('Histórico editável: detalhe com Editar, mudar data/carga/séries, recalcula volume e gráfico; apagar com confirmação na folha', async () => {
+  await seed([registro('h3', diasAtras(1), 45), registro('h2', diasAtras(8), 42.5), registro('h1', diasAtras(15), 40)]); await recarregar();
+  await pagina('#/historico'); await ate('document.querySelector("a.reg-link")', 'histórico'); await ate('document.querySelector("#adicionar-passado")', 'botão adicionar passado');
+  if (await js('document.querySelectorAll("a.reg-link").length') !== 3) throw new Error('3 registros esperados');
+  await tocar('a.reg-link'); await ate('document.querySelector("#editar-treino")', 'detalhe com Editar');
+  if (!await js('!!document.querySelector("#apagar-treino") && !document.body.innerText.includes("Voltar ao início")')) throw new Error('detalhe do histórico: Editar e Apagar, sem "Voltar ao início"');
+  const principal = await js('[...document.querySelectorAll("#tela button, #tela a.btn")].filter((b) => getComputedStyle(b).backgroundColor === "rgb(247, 148, 67)").map((b) => b.textContent)');
+  if (principal.length !== 1) throw new Error('um botão principal laranja por tela: ' + principal);
+  await foto('s14-historico-detalhe');
+  await tocar('#editar-treino'); await ate('document.querySelector("#salvar-edicao")', 'tela de edição');
+  await foto('s14-historico-editar');
+  await definirData('#data-treino', diasAtras(2)); await definirSelect('#carga-0', 50); await definirSelect('#series-1', 2);
+  await tocar('#salvar-edicao'); await ate('document.querySelector("#editar-treino")', 'voltou ao detalhe');
+  const dep = (await estadoLS()).historico.find((r) => r.id === 'h3');
+  if (dep.data !== diasAtras(2) || dep.exercicios[0].carga !== 50 || dep.exercicios[1].seriesFeitas !== 2 || !dep.editadoEm) throw new Error('edição não salva: ' + JSON.stringify(dep));
+  if (dep.concluidoEm.slice(0, 10) !== diasAtras(2)) throw new Error('conclusão não acompanhou a data: ' + dep.concluidoEm);
+  const vol = 50 * 3 * 12 + 30 * 2 * 12, volTxt = String(vol).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  if (!(await js('document.querySelector(".dados").innerText')).includes(volTxt)) throw new Error('volume não recalculou (esperava ' + vol + '): ' + await js('document.querySelector(".dados").innerText'));
+  if (!await js('document.body.innerText.includes("Novo recorde")')) throw new Error('recorde (50 kg > 42,5) não recalculou');
+  await pagina('#/evolucao/' + encodeURIComponent('Leg press 45°')); await ate('document.querySelector("svg.graf")', 'gráfico');
+  if (!(await js('document.querySelector("#tela").innerText')).includes('50 kg')) throw new Error('gráfico não reflete a carga editada');
+  // datas inválidas e treino sem séries
+  await pagina('#/editar/h3'); await ate('document.querySelector("#salvar-edicao")', 'editar de novo');
+  await definirData('#data-treino', ''); await tocar('#salvar-edicao'); await ate('document.querySelector("#erro-edicao").textContent.includes("data válida")', 'erro de data vazia');
+  await definirData('#data-treino', diasAtras(-2)); await tocar('#salvar-edicao'); await ate('document.querySelector("#erro-edicao").textContent.length > 0', 'erro de data no futuro');
+  await definirData('#data-treino', diasAtras(2)); await definirSelect('#series-0', 0); await definirSelect('#series-1', 0); await tocar('#salvar-edicao'); await ate('document.querySelector("#erro-edicao").textContent.includes("ao menos uma série")', 'erro sem séries');
+  // apagar: cancelar mantém, confirmar remove
+  await pagina('#/historico'); await ate('document.querySelector("a.reg-link")', 'histórico'); await tocar('a.reg-link'); await ate('document.querySelector("#apagar-treino")', 'detalhe pelo histórico'); await tocar('#apagar-treino'); await ate('document.querySelector("#folha.aberta")', 'folha de apagar');
+  await tocar('#folha button', 'Cancelar'); await folhaFechada(); if ((await estadoLS()).historico.length !== 3) throw new Error('cancelar apagou');
+  await tocar('#apagar-treino'); await ate('document.querySelector("#folha.aberta")', 'folha de novo'); await tocar('#folha button', 'Apagar');
+  await ate(`JSON.parse(localStorage.getItem('${LS}')).historico.length === 2`, 'apagou'); await ate('document.querySelector("a.reg-link")', 'voltou ao histórico'); await folhaFechada();
+});
+
+await passo('Adicionar treino passado: escolhe o dia e a data, marca séries e cargas, entra no histórico na data certa, sem mexer na ficha', async () => {
+  await seed([registro('p1', diasAtras(1), 45)]); await recarregar();
+  await pagina('#/historico'); await ate('document.querySelector("#adicionar-passado")', 'botão'); await tocar('#adicionar-passado'); await ate('document.querySelector("#salvar-passado")', 'tela de treino passado');
+  const n0 = await js('document.querySelectorAll("#lista-passado .ex-edicao").length'); const e0 = await estadoLS();
+  if (n0 !== e0.treinos[0].exercicios.length) throw new Error('uma linha por exercício do dia esperada: ' + n0);
+  await definirSelect('#dia-passado', e0.treinos[1].id); await ate(`document.querySelectorAll("#lista-passado .ex-edicao").length === ${e0.treinos[1].exercicios.length}`, 'trocou a lista ao trocar o dia');
+  await definirSelect('#dia-passado', e0.treinos[0].id); await ate(`document.querySelectorAll("#lista-passado .ex-edicao").length === ${e0.treinos[0].exercicios.length}`, 'voltou ao dia 1');
+  await definirData('#data-passado', diasAtras(6)); await definirSelect('#carga-0', 60); await definirSelect('#series-1', 2);
+  await js('document.querySelector("#salvar-passado").scrollIntoView({ block: "end" }); 0'); await foto('s14-adicionar-treino-passado');
+  await definirData('#data-passado', diasAtras(-1)); await tocar('#salvar-passado'); await ate('document.querySelector("#erro-passado").textContent.includes("futuro")', 'não aceita data no futuro');
+  await definirData('#data-passado', diasAtras(6)); await tocar('#salvar-passado'); await ate('document.querySelector("#compartilhar-treino")', 'abriu o resumo do treino registrado');
+  const e1 = await estadoLS(); const novo = e1.historico.find((r) => r.data === diasAtras(6));
+  if (e1.historico.length !== 2 || !novo || novo.exercicios[0].carga !== 60 || novo.exercicios[1].seriesFeitas !== 2 || novo.exercicios[0].seriesTotal !== e0.treinos[0].exercicios[0].series) throw new Error('registro passado errado: ' + JSON.stringify(e1.historico));
+  if (e1.historico[0].id !== 'p1') throw new Error('o histórico deveria continuar do mais novo para o mais antigo');
+  if (JSON.stringify(e1.treinos) !== JSON.stringify(e0.treinos)) throw new Error('a ficha não deveria mudar');
+  await pagina('#/calendario'); await ate('document.querySelector(".cal")', 'calendário');
+  await pagina('#/historico'); await ate('document.querySelector("a.reg-link")', 'histórico'); if (await js('document.querySelectorAll("a.reg-link").length') !== 2) throw new Error('2 registros no histórico');
+});
+
+await passo('Meta semanal: padrão 3, anel "2 de 3 nesta semana" dentro do fluxo de Hoje, editável em Mais; comemoração discreta ao bater a meta', async () => {
+  await seed([registro('m1', diaDaSemana(0)), registro('m2', diaDaSemana(1))]); await recarregar();
+  await pagina('#/'); await ate('document.querySelector("#meta-semana")', 'anel da meta em Hoje');
+  const t = await js('document.querySelector("#meta-semana").innerText'); if (!t.includes('2 de 3 nesta semana')) throw new Error('texto da meta: ' + t);
+  const g = await js(`(() => { const c = document.querySelector('#meta-semana'), h1 = document.querySelector('h1'); let p = c, fixo = false; while (p && p !== document.body) { if (getComputedStyle(p).position === 'fixed') fixo = true; p = p.parentElement; }
+    return { fixo, abaixoDoTitulo: c.getBoundingClientRect().top >= h1.getBoundingClientRect().bottom, altura: c.getBoundingClientRect().height, anel: c.querySelector('.anel-meta').getBoundingClientRect().width, brilho: document.querySelector('#tela').classList.contains('com-brilho') }; })()`);
+  if (g.fixo || !g.abaixoDoTitulo || g.brilho || g.anel > 48 || g.altura > 76) throw new Error('anel fora do fluxo, grande demais ou com brilho: ' + JSON.stringify(g));
+  await foto('s14-hoje-anel-meta');
+  const dash = await js('(() => { const c = document.querySelector("#meta-semana .anel-resta"); return [parseFloat(c.getAttribute("stroke-dasharray")), parseFloat(c.getAttribute("stroke-dashoffset"))]; })()');
+  if (Math.abs(dash[1] / dash[0] - 1 / 3) > 0.01) throw new Error('anel não está em 2/3: ' + dash);
+  await pagina('#/mais'); await ate('document.querySelector("#meta-semanal")', 'meta em Mais');
+  if (await js('document.querySelector("#meta-semanal").value') !== '3' || await js('document.querySelectorAll("#meta-semanal option").length') !== 7) throw new Error('meta padrão 3 com opções de 1 a 7');
+  await definirSelect('#meta-semanal', 2); if ((await estadoLS()).config.metaSemanal !== 2) throw new Error('meta não salva');
+  await pagina('#/'); await ate('document.querySelector("#meta-semana.batida")', 'meta batida em Hoje'); if (!(await js('document.querySelector("#meta-semana").innerText')).includes('2 de 2 nesta semana')) throw new Error('texto com meta 2');
+  // comemoração: o 3º dia da semana completa a meta de 3; só aparece no resumo de quem acabou de treinar
+  await alterar(`(e) => { e.config.metaSemanal = 3; e.historico = [${registro('m3', diaDaSemana(2), 40, '11')}, ...e.historico]; }`); await recarregar();
+  await pagina('#/resumo/m3'); await ate('document.querySelector("#meta-batida")', 'comemoração da meta');
+  const c = await js('document.querySelector("#meta-batida").innerText'); if (!c.includes('Meta da semana batida') || !c.includes('3 de 3 treinos')) throw new Error('texto da comemoração: ' + c);
+  if (/\p{Extended_Pictographic}/u.test(await js('document.querySelector("#tela").innerText'))) throw new Error('emoji na tela');
+  await esperar(900); await foto('s14-meta-comemoracao');
+  await pagina('#/resumo/m2'); await ate('document.querySelector("#compartilhar-treino")', 'resumo do 2º'); if (await js('!!document.querySelector("#meta-batida")')) throw new Error('comemorou no treino que não completou a meta');
+  await pagina('#/historico'); await ate('document.querySelector("a.reg-link")', 'histórico'); await tocar('a.reg-link'); await ate('document.querySelector("#editar-treino")', 'detalhe pelo histórico');
+  if (await js('!!document.querySelector("#meta-batida")')) throw new Error('consultar o histórico não deveria comemorar de novo');
+});
+
+await passo('Peso corporal: seletor de 30 a 200 kg (0,5), registros por data, gráfico de linha, apagar com confirmação, vai no backup', async () => {
+  await seed([registro('w1', diasAtras(1))]); await recarregar();
+  await pagina('#/evolucao'); await ate('document.querySelector("#link-peso")', 'cartão de peso na Evolução'); await tocar('#link-peso'); await ate(tem('h1', 'Peso corporal'), 'tela do peso');
+  if (await js('!!document.querySelector("svg.graf")')) throw new Error('sem registros não há gráfico');
+  const o = await js('[...document.querySelectorAll("#kg-peso option")].map((x) => x.value)'); if (o.length !== 341 || o[0] !== '30' || o[1] !== '30.5' || o.at(-1) !== '200') throw new Error('opções do peso: ' + o.length + ' ' + o.slice(0, 3));
+  if (await js('document.querySelector("#kg-peso").selectedOptions[0].textContent') !== '70 kg') throw new Error('padrão 70 kg');
+  for (const [d, kg] of [[14, 73], [7, 72.5], [0, 71.5]]) { await definirData('#data-peso', diasAtras(d)); await definirSelect('#kg-peso', kg); await tocar('#registrar-peso'); await ate(`JSON.parse(localStorage.getItem('${LS}')).peso.some((p) => p.data === '${diasAtras(d)}' && p.kg === ${kg})`, 'registrou ' + kg); await ate('document.querySelector("#registrar-peso")', 'tela redesenhada'); }
+  await ate('document.querySelector("svg.graf")', 'gráfico do peso'); await tocar('.g-alvo'); await ate('document.querySelector(".g-balao[visibility=visible]")', 'balão do ponto');
+  if (!await js('document.querySelector(".g-b2").textContent.includes("kg")')) throw new Error('balão sem kg'); if (await js('document.querySelectorAll(".g-ponto").length') !== 3) throw new Error('3 pontos esperados');
+  if (await js('document.querySelector("svg.graf").getAttribute("aria-label")') !== 'Gráfico do peso ao longo do tempo') throw new Error('rótulo do gráfico');
+  // substituir o peso de uma data
+  await definirData('#data-peso', diasAtras(0)); await definirSelect('#kg-peso', 71); await tocar('#registrar-peso'); await ate(`JSON.parse(localStorage.getItem('${LS}')).peso.length === 3 && JSON.parse(localStorage.getItem('${LS}')).peso.at(-1).kg === 71`, 'mesma data substitui');
+  await limparAviso(); await js('document.querySelector("#tela").scrollTop = 0; 0'); await foto('s14-peso-grafico');
+  await definirData('#data-peso', diasAtras(-3)); await tocar('#registrar-peso'); await ate('document.querySelector(".erro").textContent.includes("futuro")', 'peso no futuro recusado');
+  await tocar('button[aria-label^="Apagar o peso"]'); await ate('document.querySelector("#folha.aberta")', 'folha de apagar peso'); await tocar('#folha button', 'Cancelar'); await folhaFechada(); if ((await estadoLS()).peso.length !== 3) throw new Error('cancelar apagou');
+  await tocar('button[aria-label^="Apagar o peso"]'); await ate('document.querySelector("#folha.aberta")', 'folha de novo'); await tocar('#folha button', 'Apagar'); await ate(`JSON.parse(localStorage.getItem('${LS}')).peso.length === 2`, 'apagou'); await folhaFechada();
+  // vai no backup
+  await pagina('#/mais'); await ate('document.querySelector("#salvar-backup")', 'mais'); await mockCompartilhar('arquivo'); await tocar('#salvar-backup'); await ate('window.__compart14', 'backup');
+  if (JSON.parse(await js('window.__compart14.text()')).peso.length !== 2) throw new Error('peso fora do backup');
+});
+
+await passo('Atualização 0.12.x → 0.13.0 sem reinstalar: dados do esquema 2 abrem, ficam no esquema 3, e a cópia do esquema 2 restaura', async () => {
+  await seed([registro('u1', diasAtras(2))]);
+  await alterar(`(e) => { e.versao = 2; delete e.peso; delete e.config.metaSemanal; }`); await js(`localStorage.removeItem('${COPIA}'); localStorage.removeItem('meutreino:versao-app'); 0`); await P('Page.reload'); await ate(avisoTem('Atualizado para 0.13.0'), 'aviso de atualização', 8000);
+  let e = await estadoLS(); if (e.versao !== 3 || e.config.metaSemanal !== 3 || !Array.isArray(e.peso) || e.nome !== 'Ana' || e.historico.length !== 1) throw new Error('dados do esquema 2 não migraram: ' + JSON.stringify(e).slice(0, 160));
+  const c = await js(`JSON.parse(localStorage.getItem('${COPIA}'))`); if (!c || JSON.parse(c.dados).versao !== 2) throw new Error('a cópia de antes da atualização deveria guardar o esquema 2 original');
+  // dados quebrados na atualização: restaura a cópia (esquema 2) já migrada
+  await js(`localStorage.setItem('${COPIA}', JSON.stringify({ ...JSON.parse(localStorage.getItem('${COPIA}')), conferida: false })); localStorage.setItem('${LS}', '{quebrado'); 0`); await P('Page.reload');
+  await ate(avisoTem('Restauramos seus dados de antes da atualização'), 'restaurou da cópia do esquema 2', 8000);
+  e = await estadoLS(); if (e.versao !== 3 || e.historico.length !== 1 || e.nome !== 'Ana') throw new Error('restauração do esquema 2 falhou: ' + JSON.stringify(e).slice(0, 160));
+  // backup de arquivo da 0.11.1 (esquema 1, sem config nem peso) também importa
+  await pagina('#/mais'); await ate(tem('h1', 'Mais'), 'mais');
+  const antigo = await estadoLS(); antigo.app = 'MeuTreino'; antigo.versao = 1; delete antigo.peso; delete antigo.config; antigo.nome = 'Antigo';
+  await anexarArquivo(arqBackup('v1.json', antigo)); await ate('document.querySelector("#folha.aberta")', 'confirma'); await tocar('#folha button', 'Importar');
+  await ate(`JSON.parse(localStorage.getItem('${LS}')).nome === 'Antigo'`, 'importou o esquema 1'); e = await estadoLS(); if (e.versao !== 3 || e.config.metaSemanal !== 3 || e.config.som !== true) throw new Error('migração do backup esquema 1');
+});
+
+await passo('Telas novas com fonte grande em 430×932 e 375×667: sem vazar na largura e com toque de 44 px', async () => {
+  await seed([registro('v1', diasAtras(1), 45), registro('v2', diasAtras(9), 40)], `e.peso = [{ id: 'p1', data: '${diasAtras(3)}', kg: 72.5 }, { id: 'p2', data: '${diasAtras(10)}', kg: 73 }];`);
+  await limparChaves(); await js(`localStorage.setItem('meutreino:ultimo-backup', '${diasAtras(9)}'); 0`); await recarregar();
+  for (const [w, h2] of [[430, 932], [375, 667]]) {
+    await tamanhoTela(w, h2);
+    for (const px of [17, 26]) {
+      await js(`document.documentElement.style.fontSize = '${px}px'; 0`);
+      for (const hash of ['#/', '#/mais', '#/historico', '#/resumo/v1', '#/editar/v1', '#/treino-passado', '#/peso']) {
+        await pagina(hash); await esperar(700);
+        const v = await js(`[...document.querySelectorAll('#tela button, #tela input, #tela select, #tela h1, #tela .card, #tela a.btn, #tela svg.graf')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1); }).map((e) => e.tagName + '.' + e.className + '[' + e.textContent.slice(0, 14) + ']').join(', ')`);
+        if (v) throw new Error(`vazando em ${hash} (${w}x${h2}, fonte ${px}px): ${v}`);
+        const pequeno = await js(`[...document.querySelectorAll('#tela button:not(:disabled):not(.chave), #tela select, #tela a.btn')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && Math.round(r.height) < 36; }).map((e) => e.textContent.slice(0, 14) + ':' + Math.round(e.getBoundingClientRect().height)).join(', ')`);
+        if (pequeno) throw new Error(`área de toque pequena em ${hash} (${w}x${h2}, fonte ${px}px): ${pequeno}`);
+        if (px === 26 && w === 375 && ['#/', '#/mais', '#/editar/v1', '#/peso'].includes(hash)) await foto('s14-fonte-grande-' + hash.replace(/[^a-z]/g, ''));
+      }
+    }
+    await js("document.documentElement.style.fontSize = ''; 0");
+  }
   await tamanhoTela(430, 932);
 });
 

@@ -36,17 +36,18 @@ test('numeroParaCampo e formatarCarga: vírgula, sem ruído de ponto flutuante',
   assert.equal(L.formatarVolume(12340), '12.340\u00a0kg');
 });
 
-test('lembrete de backup: nunca com histórico, antigo, recente, sem histórico', () => {
+test('lembrete de backup semanal: nunca com histórico; mais de 7 dias COM histórico novo; sem histórico novo não incomoda', () => {
   const hoje = '2026-12-17';
   assert.deepEqual(L.lembreteBackup({ ultimoBackup: null, temHistorico: true, hoje }), { mostrar: true, motivo: 'nunca', dias: null });
   assert.equal(L.lembreteBackup({ ultimoBackup: null, temHistorico: false, hoje }).mostrar, false);
-  assert.equal(L.lembreteBackup({ ultimoBackup: '2026-11-17', temHistorico: true, hoje }).mostrar, false); // 30 dias: ainda não
-  const antigo = L.lembreteBackup({ ultimoBackup: '2026-11-16', temHistorico: true, hoje }); // 31 dias
-  assert.equal(antigo.mostrar, true); assert.equal(antigo.motivo, 'antigo'); assert.equal(antigo.dias, 31);
-  assert.equal(L.lembreteBackup({ ultimoBackup: '2026-12-10', temHistorico: true, hoje }).mostrar, false);
+  assert.equal(L.lembreteBackup({ ultimoBackup: '2026-12-10', temHistorico: true, hoje }).mostrar, false); // 7 dias: ainda não
+  const antigo = L.lembreteBackup({ ultimoBackup: '2026-12-09', temHistorico: true, historicoNovo: true, hoje }); // 8 dias
+  assert.equal(antigo.mostrar, true); assert.equal(antigo.motivo, 'antigo'); assert.equal(antigo.dias, 8);
+  assert.equal(L.lembreteBackup({ ultimoBackup: '2026-11-01', temHistorico: true, historicoNovo: false, hoje }).mostrar, false); // antigo, mas nada novo
+  assert.equal(L.lembreteBackup({ ultimoBackup: '2026-12-15', temHistorico: true, historicoNovo: true, hoje }).mostrar, false); // recente
   assert.equal(L.lembreteBackup({ ultimoBackup: '2027-01-05', temHistorico: true, hoje }).mostrar, false); // data no futuro
   assert.equal(L.lembreteBackup({ ultimoBackup: 'lixo', temHistorico: false, hoje }).mostrar, false);
-  assert.equal(L.lembreteBackup({ ultimoBackup: '2025-12-17', temHistorico: false, hoje }).mostrar, true); // antigo, mesmo sem histórico
+  assert.equal(L.lembreteBackup({ ultimoBackup: '2025-12-17', temHistorico: false, hoje }).mostrar, false); // antigo, mas sem histórico: nada a perder
 });
 
 test('aviso de versão nova: não aparece na 1ª instalação; recarga só uma vez e só se a pessoa tocou', () => {
@@ -70,7 +71,7 @@ test('confirmar saída do treino: só ao sair de dia/ex para outra área, com s�
 });
 
 test('dados antigos (0.7.1/0.10.0) e backups continuam importando; esquema 2 (migra do 1)', () => {
-  assert.equal(L.VERSAO_ESQUEMA, 2); // 0.12.0: esquema 2, com migração do 1
+  assert.equal(L.VERSAO_ESQUEMA, 3); // 0.13.0: esquema 3 (meta semanal e peso), com migração do 1 e do 2
   const velho = JSON.stringify({ app: 'MeuTreino', versao: 1, nome: 'Ana', treinos: [{ id: 't', nome: 'D', exercicios: [{ id: 'e', nome: 'X', series: 3, reps: '10', carga: '42,5', descanso: 60 }] }],
     semana: [null, null, null, null, null, null, null], historico: [{ id: 'h', data: '2026-12-01', treinoNome: 'D', exercicios: [] }] });
   const e = L.importar(velho);

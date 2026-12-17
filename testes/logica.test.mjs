@@ -270,7 +270,7 @@ test('migração do config: chave telaAcesa nova entra ligada, respeita desligad
   assert.equal(lido.config.som, false);
   e.config.telaAcesa = false;
   assert.equal(L.importar(L.exportar(e)).config.telaAcesa, false);
-  assert.equal(L.VERSAO_ESQUEMA, 2); // 0.12.0: esquema 2, com migração do 1
+  assert.equal(L.VERSAO_ESQUEMA, 3); // 0.13.0: esquema 3 (meta semanal e peso), com migração do 1 e do 2
 });
 
 test('registro antigo (sem iniciadoEm) continua importando e fica sem duração', () => {
