@@ -6,10 +6,10 @@ Cada sprint vira uma versão. Uma sessão por sprint, porque todas mexem em `app
 | Sprint | Versão | Estado |
 |---|---|---|
 | 7: acabamento e enfeites | 0.7.0 (+0.7.1 correção do Como fazer?) | publicada |
-| 8: treino mais inteligente | 0.8.0 | pronta, dentro da `integracao-0.10.0`; não publicada |
-| 9: progresso | 0.9.0 | pronta, dentro da `integracao-0.10.0`; não publicada |
-| 10: fichas | 0.10.0 | pronta na branch local `integracao-0.10.0`; não publicada |
-| 11: acabamento e confiança | 0.11.0 | planejada |
+| 8: treino mais inteligente | 0.8.0 | pronta, dentro da `integracao-0.11.0`; não publicada |
+| 9: progresso | 0.9.0 | pronta, dentro da `integracao-0.11.0`; não publicada |
+| 10: fichas | 0.10.0 | pronta, dentro da `integracao-0.11.0`; não publicada |
+| 11: acabamento e confiança | 0.11.0 | pronta na branch local `integracao-0.11.0`; não publicada |
 | 12: treino na academia | 0.12.0 | planejada |
 | 13: fichas pelo professor, sem servidor | 0.13.0 | planejada |
 
@@ -43,6 +43,8 @@ Enfeites, cronômetro em anel (−15 s, +15 s, pular), tela acesa durante o trei
 - **Acessibilidade**: contraste, rótulos de leitura de tela, área de toque mínima de 44 px e texto maior quando o iPhone usa fonte grande.
 - **Proteção contra perda**: confirmar antes de sair de um treino com séries marcadas e de importar um backup por cima; trocar o `confirm()` nativo de excluir exercício pela folha do app.
 - **Testes de tela automáticos**: um roteiro que abre cada tela no navegador e falha se algum botão principal der erro. Isso evita repetir o caso do "Como fazer?" quebrado.
+
+- **Sobras da 0.11 (pequenas)**: com fonte muito grande o contador "1 de 6" no topo do exercício vira "1 …"; o botão voltar do sistema (gesto) não pede confirmação ao sair de treino com séries marcadas.
 
 ## Sprint 12: treino na academia (0.12.0)
 - **Supersérie**: juntar dois exercícios para fazer alternando, com um só descanso.
