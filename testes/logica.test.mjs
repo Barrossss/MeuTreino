@@ -28,7 +28,7 @@ test('lerCarga e formatarCarga', () => {
   assert.equal(L.lerCarga('20 kg'), 20);
   assert.equal(L.lerCarga(''), null);
   assert.equal(L.lerCarga('abc'), null);
-  assert.equal(L.formatarCarga(22.5), '22,5 kg');
+  assert.equal(L.formatarCarga(22.5), '22,5\u00a0kg');
   assert.equal(L.formatarCarga(null), '—');
 });
 
@@ -218,16 +218,16 @@ test('volumeTotal: soma carga × séries feitas × reps de cima; sem carga conta
 
 test('seriesDoRegistro e formatação do resumo', () => {
   assert.deepEqual(L.seriesDoRegistro(reg('a', '2026-12-14T10:00:00Z', [ex('A', 1, 3, 4), ex('B', 1, 2, 3)])), { feitas: 5, total: 7 });
-  assert.equal(L.formatarVolume(12340), '12.340 kg');
-  assert.equal(L.formatarVolume(950), '950 kg');
+  assert.equal(L.formatarVolume(12340), '12.340\u00a0kg');
+  assert.equal(L.formatarVolume(950), '950\u00a0kg');
 });
 
 test('duração: de iniciadoEm a concluidoEm; registro antigo fica sem duração', () => {
   const r = reg('a', '2026-12-14T11:05:30Z', [], { iniciadoEm: '2026-12-14T10:00:00Z' });
   assert.equal(L.duracaoSegundos(r), 65 * 60 + 30);
-  assert.equal(L.formatarDuracao(65 * 60 + 30), '1 h 05 min');
-  assert.equal(L.formatarDuracao(42 * 60), '42 min');
-  assert.equal(L.formatarDuracao(20), '< 1 min');
+  assert.equal(L.formatarDuracao(65 * 60 + 30), '1\u00a0h 05\u00a0min');
+  assert.equal(L.formatarDuracao(42 * 60), '42\u00a0min');
+  assert.equal(L.formatarDuracao(20), '< 1\u00a0min');
   assert.equal(L.duracaoSegundos(reg('b', '2026-12-14T11:05:30Z', [])), null);
   assert.equal(L.formatarDuracao(null), '—');
 });
@@ -332,9 +332,9 @@ test('rotulosEixoX: no máximo 4 datas curtas, com virada de mês e de ano', () 
   assert.deepEqual(L.posicoesX(['2026-01-01', '2026-01-11', '2026-01-21']), [0, 0.5, 1]);
 });
 test('formatarVariacao e dadosGrafico', () => {
-  assert.equal(L.formatarVariacao(2.5), '+2,5 kg');
-  assert.equal(L.formatarVariacao(-1), '−1 kg');
-  assert.equal(L.formatarVariacao(0), '0 kg');
+  assert.equal(L.formatarVariacao(2.5), '+2,5\u00a0kg');
+  assert.equal(L.formatarVariacao(-1), '−1\u00a0kg');
+  assert.equal(L.formatarVariacao(0), '0\u00a0kg');
   const reg = (data, carga, i) => ({ id: 'h' + i, data, concluidoEm: data + 'T10:00:00Z', exercicios: [{ nome: 'Supino', carga }] });
   const d = L.dadosGrafico([reg('2026-02-01', 40, 3), reg('2026-01-01', 30, 1), reg('2026-01-15', 40, 2)], 'Supino');
   assert.equal(d.pontos.length, 3);

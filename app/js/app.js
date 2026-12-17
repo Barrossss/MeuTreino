@@ -140,8 +140,8 @@ function tickDescanso() {
     el.replaceChildren(
       h('div', { class: 'relogio', role: 'timer', 'aria-label': 'Tempo de descanso' }, anel, h('div', { class: 'tempo' }, h('b'), h('small', {}, 'segundos'))),
       h('div', { class: 'desc-botoes' },
-        h('div', { class: 'acoes' }, h('button', { class: 'mini', 'aria-label': 'Menos 15 segundos', onclick: () => ajustarDescanso(-15000) }, '−15 s'),
-          h('button', { class: 'mini', 'aria-label': 'Mais 15 segundos', onclick: () => ajustarDescanso(15000) }, '+15 s')),
+        h('div', { class: 'acoes' }, h('button', { class: 'mini', 'aria-label': 'Menos 15 segundos', onclick: () => ajustarDescanso(-15000) }, '−15\u00a0s'),
+          h('button', { class: 'mini', 'aria-label': 'Mais 15 segundos', onclick: () => ajustarDescanso(15000) }, '+15\u00a0s')),
         h('button', { class: 'pular', onclick: fecharDescanso }, 'Pular')));
   }
   el.querySelector('.tempo b').textContent = textoTempo(resta);
@@ -392,7 +392,7 @@ function telaExercicio(r) {
       h('span', { class: 'ex-botoes' }, h('button', { class: 'sec como-fazer so-ico', 'aria-label': 'Anotação', onclick: () => abrirNota(e) }, ico('lapis')),
         tecnicas?.[e.anim] ? h('button', { class: 'sec como-fazer', onclick: () => abrirTecnica(e) }, ico('ajuda'), 'Como fazer?') : null)),
     ultima ? h('div', { class: 'ex-ultima' }, h('span', { class: 'mudo' }, `Última vez: ${L.dataCurta(ultima.data)} · ${L.formatarCarga(ultima.carga)} · ${ultima.seriesFeitas}/${ultima.seriesTotal}`),
-      sug !== null ? h('button', { class: 'sec sugestao', onclick: () => { estado.sessao = L.definirCarga(estado.sessao, e.id, sug); salvar(); redesenhar(); } }, `Que tal ${L.numeroParaCampo(sug)} kg hoje?`) : null) : null,
+      sug !== null ? h('button', { class: 'sec sugestao', onclick: () => { estado.sessao = L.definirCarga(estado.sessao, e.id, sug); salvar(); redesenhar(); } }, `Que tal ${L.numeroParaCampo(sug)}\u00a0kg hoje?`) : null) : null,
     quadroAnimacao(e.anim),
     h('div', { class: 'ex-campos' },
       h('div', {}, h('label', { for: 'carga' }, 'Carga (kg)'),
@@ -412,7 +412,7 @@ function telaExercicio(r) {
         if (res.marcada && i < marcas.length - 1) iniciarDescanso(e.descanso);
         redesenhar();
       } }, f ? ico('check') : i + 1))),
-    h('button', { class: 'ex-descanso', onclick: () => iniciarDescanso(e.descanso) }, `Iniciar descanso (${e.descanso} s)`));
+    h('button', { class: 'ex-descanso', onclick: () => iniciarDescanso(e.descanso) }, `Iniciar descanso (${e.descanso}\u00a0s)`));
 }
 
 function abrirNota(e) {
@@ -634,7 +634,7 @@ function telaTreino(r) {
     const alca = h('button', { class: 'alca', type: 'button', 'aria-label': `Arrastar ${e.nome} para mudar a ordem`, title: 'Segure e arraste' }, ico('alca'));
     const cartao = h('div', { class: 'card ex-item' },
       h('div', { class: 'linha' },
-        h('div', { class: 'cresce' }, h('div', { class: 'nome' }, e.nome), h('div', { class: 'mudo' }, `${e.series} × ${e.reps} · ${L.formatarCarga(e.carga)} · descanso ${e.descanso} s`)), alca),
+        h('div', { class: 'cresce' }, h('div', { class: 'nome' }, e.nome), h('div', { class: 'mudo' }, `${e.series} × ${e.reps} · ${L.formatarCarga(e.carga)} · descanso ${e.descanso}\u00a0s`)), alca),
       h('div', { class: 'acoes' },
         h('button', { class: 'sec mini', 'aria-label': 'Subir', disabled: i === 0, onclick: () => { t.exercicios = L.mover(t.exercicios, i, -1); semSessao(t); redesenhar(); } }, ico('cima')),
         h('button', { class: 'sec mini', 'aria-label': 'Descer', disabled: i === t.exercicios.length - 1, onclick: () => { t.exercicios = L.mover(t.exercicios, i, 1); semSessao(t); redesenhar(); } }, ico('baixo')),
@@ -728,7 +728,7 @@ function telaFormExercicio(r) {
   const pintaAnim = () => botaoAnim.replaceChildren(miniaturaAnim(anim), h('span', { class: 'cresce' }, h('b', {}, nomeAnim(anim)), h('small', {}, tecnicas?.[anim] ? 'Mostra a animação e o "Como fazer?"' : 'Toque para escolher')), ico('seta'));
   pintaAnim();
   const descPresets = h('div', { class: 'presets', role: 'group', 'aria-label': 'Descansos comuns' },
-    [60, 90, 120].map((n) => h('button', { type: 'button', class: 'sec mini', onclick: () => { f.descanso.value = n; } }, `${n} s`)));
+    [60, 90, 120].map((n) => h('button', { type: 'button', class: 'sec mini', onclick: () => { f.descanso.value = n; } }, `${n}\u00a0s`)));
   tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/fichas/' + encodeURIComponent(t.id) }, ico('voltar'), 'Cancelar')), h('h1', { class: 'h1-menor' }, novo ? 'Novo exercício' : 'Editar exercício'),
     ...campo('Nome', 'nome'),
     h('div', { class: 'grade' }, h('div', {}, campo('Séries', 'series', { inputmode: 'numeric' })), h('div', {}, campo('Repetições', 'reps', { placeholder: '10-12 ou 30 segundos' }))),

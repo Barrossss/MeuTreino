@@ -48,7 +48,7 @@ export function numeroParaCampo(n) {
 export function formatarCarga(n) {
   if (n === null || n === undefined || n === '') return '—';
   const t = numeroParaCampo(n);
-  return t === '' ? '—' : t + ' kg';
+  return t === '' ? '—' : t + '\u00a0kg';
 }
 
 export function estadoVazio() {
@@ -370,14 +370,14 @@ export function duracaoSegundos(registro) {
 export function formatarDuracao(seg) {
   if (seg === null || seg === undefined) return '—';
   const min = Math.floor(seg / 60);
-  if (min < 1) return '< 1 min';
-  if (min < 60) return `${min} min`;
-  return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min`;
+  if (min < 1) return '< 1\u00a0min';
+  if (min < 60) return `${min}\u00a0min`;
+  return `${Math.floor(min / 60)}\u00a0h ${String(min % 60).padStart(2, '0')}\u00a0min`;
 }
 
 /** "12.340 kg" (milhar com ponto, como se lê no Brasil). */
 export function formatarVolume(kg) {
-  return String(Math.round(kg)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' kg';
+  return String(Math.round(kg)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '\u00a0kg';
 }
 
 /**
@@ -503,8 +503,8 @@ export function numeroBR(n) { return numeroParaCampo(n); }
 /** "+2,5 kg", "−1 kg" ou "0 kg". */
 export function formatarVariacao(v) {
   if (v === null || v === undefined) return '—';
-  if (v === 0) return '0 kg';
-  return (v > 0 ? '+' : '−') + numeroBR(Math.abs(v)) + ' kg';
+  if (v === 0) return '0\u00a0kg';
+  return (v > 0 ? '+' : '−') + numeroBR(Math.abs(v)) + '\u00a0kg';
 }
 
 /** Data completa dd/mm/aaaa a partir de AAAA-MM-DD. */

@@ -29,11 +29,11 @@ test('numeroParaCampo e formatarCarga: vírgula, sem ruído de ponto flutuante',
   assert.equal(L.numeroParaCampo(0.1 + 0.2), '0,3');
   assert.equal(L.numeroParaCampo(null), '');
   assert.equal(L.numeroParaCampo(''), '');
-  assert.equal(L.formatarCarga(42.5), '42,5 kg');
+  assert.equal(L.formatarCarga(42.5), '42,5\u00a0kg');
   assert.equal(L.formatarCarga(null), '—');
-  assert.equal(L.formatarVariacao(2.5), '+2,5 kg');
+  assert.equal(L.formatarVariacao(2.5), '+2,5\u00a0kg');
   assert.equal(L.numeroBR(7.25), '7,25');
-  assert.equal(L.formatarVolume(12340), '12.340 kg');
+  assert.equal(L.formatarVolume(12340), '12.340\u00a0kg');
 });
 
 test('lembrete de backup: nunca com histórico, antigo, recente, sem histórico', () => {

@@ -144,7 +144,7 @@ body.sem-nome #abas{display:none}
 .ex-campos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 .ex-campos label{margin:0 0 2px;font-size:0.765rem;color:var(--mudo)}
 .ex-campos input{min-height:44px}
-.ex-fit .series{display:flex;flex-wrap:nowrap;gap:8px;margin:10px 0 0}
+.ex-fit .series{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
 .ex-fit .serie{flex:1 1 0;min-width:44px;max-width:72px;width:auto;height:50px;border-radius:25px;font-size:1.176rem}
 .ex-fit .serie svg{width:26px;height:26px}
 .ex-descanso{position:fixed;left:max(16px,calc(50% - 264px));right:max(16px,calc(50% - 264px));bottom:calc(var(--abas) + 8px);min-height:54px;z-index:4}

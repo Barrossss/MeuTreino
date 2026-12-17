@@ -160,7 +160,7 @@ await passo('Concluir o treino, ver resumo, histórico, gráfico e recordes', as
   await tocar('[role=tab]', 'Evolução'); await ate(tem('h2', 'Seus recordes'), 'bloco de recordes');
   await tocar('a.card.linha[href*="evolucao"]'); await ate('document.querySelector("svg.graf")', 'gráfico');
   await tocar('.g-alvo'); await ate('document.querySelector(".g-balao[visibility=visible]")', 'balão do ponto');
-  if (!await js('document.body.innerText.includes(",5 kg")')) throw new Error('carga sem vírgula no gráfico/lista');
+  if (!await js('document.body.innerText.includes(",5\u00a0kg")')) throw new Error('carga sem vírgula no gráfico/lista');
   await pagina('#/recordes'); await ate(tem('h1', 'Seus recordes'), 'tela de recordes');
   await pagina('#/calendario'); await ate('document.querySelector(".cal .cal-dia")', 'calendário com dias');
 });
@@ -214,19 +214,28 @@ await passo('Versão nova: faixa só com sw novo esperando; toque recarrega uma 
   if (await js('window.__marca2') !== 1) throw new Error('laço de recarga');
   opcoes.sufixoSw = '';
 });
-await passo('Fonte maior (iPhone com texto grande): exercício e treino sem cortar', async () => {
-  await js(`(() => { const e = JSON.parse(localStorage.getItem('meutreino:v1')); const t = e.treinos[0]; e.sessao = { treinoId: t.id, data: '2026-12-17', iniciadoEm: new Date().toISOString(),
-    feitas: Object.fromEntries(t.exercicios.map((x) => [x.id, Array(3).fill(false)])), cargas: {} }; e.sessao.feitas[t.exercicios[0].id][0] = true; localStorage.setItem('meutreino:v1', JSON.stringify(e)); })()`);
+await passo('Fonte maior (iPhone com texto grande): exercício sem cortar e com todas as séries visíveis', async () => {
+  const prepara = (n) => js(`(() => { const e = JSON.parse(localStorage.getItem('meutreino:v1')); const t = e.treinos[0]; t.exercicios[0].series = ${n};
+    e.sessao = { treinoId: t.id, data: '2026-12-17', iniciadoEm: new Date().toISOString(), feitas: Object.fromEntries(t.exercicios.map((x) => [x.id, Array(x.series).fill(false)])), cargas: {} };
+    e.sessao.feitas[t.exercicios[0].id][0] = true; localStorage.setItem('meutreino:v1', JSON.stringify(e)); })()`);
   for (const [w, h2] of [[430, 932], [375, 667]]) {
-    await tamanhoTela(w, h2); await P('Page.reload'); await ate('document.querySelector("#abas")', 'app');
-    for (const px of [17, 26]) {
-      await js(`document.documentElement.style.fontSize = '${px}px'; 0`);
-      await pagina('#/ex/' + await js('JSON.parse(localStorage.getItem("meutreino:v1")).treinos[0].exercicios[0].id')); await ate('document.querySelector("#carga")', 'exercício');
-      await esperar(600);
-      const sobra = await js(`(() => { const t = document.querySelector('#tela'); return [...t.querySelectorAll('button, input, h1, .serie')].filter((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1; }).map((e) => e.tagName + '.' + e.className + '[' + e.textContent.slice(0, 12) + ']').join(', '); })()`);
-      if (sobra) throw new Error(`${sobra} elemento(s) vazando na largura (${w}x${h2}, fonte ${px}px)`);
-      if (px === 26) await foto('exercicio-fonte-grande');
-      if (px === 17) await foto('exercicio');
+    await tamanhoTela(w, h2);
+    for (const n of [4, 5, 6]) {
+      await prepara(n); await P('Page.reload'); await ate('document.querySelector("#abas")', 'app');
+      for (const px of [17, 26]) {
+        await js(`document.documentElement.style.fontSize = '${px}px'; 0`);
+        await pagina('#/ex/' + await js('JSON.parse(localStorage.getItem("meutreino:v1")).treinos[0].exercicios[0].id')); await ate('document.querySelector("#carga")', 'exercício');
+        await esperar(700);
+        const sobra = await js(`(() => [...document.querySelectorAll('#tela button, #tela input, #tela h1, #tela .serie')].filter((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1; }).map((e) => e.tagName + '.' + e.className + '[' + e.textContent.slice(0, 12) + ']').join(', '))()`);
+        if (sobra) throw new Error(`vazando na largura (${w}x${h2}, ${n} séries, fonte ${px}px): ${sobra}`);
+        // todas as séries existem e estão dentro da tela (rolando o #tela, se preciso, mas nunca cortadas de lado ou escondidas)
+        const series = await js(`(() => { const q = [...document.querySelectorAll('#tela .serie')]; return { n: q.length, ok: q.every((e) => { e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); const bar = document.querySelector('#abas').getBoundingClientRect().top; return r.width >= 40 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= bar + 1; }) }; })()`);
+        if (series.n !== n) throw new Error(`só ${series.n} de ${n} botões de série (${w}x${h2}, fonte ${px}px)`);
+        if (!series.ok) throw new Error(`botão de série fora da tela (${w}x${h2}, ${n} séries, fonte ${px}px)`);
+        if (n === 4 && px === 26) await foto('exercicio-fonte-grande');
+        if (n === 4 && px === 17) await foto('exercicio');
+        if (n === 6 && px === 26) await foto('exercicio-fonte-grande-6-series');
+      }
     }
     await js("document.documentElement.style.fontSize = ''; 0");
   }
