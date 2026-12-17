@@ -1,44 +1,63 @@
 # Sprints de melhorias (a partir da 0.6.3)
 
-Cada sprint vira uma versão. Uma sessão por sprint, porque todas mexem em `app/js/app.js` e `app/css/app.css`. O cérebro confere, mostra a aparência ao usuário antes de publicar e publica.
+Cada sprint vira uma versão. Uma sessão por sprint, porque todas mexem em `app/js/app.js` e `app/css/app.css`. O cérebro confere, mostra a aparência ao usuário antes de publicar e só publica com o OK dele.
 
-## Sprint 7: acabamento e enfeites (versão 0.7.0)
-- Tirar a linha de diagnóstico de Mais > Sobre.
-- **Enfeites** (sem efeito de vidro):
-  - brilho laranja suave atrás da saudação;
-  - anel de progresso no cartão do dia com treino em andamento;
-  - cabeçalho do treino do dia com faixa em gradiente;
-  - ícones de músculo nos cartões dos dias.
-- **Cronômetro de descanso** mais bonito:
-  - anel que esvazia e números grandes;
-  - botões +15 s e −15 s;
-  - pular descanso.
-- **Tela acesa durante o treino** (Wake Lock), só enquanto houver treino em andamento.
-- **Tela de resumo ao concluir** o treino:
-  - duração;
-  - séries feitas;
-  - volume total (carga × repetições);
-  - recordes do dia.
+## Situação
+| Sprint | Versão | Estado |
+|---|---|---|
+| 7: acabamento e enfeites | 0.7.0 (+0.7.1 correção do Como fazer?) | publicada |
+| 8: treino mais inteligente | 0.8.0 | pronta na branch local `integracao-0.8.0`; não publicar até o usuário pedir |
+| 9: progresso | 0.9.0 | planejada |
+| 10: fichas | 0.10.0 | planejada |
+| 11: acabamento e confiança | 0.11.0 | planejada |
+| 12: treino na academia | 0.12.0 | planejada |
+| 13: fichas pelo professor, sem servidor | 0.13.0 | planejada |
 
-## Sprint 8: treino mais inteligente (versão 0.8.0)
-- No exercício, mostrar a **última vez**: data, carga e séries feitas.
-- **Sugestão de carga**: quando a pessoa fez todas as séries no topo das repetições na última vez, mostrar "Que tal +2,5 kg?". É só uma sugestão, nunca muda nada sozinha.
-- **Recorde pessoal** por exercício, com uma pequena comemoração ao bater (sem emoji).
-- **Anotação por exercício**, por exemplo "banco na posição 4", que fica salva para a próxima vez.
-- **Cronômetro total** do treino no topo da tela do treino do dia.
+## Sprint 7: acabamento e enfeites (0.7.0), publicada
+Enfeites, cronômetro em anel (−15 s, +15 s, pular), tela acesa durante o treino, resumo ao concluir e remoção do diagnóstico.
 
-## Sprint 9: progresso (versão 0.9.0)
-- **Gráfico de linha** da carga por exercício, em SVG próprio, sem biblioteca.
-- **Calendário do mês** com os dias treinados e a sequência de semanas.
-- **Números da semana e do mês**: treinos, séries e volume.
+## Sprint 8: treino mais inteligente (0.8.0), pronta e não publicada
+- Última vez.
+- Sugestão de +2,5 kg.
+- Novo recorde.
+- Anotação por exercício.
+- Cronômetro total.
 
-## Sprint 10: fichas (versão 0.10.0)
+## Sprint 9: progresso (0.9.0)
+- **Gráfico de linha** da carga de cada exercício, em SVG próprio, sem biblioteca. Toque num ponto mostra a data e a carga.
+- **Calendário do mês** com os dias treinados e a sequência de semanas seguidas.
+- **Números da semana e do mês**: treinos, séries e volume, comparados com o período anterior.
+- **Recordes**: lista dos melhores de cada exercício, com a data.
+
+## Sprint 10: fichas (0.10.0)
 - Reordenar exercícios arrastando.
 - Escolher uma das 21 animações para um exercício cadastrado pela pessoa.
 - Descanso padrão por exercício na edição da ficha.
 - Duplicar um dia de treino.
+- Criar e apagar um dia de treino, com confirmação.
+
+## Sprint 11: acabamento e confiança (0.11.0)
+- **Números em pt-BR** em todo lugar: vírgula na carga (42,5), inclusive no campo depois de tocar na sugestão.
+- **Lembrete de backup**: aviso discreto em Mais quando o último backup tiver mais de 30 dias.
+- **Aviso de versão nova**: quando houver atualização, um aviso "Nova versão disponível, toque para atualizar", sem precisar fechar e abrir o app duas vezes.
+- **Acessibilidade**: contraste, rótulos de leitura de tela, área de toque mínima de 44 px e texto maior quando o iPhone usa fonte grande.
+- **Proteção contra perda**: confirmar antes de sair de um treino com séries marcadas e de importar um backup por cima.
+- **Testes de tela automáticos**: um roteiro que abre cada tela no navegador e falha se algum botão principal der erro. Isso evita repetir o caso do "Como fazer?" quebrado.
+
+## Sprint 12: treino na academia (0.12.0)
+- **Supersérie**: juntar dois exercícios para fazer alternando, com um só descanso.
+- **Séries de aquecimento** opcionais, que não contam no volume nem no recorde.
+- **Exercícios por tempo** (prancha): cronômetro próprio de 30 s dentro do exercício.
+- **Trocar exercício no dia** (máquina ocupada): escolher outro da ficha só para hoje, sem mudar a ficha.
+- **Modo uma mão**: botões principais na metade de baixo da tela.
+
+## Sprint 13: fichas pelo professor, sem servidor (0.13.0)
+- **Ficha por link ou QR code**: o professor monta a ficha num formulário do próprio app e gera um link ou QR. A ficha vai dentro do link, sem servidor e sem cadastro.
+- **Abrir o link no aluno**: mostra a ficha e pergunta "Substituir a minha ficha?", com prévia.
+- **Compartilhar meu treino**: imagem do resumo do treino para mandar por mensagem, sem dados pessoais além do nome escolhido.
 
 ## Depois, só quando o usuário pedir ou decidir
 - Efeito Liquid Glass.
 - Versão oficial da academia: nome e logo da PulseOn. É decisão do usuário e do dono.
-- Sincronizar entre aparelhos ou com o professor. Precisa de servidor, envolve custo e dados pessoais, e é decisão do usuário.
+- Sincronizar entre aparelhos ou com o professor pela internet. Precisa de servidor, envolve custo e dados pessoais, e é decisão do usuário.
+- Novas animações para exercícios fora da ficha atual: gerador 3D próprio, uma sessão por exercício.
