@@ -242,7 +242,7 @@ await passo('Versão nova: faixa só com sw novo esperando; toque recarrega uma 
   await tocar('#nova-versao');
   await ate('window.__marca === undefined', 'recarregou depois do toque', 10000);
   await ate('document.querySelector("#tela").children.length', 'app de volta');
-  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.12.2. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
+  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.12.3. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
   const guardada = await js('JSON.parse(localStorage.getItem("meutreino-copia-atualizacao"))');
   if (!guardada || guardada.conferida !== true || !JSON.parse(guardada.dados).treinos.length || !guardada.versaoOrigem) throw new Error('cópia de antes da atualização não ficou guardada e conferida');
   await esperar(2500);
@@ -690,6 +690,28 @@ await passo('Barra de status black (0.12.2, igual à 0.11.1): nav colada embaixo
   if (!/innerHeight .* screen .* topo seguro .* base segura .* barra: (por baixo|separada|navegador|indefinida) · padding da nav/.test(d)) throw new Error('diagnóstico incompleto: ' + d);
   await P('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptStandalone }); await P('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, bottom: 0, left: 0, right: 0 } });
   await tamanhoTela(430, 932); await pagina('#/'); await P('Page.reload'); await ate('document.querySelector("#abas")', 'app de volta');
+});
+
+await passo('Brilho de Hoje nasce do preto no topo (0.12.3): a 1ª linha de pixels do main é #000, sem degrau com a barra de status', async () => {
+  await tamanhoTela(393, 852); await alterar('(e) => { e.sessao = null; }'); await pagina('#/'); await P('Page.reload');
+  await ate('document.querySelector("a.card.dia")', 'Hoje'); await esperar(600);
+  if (!(await js('document.querySelector("#tela").classList.contains("com-brilho")'))) throw new Error('Hoje sem o brilho (#tela.com-brilho) neste cenário');
+  await js('scrollTo(0, 0); 0');
+  await foto('s12-hoje-topo-preto');
+  const { data } = await P('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: 393, height: 1, scale: 1 } });
+  const png = Buffer.from(data, 'base64'); const zlib = await import('node:zlib');
+  let pos = 8, w = 0, bpp = 4; const idat = [];
+  while (pos < png.length) {
+    const n = png.readUInt32BE(pos), tipo = png.toString('latin1', pos + 4, pos + 8);
+    if (tipo === 'IHDR') { w = png.readUInt32BE(pos + 8); bpp = png[pos + 17] === 6 ? 4 : 3; if (png[pos + 16] !== 8 || ![2, 6].includes(png[pos + 17])) throw new Error('PNG inesperado'); }
+    if (tipo === 'IDAT') idat.push(png.subarray(pos + 8, pos + 8 + n));
+    pos += 12 + n;
+  }
+  const lin = zlib.inflateSync(Buffer.concat(idat)); const filtro = lin[0]; const px = Buffer.from(lin.subarray(1, 1 + w * bpp));
+  if (filtro === 1 || filtro === 3 || filtro === 4) for (let i = bpp; i < px.length; i++) px[i] = (px[i] + (filtro === 3 ? px[i - bpp] >> 1 : px[i - bpp])) & 255; // 1 linha só: o pixel de cima vale 0
+  let max = 0; for (let i = 0; i < px.length; i++) if (i % bpp < 3) max = Math.max(max, px[i]);
+  if (max > 2) throw new Error('1ª linha do main não é preta (maior canal ' + max + '/255): degrau com a barra de status');
+  await tamanhoTela(430, 932);
 });
 
 await passo('Nenhum confirm()/alert() nativo no app', async () => {

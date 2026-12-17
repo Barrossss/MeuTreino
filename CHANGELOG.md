@@ -135,3 +135,8 @@ Sprint 12, em três etapas.
 - O brilho laranja de Hoje voltou a ser estático, como na 0.11.0: `#tela.com-brilho::before`, 260 px, dentro do `main`.
 - Mais > Sobre: mantida a linha "Tela: …" (modo, innerHeight, screen, topo e base seguros, barra, padding da nav) para conferir no aparelho.
 - `paddingInferiorNav` devolve sempre a base segura: com a barra translúcida presa no iOS 26 o WebView vem deslocado para baixo (não cortado embaixo), então o ramo que zerava o padding deixava as abas encostadas no indicador de início.
+
+## 0.12.3 - 2026-12-17
+- Visual: o brilho laranja de Hoje agora nasce do preto no topo (máscara de 72 px no `#tela.com-brilho::before`). A primeira linha do `main` fica `#000` e emenda sem degrau com a barra de status preta, então a faixa da hora deixa de parecer uma barra separada. Cor e força perto do título continuam as mesmas.
+- Cabeçalho do treino do dia e resumo conferidos: não encostam no topo (ficam abaixo da área segura), então não mudaram.
+- Barra de status, meta, viewport, shell e `paddingInferiorNav` intactos.

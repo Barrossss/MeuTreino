@@ -3,7 +3,7 @@ import { gerarQR, qrParaSvg } from './qr.js';
 
 const CHAVE = 'meutreino:v1';
 const CHAVE_BACKUP = 'meutreino:ultimo-backup'; // AAAA-MM-DD do último backup exportado (fora do estado: o esquema não muda)
-const VERSAO_APP = '0.12.2'; // mostrada em Mais > Sobre
+const VERSAO_APP = '0.12.3'; // mostrada em Mais > Sobre
 const CHAVE_COPIA = 'meutreino-copia-atualizacao'; // última cópia de segurança feita antes de atualizar (só uma)
 const CHAVE_VERSAO = 'meutreino:versao-app'; // versão do app que gravou os dados por último
 const CHAVE_DESCARTADOS = 'meutreino:dados-descartados'; // o que estava salvo antes de uma restauração ou quando não abriu (nunca apagado sozinho)

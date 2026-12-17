@@ -199,7 +199,7 @@ body.sem-nome #abas{display:none}
 /* ---------- enfeites (Sprint 7): sem vidro, sem blur ---------- */
 main{position:relative;isolation:isolate}
 /* brilho radial laranja, fixo no topo da página inicial */
-#tela.com-brilho::before{content:"";position:absolute;left:0;right:0;top:0;height:260px;z-index:-1;pointer-events:none;opacity:.18;background:radial-gradient(ellipse 80% 100% at 25% 0,var(--laranja) 0,#F7944300 70%)}
+#tela.com-brilho::before{content:"";position:absolute;left:0;right:0;top:0;height:260px;z-index:-1;pointer-events:none;opacity:.18;background:radial-gradient(ellipse 80% 100% at 25% 0,var(--laranja) 0,#F7944300 70%);-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 72px);mask-image:linear-gradient(to bottom,transparent 0,#000 72px)}
 .card.dia{gap:14px}
 .musculo{flex:none;width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#F794431f;box-shadow:inset 0 0 0 1.5px #F7944359;color:var(--laranja)}
 .card.dia .musculo .ico{color:var(--laranja)}
