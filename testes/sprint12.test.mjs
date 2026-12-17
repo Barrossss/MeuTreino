@@ -150,7 +150,7 @@ test('esquema 2: dados da 0.11.1 (esquema 1) abrem sem perder nada e ganham os c
     sessao: { treinoId: 't', data: '2026-12-17', iniciadoEm: '2026-12-17T10:00:00.000Z', feitas: { e: [true, false, false, false] }, cargas: { e: 42.5 } } });
   const e = L.importar(v1);
   assert.equal(e.versao, 3); assert.equal(e.nome, 'Ana');
-  assert.deepEqual(e.config, { som: false, telaAcesa: true, umaMao: false, metaSemanal: 3 });
+  assert.deepEqual(e.config, { som: false, telaAcesa: true, umaMao: false, metaSemanal: 3, ficha: 'feminina' });
   assert.deepEqual(e.treinos[0].exercicios[0], { id: 'e', nome: 'Supino', series: 4, reps: '8-10', carga: 42.5, descanso: 90, anim: 'supino-maquina', nota: 'banco 3',
     aquecimento: 0, tipo: 'reps', tempo: null, superserie: false });
   assert.deepEqual(e.historico, JSON.parse(v1).historico, 'histórico intacto');

@@ -161,3 +161,10 @@ Sprint 14: dados seguros, histórico editável, metas e peso. Esquema de dados 3
 ## 0.13.1 - 2026-12-17
 - Animação da panturrilha sentada (cavalinho) refeita igual à máquina da academia: alavanca com pivô atrás do banco, pino de anilhas na frente e baixo, subindo junto com os joelhos.
 - Ferramentas: personagem masculino (Quaternius, CC0) para a futura ficha masculina (ainda não aparece no app).
+
+## 0.14.0 - 2026-12-17
+- **Ficha masculina** (3 dias, 20 exercícios, 3 séries de 10-12): Dia 1 costas, posterior de ombro e bíceps; Dia 2 perna e ombro, com elevação lateral + frontal em supersérie; Dia 3 peito e tríceps. As 21 animações masculinas (personagem CC0 Quaternius) ficam em `animacoes/masc/` e o "Como fazer?" de cada uma tem chave própria `masc/...`.
+- **Escolha da ficha na 1ª abertura**: depois do nome, duas opções ("Ficha feminina" e "Ficha masculina") com miniatura e resumo dos 3 dias. O app guarda só qual ficha está em uso (`config.ficha`), nunca o sexo da pessoa. Quem já usa o app não vê a tela e mantém a ficha (dados antigos valem como feminina).
+- **Trocar de ficha** em Fichas: pede confirmação (treinos atuais substituídos, histórico fica), guarda a cópia de segurança (restaurável em Mais) e não mexe em histórico, peso, nome nem configurações.
+- Offline: as animações da ficha em uso são pré-baixadas; a ficha que não é usada não é baixada à força. Service worker `meutreino-v24`.
+- Esquema de dados continua 3; `config.ficha` entra por migração que só acrescenta.

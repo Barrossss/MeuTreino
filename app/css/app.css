@@ -475,3 +475,11 @@ select.sel-fino{width:100%}
 select.sel-meta{width:8.2rem;flex:none}
 #restaurar-backup{min-height:44px}
 .ex-edicao-campos{align-items:end}
+
+/* escolha da ficha (1ª abertura) */
+.fichas-op{display:flex;flex-direction:column;gap:12px;margin:18px 0 8px}
+.ficha-op{width:100%;justify-content:flex-start;gap:14px;text-align:left;letter-spacing:0;text-transform:none;padding:12px 14px;min-height:96px;border-radius:18px;font-weight:600}
+.ficha-op .mini-anim{width:72px;height:72px}
+.ficha-op .cresce{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ficha-op b{font-size:1.059rem}
+.ficha-op small{font-weight:400;color:var(--mudo);font-size:0.824rem;line-height:1.3}

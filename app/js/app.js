@@ -3,7 +3,7 @@ import { gerarQR, qrParaSvg } from './qr.js';
 
 const CHAVE = 'meutreino:v1';
 const CHAVE_BACKUP = 'meutreino:ultimo-backup'; // AAAA-MM-DD do último backup exportado (fora do estado: o esquema não muda)
-const VERSAO_APP = '0.13.1'; // mostrada em Mais > Sobre
+const VERSAO_APP = '0.14.0'; // mostrada em Mais > Sobre
 const CHAVE_BACKUP_EM = 'meutreino:ultimo-backup-em'; // instante (ISO) do último backup: separa o que é novo depois dele
 const CHAVE_CARTAO = 'meutreino:cartao-backup-dispensado'; // AAAA-MM-DD em que o cartão de Hoje foi dispensado (some por 3 dias)
 const CHAVE_COPIA = 'meutreino-copia-atualizacao'; // última cópia de segurança feita antes de atualizar (só uma)
@@ -80,7 +80,11 @@ function salvar() {
 let avisoInicial = null; // {texto, ms}: mostrado depois da primeira tela
 const guardarCopia = (copia) => gravarLS(CHAVE_COPIA, L.textoDaCopia(copia));
 const copiaGuardada = () => L.lerCopia(lerLS(CHAVE_COPIA));
-async function estadoNovo() { return L.estadoDaFichaInicial(await (await fetch('dados/ficha-inicial.json')).json()); }
+async function estadoNovo(escolher = true) { // 1ª abertura e "apagar tudo": ficha ainda não escolhida (config.ficha = null); a escolha vem depois do nome
+  const e = L.estadoDaFichaInicial(await (await fetch(L.FICHAS.feminina.arquivo)).json());
+  if (escolher) e.config.ficha = null;
+  return e;
+}
 // Abre os dados com proteção: nunca sobrescreve o que está salvo sem antes guardar cópia; se a migração falhar, tenta a cópia.
 async function carregar() {
   const bruto = lerLS(CHAVE);
@@ -102,7 +106,7 @@ async function carregar() {
     console.warn('Dados restaurados da cópia:', d.problemas.join(', '));
   } else if (d.acao === 'preservar') {
     if (bruto) gravarLS(CHAVE_DESCARTADOS, bruto);
-    estado = await estadoNovo(); salvar();
+    estado = await estadoNovo(false); salvar(); // dados antigos não abriram: segue com a ficha feminina, sem pedir a escolha
     avisoInicial = { texto: 'Não consegui ler seus dados antigos. Guardei o que estava salvo à parte e abri com a ficha inicial.', ms: 9000 };
   } else {
     estado = lido;
@@ -222,15 +226,17 @@ function desenhar(animar = false) {
   abaAtual = prog.progresso ? 'progresso' : ({ '': 'hoje', dia: 'hoje', ex: 'hoje', fichas: 'fichas', 'compartilhar-ficha': 'fichas', 'importar-ficha': 'fichas', mais: 'mais', resumo: 'progresso', recordes: 'progresso', calendario: 'progresso', editar: 'progresso', 'treino-passado': 'progresso', peso: 'progresso' }[r[0]] || 'hoje');
   marcarAba();
   const semNome = !L.nomeValido(estado.nome); // sem nome o app fica bloqueado na tela do nome
-  document.body.classList.toggle('sem-nome', semNome);
+  const semFicha = !semNome && L.precisaEscolherFicha(estado); // depois do nome, na 1ª abertura, a pessoa escolhe a ficha
+  document.body.classList.toggle('sem-nome', semNome || semFicha);
   const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, progresso: telaProgresso, historico: telaProgresso, evolucao: telaProgresso, fichas: telaFichas, 'compartilhar-ficha': telaCompartilharFicha, 'importar-ficha': telaImportarFicha, mais: telaMais, resumo: telaResumo, recordes: telaRecordes, calendario: telaProgresso, editar: telaEditar, 'treino-passado': telaTreinoPassado, peso: telaPeso };
   const pedida = dirPedida; dirPedida = null;
   pararTempoTotal();
   rotaVista = r[0]; hashVisto = location.hash;
   tela.replaceChildren();
-  if (semNome) telaNome(); else (telas[r[0]] || telaInicio)(r);
-  tela.classList.toggle('ex-fit', !semNome && r[0] === 'ex');
-  tela.classList.toggle('uma-mao', !semNome && r[0] === 'ex' && !!estado.config.umaMao);
+  const bloqueado = semNome || semFicha;
+  if (semNome) telaNome(); else if (semFicha) telaEscolherFicha(); else (telas[r[0]] || telaInicio)(r);
+  tela.classList.toggle('ex-fit', !bloqueado && r[0] === 'ex');
+  tela.classList.toggle('uma-mao', !bloqueado && r[0] === 'ex' && !!estado.config.umaMao);
   tela.classList.remove('com-brilho'); // 0.12.4: sem brilho no topo de Hoje (a usuária prefere o fundo preto contínuo com a barra da hora)
   const nivel = r[0] in NIVEL ? NIVEL[r[0]] : -1;
   if (animar) {
@@ -316,6 +322,21 @@ function telaNome() {
     ok, ...restaurar));
   campo.addEventListener('input', () => { ok.disabled = !L.nomeValido(campo.value); });
   campo.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') guardar(); });
+}
+// 1ª abertura, depois do nome: qual ficha usar. Guarda só a ficha escolhida, nunca o sexo da pessoa.
+async function escolherFicha(qual) {
+  try {
+    const ficha = await (await fetch(L.FICHAS[qual].arquivo)).json();
+    estado = L.trocarFicha(estado, ficha, qual); salvar(); ultimaBarra.clear(); desenhar(true);
+  } catch { avisar('Não consegui abrir a ficha. Confira a internet e tente de novo.', 5000); }
+}
+function telaEscolherFicha() {
+  const cartao = (f) => h('button', { type: 'button', class: 'sec ficha-op', id: 'ficha-' + f.id, onclick: () => escolherFicha(f.id) },
+    miniaturaAnim(f.miniatura), h('span', { class: 'cresce' }, h('b', {}, f.nome), h('small', {}, f.resumo)), ico('seta'));
+  tela.append(h('div', { class: 'boas-vindas' }, ico('halter', 'grande'),
+    h('h1', {}, 'Qual ficha você vai usar?'), h('p', { class: 'sub' }, 'Os 3 dias de treino já vêm prontos.'),
+    h('div', { class: 'fichas-op' }, cartao(L.FICHAS.feminina), cartao(L.FICHAS.masculina)),
+    h('p', { class: 'mudo' }, 'Você pode trocar de ficha depois, em Fichas. O app guarda só qual ficha está em uso.')));
 }
 // anel de progresso em SVG (o traço cresce com stroke-dashoffset)
 function anelProgresso(feitas, total) {
@@ -414,7 +435,7 @@ function cartaoDoDia(t0, e, rotulo, s) {
 }
 // Folha "Trocar hoje": os outros exercícios da ficha do dia e as animações conhecidas. Vale só para este treino.
 function abrirTroca(t0, ex) {
-  const op = L.opcoesDeTroca(t0, ex.id);
+  const op = L.opcoesDeTroca(t0, ex.id, estado.config.ficha);
   const escolher = (novo) => {
     fecharFolha();
     const r = L.trocarExercicioHoje(estado.sessao, ex.id, novo);
@@ -970,7 +991,21 @@ function telaFichas(r) {
     h('button', { class: 'sec mini', 'aria-label': 'Descer', disabled: i === estado.treinos.length - 1, onclick: () => { estado.treinos = L.mover(estado.treinos, i, 1); salvar(); redesenhar(); } }, ico('baixo')))));
   tela.append(h('button', { class: 'grande', onclick: () => {
     const r2 = L.criarTreino(estado); estado = r2.estado; salvar(); ir(['fichas', r2.treino.id]); } }, '+ Novo treino'),
-    h('button', { class: 'sec grande', id: 'compartilhar-ficha', style: 'margin-top:12px', onclick: () => ir(['compartilhar-ficha']) }, ico('compartilhar'), 'Compartilhar ficha'));
+    h('button', { class: 'sec grande', id: 'compartilhar-ficha', style: 'margin-top:12px', onclick: () => ir(['compartilhar-ficha']) }, ico('compartilhar'), 'Compartilhar ficha'),
+    h('button', { class: 'sec grande', id: 'trocar-ficha', style: 'margin-top:12px', onclick: () => trocarDeFicha() }, ico('troca'), `Trocar para a ficha ${L.outraFicha(estado.config.ficha) === 'masculina' ? 'masculina' : 'feminina'}`));
+}
+// Troca a ficha em uso: confirma, guarda a cópia de segurança (a mesma de "Restaurar" em Mais) e só então troca. Histórico, peso e configurações ficam.
+async function trocarDeFicha() {
+  const qual = L.outraFicha(estado.config.ficha), f = L.FICHAS[qual];
+  const ok = await confirmarFolha(`Trocar para a ${f.nome.toLowerCase()}?`,
+    `Os seus treinos atuais (os 3 dias e a semana) serão substituídos pelos da ${f.nome.toLowerCase()}. O histórico, o peso e as configurações continuam como estão. Antes de trocar, o app guarda uma cópia da ficha atual; você restaura em Mais.`, 'Trocar ficha');
+  if (!ok) return;
+  let ficha;
+  try { ficha = await (await fetch(f.arquivo)).json(); } catch { avisar('Não consegui abrir a ficha. Confira a internet e tente de novo.', 5000); return; }
+  if (!guardarCopiaAntesDeSubstituir('troca-ficha')) { avisar('Não consegui guardar a cópia da sua ficha (armazenamento cheio?). Exporte um backup em Mais e tente de novo.', 7000); return; }
+  estado = L.trocarFicha(estado, ficha, qual); salvar(); ultimaBarra.clear();
+  for (const t of estado.treinos) for (const e of t.exercicios) if (e.anim) fetch(`animacoes/${e.anim}.webp`).catch(() => {}); // aquece o cache das animações da ficha nova
+  avisar(`Ficha trocada. A anterior está guardada em Mais.`, 4000); redesenhar();
 }
 function telaTreino(r) {
   const t = L.acharTreino(estado, r[1]);
@@ -1067,7 +1102,8 @@ function miniaturaAnim(id) {
   else caixa.append(ico('halter'));
   return caixa;
 }
-const nomeAnim = (id) => (id ? L.ANIMACOES.find((a) => a.id === id)?.nome || id : 'Sem animação');
+const animacoesDaFicha = () => (estado.config.ficha === 'masculina' ? L.ANIMACOES_MASC : L.ANIMACOES);
+const nomeAnim = (id) => (id ? [...L.ANIMACOES, ...L.ANIMACOES_MASC].find((a) => a.id === id)?.nome || id : 'Sem animação');
 function telaFormExercicio(r) {
   const t = L.acharTreino(estado, r[1]);
   if (!t) { ir(['fichas']); return; }
@@ -1131,7 +1167,7 @@ function telaFormExercicio(r) {
 function escolherAnimacao(atual, aoEscolher) {
   const opcao = (id, nome) => h('button', { type: 'button', class: 'op-anim' + (id === atual ? ' sel' : ''), 'aria-pressed': String(id === atual), onclick: () => { fecharFolha(); aoEscolher(id); } },
     miniaturaAnim(id), h('span', {}, nome));
-  montarFolha('Escolher animação', [h('div', { class: 'grade-anim' }, opcao('', 'Sem animação'), L.ANIMACOES.map((a) => opcao(a.id, a.nome)))], h('button', { class: 'sec grande', onclick: fecharFolha }, 'Cancelar'));
+  montarFolha('Escolher animação', [h('div', { class: 'grade-anim' }, opcao('', 'Sem animação'), animacoesDaFicha().map((a) => opcao(a.id, a.nome)))], h('button', { class: 'sec grande', onclick: fecharFolha }, 'Cancelar'));
 }
 
 // ---------- Ficha por link (compartilhar e receber) ----------
@@ -1166,8 +1202,8 @@ function telaCompartilharFicha() {
 }
 
 // Guarda uma cópia dos dados antes de a ficha ser trocada (a mesma cópia de segurança da atualização; fica em Mais para restaurar).
-function guardarCopiaAntesDeSubstituir() {
-  return guardarCopia({ ...L.montarCopia({ dados: L.exportar(estado), versaoOrigem: VERSAO_APP, motivo: 'ficha' }), conferida: true });
+function guardarCopiaAntesDeSubstituir(motivo = 'ficha') {
+  return guardarCopia({ ...L.montarCopia({ dados: L.exportar(estado), versaoOrigem: VERSAO_APP, motivo }), conferida: true });
 }
 function telaImportarFicha(r) {
   tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/fichas' }, ico('voltar'), 'Fichas')), h('h1', {}, 'Ficha recebida'));
@@ -1307,7 +1343,7 @@ function telaMais() {
     if (!(await confirmarFolha('Restaurar a cópia?', `Vai SUBSTITUIR tudo que está no app agora pelos dados de ${quando} (versão ${copia.versaoOrigem}): ${e.treinos.length} treinos e ${e.historico.length} registros de histórico. O que você fez depois dessa data some. Se quiser, exporte um backup do estado atual antes.`, 'Restaurar', true))) return;
     gravarLS(CHAVE_DESCARTADOS, L.exportar(estado));
     estado = copia.estado; salvar(); ultimaBarra.clear(); avisar('Cópia restaurada.'); redesenhar();
-  } }, `${copia.motivo === 'ficha' ? 'Restaurar a ficha de antes de importar' : copia.motivo === 'importar' ? 'Restaurar o que havia antes de importar o backup' : 'Restaurar cópia de antes da atualização'} (${L.dataCompleta(L.dataDaCopia(copia)).slice(0, 5)})`) : null;
+  } }, `${copia.motivo === 'troca-ficha' ? 'Restaurar a ficha de antes de trocar' : copia.motivo === 'ficha' ? 'Restaurar a ficha de antes de importar' : copia.motivo === 'importar' ? 'Restaurar o que havia antes de importar o backup' : 'Restaurar cópia de antes da atualização'} (${L.dataCompleta(L.dataDaCopia(copia)).slice(0, 5)})`) : null;
   const lemb = lembreteAtual(), ultimo = lerLS(CHAVE_BACKUP);
   const avisoBackup = lemb.mostrar ? h('div', { class: 'lembrete', id: 'lembrete-backup', role: 'status' },
     h('div', { class: 'cresce' }, h('b', {}, 'Faça um backup'), h('div', { class: 'mudo' }, lemb.motivo === 'nunca' ? 'Você ainda não salvou nenhum backup dos seus treinos.' : `${L.textoLembrete(lemb)}, e há treinos novos.`)),
@@ -1356,8 +1392,7 @@ function abrirTecnica(e) {
 async function apagarTudo() {
   for (const k of [CHAVE, CHAVE_COPIA, CHAVE_DESCARTADOS]) localStorage.removeItem(k); // apagar tudo apaga também a cópia
   try { desc = null; tickDescanso(); } catch { /* sem cronômetro */ }
-  const r = await fetch('dados/ficha-inicial.json');
-  estado = L.estadoDaFichaInicial(await r.json());
+  estado = await estadoNovo();
   ultimaBarra.clear(); salvar(); irSemHistorico(['']); desenhar(true);
 }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && folha.classList.contains('aberta')) fecharFolha(); });

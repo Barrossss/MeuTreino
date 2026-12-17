@@ -66,6 +66,12 @@ Motivo: reinstalar o app na tela de início apaga o armazenamento no iOS; quem n
 - **Metas e peso**: meta semanal de treinos (anel em Hoje e comemoração discreta); peso corporal opcional com gráfico.
 - Esquema de dados 3, com migração dos esquemas 1 e 2.
 
+## Sprint 15: ficha masculina no app (0.14.0), pronta e não publicada
+- **Ficha masculina** de 3 dias com as 21 animações aprovadas (`animacoes/masc/`) e "Como fazer?" próprio.
+- **Escolha da ficha** na 1ª abertura (depois do nome), guardando só `config.ficha`, nunca o sexo.
+- **Trocar de ficha** em Fichas, com confirmação e cópia de segurança; histórico, peso e configurações ficam.
+- Mudança visual (tela de escolha e botão de troca) só sai depois de a usuária aprovar as telas.
+
 ## Depois, só quando o usuário pedir ou decidir
 - Efeito Liquid Glass.
 - Versão oficial da academia: nome e logo da PulseOn. É decisão do usuário e do dono.

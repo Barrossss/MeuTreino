@@ -12,7 +12,25 @@ export const TEMPO_PADRAO = 30;
 
 /** Preferências do app. som: bipe e vibração ao fim do descanso. telaAcesa: manter a tela acesa durante o treino. umaMao: botões principais na metade de baixo. */
 export const META_PADRAO = 3;
-export const CONFIG_PADRAO = { som: true, telaAcesa: true, umaMao: false, metaSemanal: META_PADRAO };
+export const CONFIG_PADRAO = { som: true, telaAcesa: true, umaMao: false, metaSemanal: META_PADRAO, ficha: 'feminina' };
+
+// ---------- Escolha da ficha (0.14.0) ----------
+// Guardamos só qual ficha está em uso (config.ficha), nunca o sexo da pessoa. null = ainda não escolheu (1ª abertura).
+export const FICHAS = {
+  feminina: { id: 'feminina', nome: 'Ficha feminina', arquivo: 'dados/ficha-inicial.json', miniatura: 'leg-press-45',
+    resumo: 'Dia 1 perna · Dia 2 superiores · Dia 3 posterior e glúteo' },
+  masculina: { id: 'masculina', nome: 'Ficha masculina', arquivo: 'dados/ficha-masculina.json', miniatura: 'masc/puxada-frontal-aberta',
+    resumo: 'Dia 1 costas e bíceps · Dia 2 perna e ombro · Dia 3 peito e tríceps' },
+};
+export const lerFichaEscolhida = (v) => (v === 'masculina' ? 'masculina' : v === null ? null : 'feminina');
+export const outraFicha = (qual) => (qual === 'masculina' ? 'feminina' : 'masculina');
+/** Ainda não escolheu a ficha? Só na 1ª abertura (config.ficha = null). Dados antigos valem como feminina. */
+export const precisaEscolherFicha = (estado) => estado?.config?.ficha === null;
+/** Troca a ficha: treinos e semana viram os da ficha nova; histórico, peso, nome e configurações ficam; o treino em andamento sai. */
+export function trocarFicha(estado, ficha, qual) {
+  const novo = estadoDaFichaInicial(ficha);
+  return { ...estado, treinos: novo.treinos, semana: novo.semana, sessao: null, config: { ...estado.config, ficha: lerFichaEscolhida(qual) ?? 'feminina' } };
+}
 
 export function novoId(prefixo = 'id') {
   return prefixo + '-' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
@@ -222,10 +240,10 @@ export function treinoEfetivo(treino, sessao) {
 }
 
 /** Exercício que entra no lugar: as opções da ficha do dia (menos ele mesmo) e as animações conhecidas. */
-export function opcoesDeTroca(treino, exId) {
+export function opcoesDeTroca(treino, exId, ficha = 'feminina') {
   const atual = treino.exercicios.find((e) => e.id === exId);
   const daFicha = treino.exercicios.filter((e) => e.id !== exId && e.nome !== atual?.nome);
-  return { daFicha, animacoes: ANIMACOES.filter((a) => !(a.nome === atual?.nome)) };
+  return { daFicha, animacoes: (ficha === 'masculina' ? ANIMACOES_MASC : ANIMACOES).filter((a) => !(a.nome === atual?.nome)) };
 }
 
 /** Troca o exercício do lugar exId só neste treino. Só vale enquanto o lugar não tem séries marcadas. Devolve { sessao, trocou }. */
@@ -402,7 +420,7 @@ export function migrar(o) {
   if (o.versao >= VERSAO_ESQUEMA) return o;
   let r = o;
   if (!(r.versao >= 2)) r = { ...r, versao: 2, config: { ...(r.config || {}), umaMao: r.config?.umaMao === true } };
-  return { ...r, versao: VERSAO_ESQUEMA, config: { ...(r.config || {}), metaSemanal: lerMeta(r.config?.metaSemanal) }, peso: Array.isArray(r.peso) ? r.peso : [] };
+  return { ...r, versao: VERSAO_ESQUEMA, config: { ...(r.config || {}), metaSemanal: lerMeta(r.config?.metaSemanal), ficha: lerFichaEscolhida(r.config?.ficha === undefined ? 'feminina' : r.config.ficha) }, peso: Array.isArray(r.peso) ? r.peso : [] };
 }
 
 /** Sessão em andamento com os campos do esquema 2 (aquec, tempos, trocas). */
@@ -447,7 +465,7 @@ export function importar(texto) {
   }));
   const sessao = o.sessao && ids.has(o.sessao.treinoId) && o.sessao.feitas && o.sessao.cargas ? normalizarSessao(o.sessao, treinos) : null;
   const nome = ehTexto(o.nome) ? nomeValido(o.nome) : null;
-  const config = { som: o.config?.som !== false, telaAcesa: o.config?.telaAcesa !== false, umaMao: o.config?.umaMao === true, metaSemanal: lerMeta(o.config?.metaSemanal) }; // chaves novas ausentes = padrão
+  const config = { som: o.config?.som !== false, telaAcesa: o.config?.telaAcesa !== false, umaMao: o.config?.umaMao === true, metaSemanal: lerMeta(o.config?.metaSemanal), ficha: lerFichaEscolhida(o.config?.ficha === undefined ? 'feminina' : o.config.ficha) }; // chaves novas ausentes = padrão
   return { versao: VERSAO_ESQUEMA, nome, config, treinos, semana: o.semana, historico: o.historico, peso: normalizarPeso(o.peso), sessao };
 }
 
@@ -516,6 +534,17 @@ export const ANIMACOES = [
   ['prancha', 'Prancha'], ['puxada-frontal', 'Puxada frontal aberta na máquina'], ['remada-baixa', 'Remada baixa (triângulo)'],
   ['stiff-barra', 'Stiff com barra'], ['supino-maquina', 'Supino na máquina'], ['triceps-polia', 'Tríceps na polia com barra W'],
 ].map(([id, nome]) => ({ id, nome }));
+
+/** Animações da ficha masculina (app/animacoes/masc; ids com prefixo "masc/"). Só os nomes: o texto está em dados/como-fazer.json. */
+export const ANIMACOES_MASC = [
+  ['agachamento-hack', 'Agachamento no hack'], ['crossover-polia-alta', 'Crossover polia alta'], ['crossover-polia-baixa', 'Crossover polia baixa'],
+  ['crucifixo-invertido', 'Crucifixo invertido'], ['desenvolvimento-halteres', 'Desenvolvimento com halteres'], ['elevacao-frontal', 'Elevação frontal'],
+  ['elevacao-lateral', 'Elevação lateral'], ['encolhimento-halteres', 'Encolhimento com halteres'], ['leg-press-45', 'Leg press 45°'],
+  ['mesa-flexora', 'Mesa flexora'], ['panturrilha-em-pe', 'Panturrilha em pé'], ['puxada-frontal-aberta', 'Puxada frontal aberta'],
+  ['remada-articulada', 'Remada articulada com apoio no peito'], ['remada-baixa-triangulo', 'Remada baixa com triângulo'], ['remada-serrote', 'Remada serrote'],
+  ['rosca-martelo', 'Rosca martelo'], ['rosca-polia-barra-w', 'Rosca na polia com barra W'], ['supino-inclinado-halteres', 'Supino inclinado com halteres'],
+  ['triceps-frances-polia', 'Tríceps francês na polia'], ['triceps-polia-barra-w', 'Tríceps na polia com barra W'], ['voador', 'Voador'],
+].map(([id, nome]) => ({ id: 'masc/' + id, nome }));
 
 /** Descanso digitado: número inteiro de 1 a 1800 s; vazio vira o padrão; inválido vira null (recusado). */
 export function lerDescanso(texto) {

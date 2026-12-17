@@ -486,5 +486,486 @@
    "Não deixe os pés caírem para dentro ou para fora."
   ],
   "respiracao": "Solte o ar ao subir e puxe o ar ao descer."
+ },
+ "masc/puxada-frontal-aberta": {
+  "ajuste": [
+   "Regule o apoio das coxas para o corpo não levantar do banco.",
+   "Escolha uma carga que deixe fazer todas as repetições sem balançar.",
+   "Segure a barra mais aberta que os ombros, com as palmas para a frente."
+  ],
+  "posicao": [
+   "Sentado, coxas presas sob o apoio e pés firmes no chão.",
+   "Peito aberto e tronco levemente inclinado para trás.",
+   "Braços esticados, ombros longe das orelhas."
+  ],
+  "execucao": [
+   "Puxe a barra até a altura do queixo, levando os cotovelos para baixo e para trás.",
+   "Aperte as costas por 1 segundo embaixo.",
+   "Suba devagar até esticar os braços, sem soltar a carga de uma vez."
+  ],
+  "cuidados": [
+   "Não puxe a barra atrás da nuca.",
+   "Não jogue o corpo para trás para ganhar impulso.",
+   "Não encolha os ombros durante a puxada."
+  ],
+  "respiracao": "Solte o ar ao puxar e puxe o ar ao subir a barra."
+ },
+ "masc/remada-baixa-triangulo": {
+  "ajuste": [
+   "Encaixe os pés no apoio com os joelhos levemente dobrados.",
+   "Prenda o triângulo no cabo e sente-se com o tronco reto.",
+   "Comece com uma carga leve para sentir o movimento."
+  ],
+  "posicao": [
+   "Segure o triângulo com as palmas voltadas uma para a outra.",
+   "Costas retas, peito aberto e olhar para a frente.",
+   "Braços esticados, ombros para baixo."
+  ],
+  "execucao": [
+   "Puxe o triângulo até a barriga, levando os cotovelos rente ao corpo.",
+   "Junte as escápulas e segure 1 segundo.",
+   "Volte devagar até esticar os braços, sem arredondar as costas."
+  ],
+  "cuidados": [
+   "Não balance o tronco para a frente e para trás.",
+   "Não puxe com os ombros erguidos.",
+   "Não deixe a carga bater ao voltar."
+  ],
+  "respiracao": "Solte o ar ao puxar e puxe o ar ao voltar."
+ },
+ "masc/remada-serrote": {
+  "ajuste": [
+   "Escolha um halter que você controle sem balançar.",
+   "Use um banco firme, com espaço ao lado para o braço descer."
+  ],
+  "posicao": [
+   "Apoie o joelho e a mão do mesmo lado no banco.",
+   "Costas retas, quase paralelas ao chão.",
+   "Halter na outra mão, com o braço esticado para baixo."
+  ],
+  "execucao": [
+   "Puxe o halter em direção ao quadril, com o cotovelo perto do corpo.",
+   "Aperte as costas em cima por 1 segundo.",
+   "Desça devagar até esticar o braço.",
+   "Termine as repetições de um lado e troque."
+  ],
+  "cuidados": [
+   "Não gire o tronco para subir o peso.",
+   "Não arredonde as costas.",
+   "Não puxe com o braço: leve o cotovelo para trás."
+  ],
+  "respiracao": "Solte o ar ao puxar e puxe o ar ao descer."
+ },
+ "masc/remada-articulada": {
+  "ajuste": [
+   "Regule o assento para as alças ficarem na altura do peito.",
+   "Ajuste o apoio do peito para ficar firme, sem apertar.",
+   "Comece com carga leve."
+  ],
+  "posicao": [
+   "Peito encostado no apoio e pés firmes no chão.",
+   "Segure as alças com os braços esticados.",
+   "Ombros para baixo e costas retas."
+  ],
+  "execucao": [
+   "Puxe as alças até os cotovelos passarem um pouco do tronco.",
+   "Junte as escápulas e segure 1 segundo.",
+   "Volte devagar até esticar os braços."
+  ],
+  "cuidados": [
+   "Não tire o peito do apoio.",
+   "Não encolha os ombros ao puxar.",
+   "Não solte a carga de uma vez na volta."
+  ],
+  "respiracao": "Solte o ar ao puxar e puxe o ar ao voltar."
+ },
+ "masc/crucifixo-invertido": {
+  "ajuste": [
+   "Regule o assento para as alças ficarem na altura dos ombros.",
+   "Sentado de frente para o aparelho, com o peito no apoio.",
+   "Escolha uma carga leve: o ombro de trás é pequeno."
+  ],
+  "posicao": [
+   "Segure as alças com os braços esticados à frente, cotovelos levemente dobrados.",
+   "Peito apoiado e costas retas.",
+   "Ombros para baixo."
+  ],
+  "execucao": [
+   "Abra os braços para os lados e para trás, até a altura dos ombros.",
+   "Aperte as costas por 1 segundo.",
+   "Volte devagar, sem deixar a carga encostar."
+  ],
+  "cuidados": [
+   "Não encolha os ombros.",
+   "Não use embalo do corpo.",
+   "Não abra os braços além do ponto confortável."
+  ],
+  "respiracao": "Solte o ar ao abrir e puxe o ar ao voltar."
+ },
+ "masc/rosca-polia-barra-w": {
+  "ajuste": [
+   "Prenda a barra W no cabo, na posição mais baixa da polia.",
+   "Fique de frente para a polia, a um passo de distância.",
+   "Escolha uma carga que não faça o corpo balançar."
+  ],
+  "posicao": [
+   "Em pé, pés na largura dos ombros e joelhos soltos.",
+   "Segure a barra pela parte de baixo da curva, palmas para cima.",
+   "Cotovelos colados ao tronco."
+  ],
+  "execucao": [
+   "Dobre os cotovelos e leve a barra até a altura do peito.",
+   "Aperte o bíceps por 1 segundo em cima.",
+   "Desça devagar até esticar os braços."
+  ],
+  "cuidados": [
+   "Não afaste os cotovelos do corpo.",
+   "Não jogue o tronco para trás.",
+   "Não solte o cabo de uma vez na descida."
+  ],
+  "respiracao": "Solte o ar ao subir e puxe o ar ao descer."
+ },
+ "masc/rosca-martelo": {
+  "ajuste": [
+   "Escolha halteres leves o bastante para fazer sem balançar.",
+   "Fique em pé, sem apoio, com espaço ao lado."
+  ],
+  "posicao": [
+   "Pés na largura dos ombros e abdômen firme.",
+   "Um halter em cada mão, palmas viradas uma para a outra.",
+   "Cotovelos colados ao tronco."
+  ],
+  "execucao": [
+   "Dobre um cotovelo e suba o halter até perto do ombro, sem girar o punho.",
+   "Segure 1 segundo em cima.",
+   "Desça devagar e repita com o outro braço, alternando."
+  ],
+  "cuidados": [
+   "Não balance o corpo para subir o peso.",
+   "Não leve o cotovelo para a frente.",
+   "Não gire o punho: a palma fica virada para dentro o tempo todo."
+  ],
+  "respiracao": "Solte o ar ao subir e puxe o ar ao descer."
+ },
+ "masc/agachamento-hack": {
+  "ajuste": [
+   "Posicione os ombros sob as almofadas e as costas no encosto.",
+   "Pés na plataforma, na largura dos ombros, um pouco à frente.",
+   "Confira os pinos de segurança antes de começar."
+  ],
+  "posicao": [
+   "Costas e quadril bem apoiados no encosto.",
+   "Destrave o aparelho e segure nas alças.",
+   "Pontas dos pés levemente abertas, joelhos alinhados com elas."
+  ],
+  "execucao": [
+   "Desça devagar até as coxas ficarem perto de paralelas ao chão.",
+   "Empurre a plataforma com o pé inteiro para subir.",
+   "Pare antes de travar os joelhos."
+  ],
+  "cuidados": [
+   "Não deixe os joelhos caírem para dentro.",
+   "Não tire o quadril do encosto.",
+   "Não levante os calcanhares."
+  ],
+  "respiracao": "Puxe o ar na descida e solte o ar ao subir."
+ },
+ "masc/desenvolvimento-halteres": {
+  "ajuste": [
+   "Regule o encosto do banco quase reto, com as costas bem apoiadas.",
+   "Escolha halteres que você controle, sem arquear a lombar."
+  ],
+  "posicao": [
+   "Sentado, pés firmes no chão e abdômen firme.",
+   "Halteres na altura das orelhas, cotovelos um pouco à frente do corpo.",
+   "Palmas voltadas para a frente."
+  ],
+  "execucao": [
+   "Empurre os halteres para cima até quase esticar os braços.",
+   "Segure 1 segundo em cima, sem bater os halteres.",
+   "Desça devagar até a altura das orelhas."
+  ],
+  "cuidados": [
+   "Não arqueie a lombar para empurrar.",
+   "Não trave os cotovelos no alto.",
+   "Não desça os halteres abaixo da linha dos ombros."
+  ],
+  "respiracao": "Solte o ar ao empurrar e puxe o ar ao descer."
+ },
+ "masc/encolhimento-halteres": {
+  "ajuste": [
+   "Escolha halteres um pouco mais pesados, mas que você controle.",
+   "Fique em pé, com espaço livre ao lado do corpo."
+  ],
+  "posicao": [
+   "Pés na largura dos ombros, um halter em cada mão.",
+   "Braços esticados ao lado do corpo, palmas para dentro.",
+   "Peito aberto e olhar para a frente."
+  ],
+  "execucao": [
+   "Suba os ombros em direção às orelhas, sem dobrar os cotovelos.",
+   "Segure 1 segundo em cima.",
+   "Desça devagar até soltar os ombros."
+  ],
+  "cuidados": [
+   "Não gire os ombros em círculo.",
+   "Não dobre os cotovelos para ajudar.",
+   "Não projete a cabeça para a frente."
+  ],
+  "respiracao": "Solte o ar ao subir e puxe o ar ao descer."
+ },
+ "masc/supino-inclinado-halteres": {
+  "ajuste": [
+   "Regule o banco com uma leve inclinação, de uns 30 graus.",
+   "Escolha halteres leves para aprender o movimento.",
+   "Peça ajuda para levar os halteres até a posição, se estiverem pesados."
+  ],
+  "posicao": [
+   "Deitado, costas e quadril apoiados no banco e pés firmes no chão.",
+   "Halteres na altura do peito, cotovelos um pouco abaixo dos ombros.",
+   "Palmas voltadas para a frente."
+  ],
+  "execucao": [
+   "Empurre os halteres para cima até quase esticar os braços.",
+   "Aproxime os halteres no alto, sem bater.",
+   "Desça devagar até a altura do peito."
+  ],
+  "cuidados": [
+   "Não abra os cotovelos além da linha do corpo.",
+   "Não arqueie a lombar nem tire o quadril do banco.",
+   "Não trave os cotovelos no alto."
+  ],
+  "respiracao": "Puxe o ar ao descer e solte o ar ao empurrar."
+ },
+ "masc/voador": {
+  "ajuste": [
+   "Regule o assento para as alças ficarem na altura do meio do peito.",
+   "Costas bem apoiadas no encosto.",
+   "Comece com carga leve."
+  ],
+  "posicao": [
+   "Segure as alças com os cotovelos levemente dobrados.",
+   "Peito aberto e ombros para baixo.",
+   "Pés firmes no chão."
+  ],
+  "execucao": [
+   "Feche os braços à frente do peito, como um abraço.",
+   "Aperte o peitoral por 1 segundo.",
+   "Volte devagar até sentir o peito alongar, sem forçar."
+  ],
+  "cuidados": [
+   "Não leve os ombros para a frente.",
+   "Não tire as costas do encosto.",
+   "Não deixe a carga bater ao voltar."
+  ],
+  "respiracao": "Solte o ar ao fechar e puxe o ar ao abrir."
+ },
+ "masc/crossover-polia-alta": {
+  "ajuste": [
+   "Posicione as polias no alto e prenda as alças.",
+   "Escolha carga leve e igual nos dois lados.",
+   "Fique no meio do aparelho, com um pé um pouco à frente."
+  ],
+  "posicao": [
+   "Segure as alças, braços abertos na altura dos ombros e cotovelos levemente dobrados.",
+   "Tronco levemente inclinado para a frente.",
+   "Abdômen firme e peito aberto."
+  ],
+  "execucao": [
+   "Leve as mãos para baixo e para a frente, até se encontrarem na altura do quadril.",
+   "Aperte o peito por 1 segundo.",
+   "Volte devagar, abrindo os braços até sentir o peito alongar."
+  ],
+  "cuidados": [
+   "Não dobre e estique os cotovelos durante o movimento.",
+   "Não balance o tronco para puxar.",
+   "Não deixe as alças puxarem os braços para trás do corpo."
+  ],
+  "respiracao": "Solte o ar ao fechar os braços e puxe o ar ao abrir."
+ },
+ "masc/crossover-polia-baixa": {
+  "ajuste": [
+   "Posicione as polias embaixo e prenda as alças.",
+   "Escolha carga leve e igual nos dois lados.",
+   "Fique no meio do aparelho, com um pé um pouco à frente."
+  ],
+  "posicao": [
+   "Segure as alças com os braços ao lado do corpo e cotovelos levemente dobrados.",
+   "Tronco reto, levemente inclinado para a frente.",
+   "Abdômen firme e peito aberto."
+  ],
+  "execucao": [
+   "Suba os braços para a frente e para cima, até as mãos se encontrarem na altura do peito.",
+   "Aperte a parte de cima do peito por 1 segundo.",
+   "Desça devagar, sentindo o peito alongar."
+  ],
+  "cuidados": [
+   "Não suba as mãos acima da altura dos ombros.",
+   "Não use embalo do corpo.",
+   "Não encolha os ombros."
+  ],
+  "respiracao": "Solte o ar ao subir os braços e puxe o ar ao descer."
+ },
+ "masc/triceps-polia-barra-w": {
+  "ajuste": [
+   "Prenda a barra W no cabo, na polia alta.",
+   "Fique de frente para a polia, a um passo de distância.",
+   "Escolha uma carga que deixe os cotovelos parados."
+  ],
+  "posicao": [
+   "Segure a barra com as palmas para baixo, na largura dos ombros.",
+   "Cotovelos colados ao tronco e antebraços para cima.",
+   "Joelhos soltos e tronco reto."
+  ],
+  "execucao": [
+   "Estique os cotovelos empurrando a barra para baixo.",
+   "Aperte o tríceps por 1 segundo embaixo.",
+   "Suba devagar até os antebraços ficarem quase na horizontal."
+  ],
+  "cuidados": [
+   "Não afaste os cotovelos do corpo.",
+   "Não balance o tronco para empurrar.",
+   "Não deixe a barra subir rápido demais."
+  ],
+  "respiracao": "Solte o ar ao empurrar e puxe o ar ao subir."
+ },
+ "masc/triceps-frances-polia": {
+  "ajuste": [
+   "Prenda a corda ou barra no cabo, na polia baixa ou alta.",
+   "Escolha uma carga leve: o cotovelo é sensível.",
+   "Fique de costas para a polia, com um pé à frente."
+  ],
+  "posicao": [
+   "Segure o cabo com as duas mãos atrás da cabeça.",
+   "Cotovelos para cima, apontando para a frente e próximos da cabeça.",
+   "Tronco firme e abdômen contraído."
+  ],
+  "execucao": [
+   "Estique os braços para cima, mantendo os cotovelos no lugar.",
+   "Aperte o tríceps por 1 segundo em cima.",
+   "Volte devagar, dobrando só os cotovelos."
+  ],
+  "cuidados": [
+   "Não abra os cotovelos para os lados.",
+   "Não arqueie a lombar.",
+   "Não mexa os ombros: só o antebraço se move."
+  ],
+  "respiracao": "Solte o ar ao esticar os braços e puxe o ar ao voltar."
+ },
+ "masc/leg-press-45": {
+  "ajuste": [
+   "Regule o encosto para o quadril ficar colado no assento.",
+   "Posicione os pés na plataforma, na largura dos ombros, um pouco altos.",
+   "Comece com carga leve e confira os pinos de segurança."
+  ],
+  "posicao": [
+   "Costas e lombar apoiadas no encosto.",
+   "Solte as travas e segure nas alças laterais.",
+   "Joelhos alinhados com a ponta dos pés."
+  ],
+  "execucao": [
+   "Desça devagar até os joelhos chegarem perto de 90 graus.",
+   "Empurre a plataforma pelo calcanhar até quase estender.",
+   "Pare antes de travar os joelhos.",
+   "Volte controlando, sem deixar a carga bater."
+  ],
+  "cuidados": [
+   "Não tire o quadril do assento na descida.",
+   "Não deixe os joelhos entrarem para dentro.",
+   "Não trave os joelhos no alto."
+  ],
+  "respiracao": "Solte o ar ao empurrar e puxe o ar ao descer."
+ },
+ "masc/panturrilha-em-pe": {
+  "ajuste": [
+   "Regule o apoio dos ombros na altura em que você fica ereto com os joelhos quase estendidos.",
+   "Apoie só a ponta dos pés na plataforma.",
+   "Comece com pouca carga para sentir o alongamento."
+  ],
+  "posicao": [
+   "Calcanhares livres, pendurados para fora da plataforma.",
+   "Corpo reto, abdômen firme.",
+   "Joelhos quase esticados, sem travar."
+  ],
+  "execucao": [
+   "Suba o máximo que conseguir na ponta dos pés.",
+   "Segure 1 segundo em cima, apertando a panturrilha.",
+   "Desça devagar até alongar bem embaixo.",
+   "Use a amplitude completa em todas as repetições."
+  ],
+  "cuidados": [
+   "Não dobre os joelhos para ajudar.",
+   "Não faça o movimento curto e rápido.",
+   "Não deixe os pés caírem para dentro ou para fora."
+  ],
+  "respiracao": "Solte o ar ao subir e puxe o ar ao descer."
+ },
+ "masc/mesa-flexora": {
+  "ajuste": [
+   "Regule o rolo para ficar logo acima dos calcanhares, na parte de trás da perna.",
+   "Alinhe o joelho com o eixo do aparelho.",
+   "Segure nas alças e comece com carga leve."
+  ],
+  "posicao": [
+   "Deite de bruços, com o quadril colado no banco.",
+   "Pernas esticadas e pés relaxados.",
+   "Cabeça em posição neutra."
+  ],
+  "execucao": [
+   "Dobre os joelhos puxando o rolo em direção ao glúteo.",
+   "Segure 1 segundo em cima, apertando a parte de trás da coxa.",
+   "Desça devagar, contando 2 a 3 segundos."
+  ],
+  "cuidados": [
+   "Não levante o quadril do banco.",
+   "Não use embalo.",
+   "Não solte a carga de uma vez."
+  ],
+  "respiracao": "Solte o ar ao puxar o rolo e puxe o ar ao descer."
+ },
+ "masc/elevacao-lateral": {
+  "ajuste": [
+   "Escolha halteres leves e controle o movimento.",
+   "Fique em pé, com espaço dos lados."
+  ],
+  "posicao": [
+   "Pés na largura dos ombros e joelhos levemente dobrados.",
+   "Um halter em cada mão, ao lado do corpo.",
+   "Tronco reto, abdômen firme."
+  ],
+  "execucao": [
+   "Suba os braços para os lados até a altura dos ombros.",
+   "Cotovelos levemente dobrados e um pouco acima das mãos.",
+   "Desça devagar, sem encostar os halteres no corpo."
+  ],
+  "cuidados": [
+   "Não suba os ombros em direção às orelhas.",
+   "Não use embalo com o corpo.",
+   "Não passe da altura dos ombros."
+  ],
+  "respiracao": "Solte o ar ao subir e puxe o ar ao descer."
+ },
+ "masc/elevacao-frontal": {
+  "ajuste": [
+   "Escolha halteres leves, porque o ombro cansa rápido.",
+   "Fique em pé sem apoio, com espaço livre à frente."
+  ],
+  "posicao": [
+   "Pés na largura dos ombros e abdômen firme.",
+   "Um halter na mão, o outro braço solto ou apoiado na cintura.",
+   "Palma da mão virada para o corpo."
+  ],
+  "execucao": [
+   "Suba o braço esticado à frente até a altura do ombro.",
+   "Segure 1 segundo em cima.",
+   "Desça devagar, sem deixar o halter balançar.",
+   "Termine as repetições de um braço e troque."
+  ],
+  "cuidados": [
+   "Não balance o corpo para subir o peso.",
+   "Não suba acima da linha dos ombros.",
+   "Não arqueie a lombar."
+  ],
+  "respiracao": "Solte o ar ao subir e puxe o ar ao descer."
  }
 }

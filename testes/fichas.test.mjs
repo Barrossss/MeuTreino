@@ -69,7 +69,8 @@ test('animações: as 21 ids batem com a pasta de animações e com o Como fazer
   assert.ok(L.ANIMACOES.every((a) => a.nome));
   const arquivos = readdirSync(new URL('../app/animacoes/', import.meta.url)).filter((f) => f.endsWith('.webp')).map((f) => f.replace('.webp', '')).sort();
   assert.deepEqual(ids, arquivos);
-  assert.deepEqual(ids, Object.keys(lerJson('../app/dados/como-fazer.json')).sort());
+  const chaves = Object.keys(lerJson('../app/dados/como-fazer.json'));
+  assert.deepEqual(ids, chaves.filter((k) => !k.startsWith('masc/')).sort()); // as chaves 'masc/' são da ficha masculina (testes/sprint15.test.mjs)
 });
 
 test('lerDescanso: vazio vira o padrão, faixa 1 a 1800, resto recusado', () => {
@@ -93,7 +94,7 @@ test('migração: dados da 0.7.1 e da 0.9.0 abrem sem perda (esquema continua 1)
   assert.equal(a.treinos[0].exercicios[0].descanso, 90);
   assert.equal(a.treinos[0].exercicios[0].anim, 'prancha');
   assert.equal(a.treinos.length, 3);
-  assert.deepEqual(a.config, { som: true, telaAcesa: true, umaMao: false, metaSemanal: 3 });
+  assert.deepEqual(a.config, { som: true, telaAcesa: true, umaMao: false, metaSemanal: 3, ficha: 'feminina' });
   // formato 0.9.0 com nota, ida e volta sem perda
   e.treinos[1].exercicios[0].nota = 'nota';
   const b = L.importar(L.exportar(e));

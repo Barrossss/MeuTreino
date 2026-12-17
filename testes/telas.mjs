@@ -114,7 +114,15 @@ await passo('1ª abertura: pede o nome e bloqueia as abas', async () => {
   if (await js('getComputedStyle(document.querySelector("#abas")).display') !== 'none') throw new Error('abas visíveis sem nome');
   await digitar('#nome', 'Teste');
   await tocar('button', 'Continuar');
+  // 0.14.0: depois do nome, na 1ª abertura, escolhe a ficha (as abas continuam escondidas)
+  await ate(tem('h1', 'Qual ficha'), 'tela da escolha da ficha'); await foto('s15-escolha-ficha');
+  if (await js('getComputedStyle(document.querySelector("#abas")).display') !== 'none') throw new Error('abas visíveis antes de escolher a ficha');
+  if (!await js(tem('#ficha-feminina', 'Ficha feminina') + ' && ' + tem('#ficha-masculina', 'Ficha masculina'))) throw new Error('faltam as duas opções');
+  if (await js('document.querySelectorAll("#ficha-feminina .mini-anim img, #ficha-masculina .mini-anim img").length') !== 2) throw new Error('faltam as miniaturas');
+  if (await js('JSON.parse(localStorage.getItem("meutreino:v1")).config.ficha') !== null) throw new Error('ficha deveria estar sem escolha (null)');
+  await tocar('#ficha-feminina');
   await ate(tem('h1', 'Teste'), 'saudação com o nome');
+  if (await js('JSON.parse(localStorage.getItem("meutreino:v1")).config.ficha') !== 'feminina') throw new Error('não gravou a ficha feminina');
 });
 await passo('Hoje: mostra os 3 dias', async () => { await ate('document.querySelectorAll("a.card.dia").length === 3', '3 cartões de dia'); });
 await passo('Abrir um dia', async () => { await tocar('a.card.dia'); await ate(tem('button', 'Concluir treino'), 'tela do treino'); });
@@ -244,7 +252,7 @@ await passo('Versão nova: faixa só com sw novo esperando; toque recarrega uma 
   await tocar('#nova-versao');
   await ate('window.__marca === undefined', 'recarregou depois do toque', 10000);
   await ate('document.querySelector("#tela").children.length', 'app de volta');
-  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.13.1. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
+  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.14.0. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
   const guardada = await js('JSON.parse(localStorage.getItem("meutreino-copia-atualizacao"))');
   if (!guardada || guardada.conferida !== true || !JSON.parse(guardada.dados).treinos.length || !guardada.versaoOrigem) throw new Error('cópia de antes da atualização não ficou guardada e conferida');
   await esperar(2500);
@@ -934,7 +942,7 @@ await passo('Peso corporal: seletor de 30 a 200 kg (0,5), registros por data, gr
 
 await passo('Atualização 0.12.x → 0.13.0 sem reinstalar: dados do esquema 2 abrem, ficam no esquema 3, e a cópia do esquema 2 restaura', async () => {
   await seed([registro('u1', diasAtras(2))]);
-  await alterar(`(e) => { e.versao = 2; delete e.peso; delete e.config.metaSemanal; }`); await js(`localStorage.removeItem('${COPIA}'); localStorage.removeItem('meutreino:versao-app'); 0`); await P('Page.reload'); await ate(avisoTem('Atualizado para 0.13.1'), 'aviso de atualização', 8000);
+  await alterar(`(e) => { e.versao = 2; delete e.peso; delete e.config.metaSemanal; }`); await js(`localStorage.removeItem('${COPIA}'); localStorage.removeItem('meutreino:versao-app'); 0`); await P('Page.reload'); await ate(avisoTem('Atualizado para 0.14.0'), 'aviso de atualização', 8000);
   let e = await estadoLS(); if (e.versao !== 3 || e.config.metaSemanal !== 3 || !Array.isArray(e.peso) || e.nome !== 'Ana' || e.historico.length !== 1) throw new Error('dados do esquema 2 não migraram: ' + JSON.stringify(e).slice(0, 160));
   const c = await js(`JSON.parse(localStorage.getItem('${COPIA}'))`); if (!c || JSON.parse(c.dados).versao !== 2) throw new Error('a cópia de antes da atualização deveria guardar o esquema 2 original');
   // dados quebrados na atualização: restaura a cópia (esquema 2) já migrada
@@ -969,6 +977,56 @@ await passo('Telas novas com fonte grande em 430×932 e 375×667: sem vazar na l
   await tamanhoTela(430, 932);
 });
 
+// ---- 0.14.0: ficha masculina ----
+await passo('1ª abertura escolhendo a ficha masculina: grava só "masculina" (sem sexo), Hoje mostra os 3 dias; quem já usa o app não vê a escolha', async () => {
+  await js(`localStorage.clear(); 0`); await P('Page.reload'); await ate('document.querySelector("#nome")', 'tela do nome');
+  await digitar('#nome', 'Caio'); await tocar('button', 'Continuar'); await ate('document.querySelector("#ficha-masculina")', 'escolha da ficha');
+  await tocar('#ficha-masculina'); await ate(tem('h1', 'Caio'), 'Hoje');
+  const e = await js('JSON.parse(localStorage.getItem("meutreino:v1"))');
+  if (e.config.ficha !== 'masculina' || e.treinos[0].id !== 'masc-dia-1' || e.treinos.length !== 3) throw new Error('ficha masculina não gravada: ' + JSON.stringify(e.config));
+  if (/sexo|genero|gênero/i.test(JSON.stringify(e))) throw new Error('guardou dado de sexo/gênero');
+  await ate('document.querySelectorAll("a.card.dia").length === 3', '3 cartões de dia'); await foto('s15-hoje-masculina');
+  if (!await js(tem('a.card.dia', 'Costas'))) throw new Error('descrição do dia 1 ausente');
+  // quem já usa o app (dados sem o campo ficha): abre direto em Hoje e mantém a ficha
+  await alterar('(e) => { delete e.config.ficha; }'); await P('Page.reload'); await ate(tem('h1', 'Caio'), 'abre direto');
+  if (await js('!!document.querySelector("#ficha-feminina")')) throw new Error('mostrou a escolha para quem já usa o app');
+});
+await passo('Ficha masculina: supersérie das elevações, exercício com animação e "Como fazer?" de exercício novo', async () => {
+  await alterar(`(e) => { e.treinos = e.treinos; }`);
+  await pagina('#/fichas'); await ate('document.querySelector("#trocar-ficha")', 'botão de troca');
+  await tocar('#trocar-ficha'); await ate('document.querySelector("#folha.aberta")', 'folha de confirmação'); await tocar('#folha button', 'Trocar ficha');
+  await ate("JSON.parse(localStorage.getItem('meutreino:v1')).config.ficha === 'masculina'", 'ficha masculina gravada'); await folhaFechada();
+  await pagina('#/dia/masc-dia-2'); await ate('document.querySelector(".superserie")', 'supersérie agrupada');
+  const g = await js('document.querySelector(".superserie").innerText');
+  if (!g.includes('A1') || !g.includes('A2') || !/Elevação lateral/.test(g) || !/Elevação frontal/.test(g)) throw new Error('supersérie das elevações ausente: ' + g);
+  await foto('s15-superserie-elevacoes');
+  await pagina('#/dia/masc-dia-1'); await ate('document.querySelector("a.ex-link")', 'lista de exercícios'); await tocar('a.ex-link');
+  await ate('document.querySelector(".anim img")', 'animação');
+  await ate('document.querySelector(".anim img").complete && document.querySelector(".anim img").naturalWidth > 0', 'animação masculina carregou', 8000);
+  if (!await js('document.querySelector(".anim img").src.includes("/animacoes/masc/")')) throw new Error('não usa animacoes/masc/');
+  await foto('s15-exercicio-masculino');
+  await tocar('button.como-fazer', 'Como fazer'); await ate('document.querySelector("#folha.aberta .painel")', 'Como fazer abre');
+  if (!await js(tem('#folha h3', 'Execução'))) throw new Error('Como fazer sem execução'); await foto('s15-como-fazer-masculino');
+  await tocar('#folha button', 'Entendi'); await folhaFechada();
+});
+await passo('Trocar de ficha: confirmação clara, cópia automática, histórico/peso/configurações ficam e dá para voltar e restaurar', async () => {
+  await alterar(`(e) => { e.historico = [{ id: 'h15', data: '2026-12-10', treinoId: 'masc-dia-1', treinoNome: 'Dia 1', iniciadoEm: '2026-12-10T10:00:00.000Z', concluidoEm: '2026-12-10T10:50:00.000Z', exercicios: [{ id: 'x', nome: 'Remada serrote', carga: 20, seriesFeitas: 3, seriesTotal: 3, reps: '10-12' }] }]; e.peso = [{ id: 'p15', data: '2026-12-10', kg: 80 }]; e.config.som = false; e.sessao = null; }`); await recarregar();
+  await pagina('#/fichas'); await ate(tem('#trocar-ficha', 'ficha feminina'), 'botão oferece a feminina');
+  await tocar('#trocar-ficha'); await ate('document.querySelector("#folha.aberta")', 'confirmação');
+  const t = await js('document.querySelector("#folha").innerText');
+  if (!/substituíd/.test(t) || !/histórico/.test(t) || !/cópia/.test(t)) throw new Error('texto da confirmação incompleto: ' + t);
+  await foto('s15-confirmar-troca');
+  await tocar('#folha button', 'Cancelar'); await folhaFechada();
+  if (await js('JSON.parse(localStorage.getItem("meutreino:v1")).config.ficha') !== 'masculina') throw new Error('cancelar trocou a ficha');
+  await tocar('#trocar-ficha'); await ate('document.querySelector("#folha.aberta")', 'confirmação de novo'); await tocar('#folha button', 'Trocar ficha'); await folhaFechada();
+  const e = await js('JSON.parse(localStorage.getItem("meutreino:v1"))');
+  if (e.config.ficha !== 'feminina' || e.treinos[0].id !== 'dia-1' || e.historico.length !== 1 || e.peso.length !== 1 || e.config.som !== false || e.nome !== 'Caio') throw new Error('troca perdeu dados: ' + JSON.stringify([e.config, e.treinos[0].id, e.historico.length, e.peso.length]));
+  const c = await js('JSON.parse(localStorage.getItem("meutreino-copia-atualizacao"))');
+  if (!c || c.motivo !== 'troca-ficha' || JSON.parse(c.dados).config.ficha !== 'masculina') throw new Error('cópia de segurança não guardou a ficha anterior');
+  await pagina('#/mais'); await ate(tem('button', 'Restaurar a ficha de antes de trocar'), 'restaurar a ficha anterior');
+  await tocar('button', 'Restaurar a ficha de antes de trocar'); await ate('document.querySelector("#folha.aberta")', 'confirma restaurar'); await tocar('#folha button', 'Restaurar'); await folhaFechada();
+  if (await js('JSON.parse(localStorage.getItem("meutreino:v1")).config.ficha') !== 'masculina') throw new Error('restaurar não voltou a ficha masculina');
+});
 await passo('Nenhum confirm()/alert() nativo no app', async () => {
   const src = fs.readFileSync(new URL('../app/js/app.js', import.meta.url), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//'));
   const achou = src.filter((l) => /\b(confirm|alert|prompt)\s*\(/.test(l.replace(/\/\/.*$/, '')));
