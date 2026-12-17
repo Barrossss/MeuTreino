@@ -242,7 +242,7 @@ await passo('Versão nova: faixa só com sw novo esperando; toque recarrega uma 
   await tocar('#nova-versao');
   await ate('window.__marca === undefined', 'recarregou depois do toque', 10000);
   await ate('document.querySelector("#tela").children.length', 'app de volta');
-  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.12.3. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
+  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.12.4. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
   const guardada = await js('JSON.parse(localStorage.getItem("meutreino-copia-atualizacao"))');
   if (!guardada || guardada.conferida !== true || !JSON.parse(guardada.dados).treinos.length || !guardada.versaoOrigem) throw new Error('cópia de antes da atualização não ficou guardada e conferida');
   await esperar(2500);
@@ -692,10 +692,10 @@ await passo('Barra de status black (0.12.2, igual à 0.11.1): nav colada embaixo
   await tamanhoTela(430, 932); await pagina('#/'); await P('Page.reload'); await ate('document.querySelector("#abas")', 'app de volta');
 });
 
-await passo('Brilho de Hoje nasce do preto no topo (0.12.3): a 1ª linha de pixels do main é #000, sem degrau com a barra de status', async () => {
+await passo('Hoje sem brilho no topo (0.12.4): a 1ª linha de pixels do main é #000, contínua com a barra de status', async () => {
   await tamanhoTela(393, 852); await alterar('(e) => { e.sessao = null; }'); await pagina('#/'); await P('Page.reload');
   await ate('document.querySelector("a.card.dia")', 'Hoje'); await esperar(600);
-  if (!(await js('document.querySelector("#tela").classList.contains("com-brilho")'))) throw new Error('Hoje sem o brilho (#tela.com-brilho) neste cenário');
+  if (await js('document.querySelector("#tela").classList.contains("com-brilho")')) throw new Error('Hoje ainda tem o brilho do topo (#tela.com-brilho)');
   await js('scrollTo(0, 0); 0');
   await foto('s12-hoje-topo-preto');
   const { data } = await P('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: 393, height: 1, scale: 1 } });

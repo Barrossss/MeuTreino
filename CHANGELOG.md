@@ -140,3 +140,6 @@ Sprint 12, em três etapas.
 - Visual: o brilho laranja de Hoje agora nasce do preto no topo (máscara de 72 px no `#tela.com-brilho::before`). A primeira linha do `main` fica `#000` e emenda sem degrau com a barra de status preta, então a faixa da hora deixa de parecer uma barra separada. Cor e força perto do título continuam as mesmas.
 - Cabeçalho do treino do dia e resumo conferidos: não encostam no topo (ficam abaixo da área segura), então não mudaram.
 - Barra de status, meta, viewport, shell e `paddingInferiorNav` intactos.
+
+## 0.12.4 - 2026-12-17
+- Hoje sem o brilho laranja perto do nome: o fundo fica preto contínuo com a barra da hora do iPhone (sem recorte). O laranja fica só no cartão "Recomendado hoje".

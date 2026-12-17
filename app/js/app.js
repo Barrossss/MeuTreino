@@ -3,7 +3,7 @@ import { gerarQR, qrParaSvg } from './qr.js';
 
 const CHAVE = 'meutreino:v1';
 const CHAVE_BACKUP = 'meutreino:ultimo-backup'; // AAAA-MM-DD do último backup exportado (fora do estado: o esquema não muda)
-const VERSAO_APP = '0.12.3'; // mostrada em Mais > Sobre
+const VERSAO_APP = '0.12.4'; // mostrada em Mais > Sobre
 const CHAVE_COPIA = 'meutreino-copia-atualizacao'; // última cópia de segurança feita antes de atualizar (só uma)
 const CHAVE_VERSAO = 'meutreino:versao-app'; // versão do app que gravou os dados por último
 const CHAVE_DESCARTADOS = 'meutreino:dados-descartados'; // o que estava salvo antes de uma restauração ou quando não abriu (nunca apagado sozinho)
@@ -228,7 +228,7 @@ function desenhar(animar = false) {
   if (semNome) telaNome(); else (telas[r[0]] || telaInicio)(r);
   tela.classList.toggle('ex-fit', !semNome && r[0] === 'ex');
   tela.classList.toggle('uma-mao', !semNome && r[0] === 'ex' && !!estado.config.umaMao);
-  tela.classList.toggle('com-brilho', !semNome && !r[0]);
+  tela.classList.remove('com-brilho'); // 0.12.4: sem brilho no topo de Hoje (a usuária prefere o fundo preto contínuo com a barra da hora)
   const nivel = r[0] in NIVEL ? NIVEL[r[0]] : -1;
   if (animar) {
     let dir = 'fade';
