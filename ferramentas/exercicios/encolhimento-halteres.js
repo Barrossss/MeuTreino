@@ -13,7 +13,7 @@ export default {
   titulo: 'Encolhimento com halteres',
   musculos: [],
   personagem: personagemMasc,
-  camera: { pos: [1.35, 1.7, 2.1], alvo: [0.0, 1.22, 0.0], fov: 30 },
+  camera: { pos: [-2.3, 1.75, -1.8], alvo: [0.0, 1.15, 0.0], fov: 30 },
   async montar(b) {
     const { scene, wp } = b;
     b.sombra(2.0, [0, 0.6, 0.2]);

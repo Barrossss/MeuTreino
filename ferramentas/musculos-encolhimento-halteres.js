@@ -18,10 +18,11 @@ export function marcarTrapezio(b) {
     nor.fromBufferAttribute(geo.attributes.normal, i).applyMatrix3(nm).normalize();
     corpo.getVertexPosition(i, p).applyMatrix4(corpo.matrixWorld);
     const ax = Math.abs(p.x);
-    // linha do trapézio: do pescoço (x~0.06) à ponta do ombro (x~0.20), na inclinação superior e nas costas altas
-    const topo = sstep(0.25, 0.7, nor.y) + sstep(0.0, -0.5, nor.z) * 0.6;
-    const alt = sstep(yOmbro - 0.06, yOmbro - 0.02, p.y) * sstep(yOmbro + 0.12, yOmbro + 0.07, p.y);
-    q[i] = sstep(0.2, 0.6, peso(i)) * Math.min(topo, 1) * alt * sstep(0.045, 0.075, ax) * sstep(0.215, 0.18, ax);
+    // alto do ombro, lateral/atrás do pescoço e costas altas; nada na frente (peito/clavícula)
+    const topo = Math.max(sstep(0.2, 0.6, nor.y), sstep(-0.1, -0.5, nor.z));
+    const alt = sstep(yOmbro - 0.11, yOmbro - 0.03, p.y) * sstep(yOmbro + 0.12, yOmbro + 0.07, p.y);
+    const tras = sstep(0.05, -0.02, p.z);
+    q[i] = sstep(0.2, 0.6, peso(i)) * topo * alt * tras * sstep(0.03, 0.06, ax) * sstep(0.215, 0.18, ax);
   }
   geo.setAttribute('quad', new THREE.BufferAttribute(q, 1));
   const mat = corpo.material;
