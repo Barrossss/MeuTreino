@@ -1,18 +1,24 @@
+// (personagem masculino, câmera de lado/3-4 — não de costas)
 // Panturrilha em pé na máquina com apoios nos ombros (panturrilhas).
 // Ponta dos pés no degrau, calcanhar livre: desce até alongar e sobe na ponta dos pés.
-// Joelhos quase estendidos, tronco reto; só o tornozelo se move. Câmera por trás para mostrar a panturrilha.
+// Joelhos quase estendidos, tronco reto; só o tornozelo se move. Câmera de lado, levemente por trás.
 import { THREE, DEG, M, v, rbox, box, cyl, between, mesh, idaEVolta, lerp } from '../base.js';
+import { agarrarM } from '../equipamentos-masc.js';
+import { personagemMasc } from '../personagem-masc.js';
 
 const ALFA_BAIXO = -9, ALFA_ALTO = 62;   // ângulo do pé em relação ao chão (graus); negativo = calcanhar abaixo do degrau
 const DEGRAU = 0.15;                      // altura do degrau (um pouco mais alto: o calcanhar desce sem tocar a base)
 const ZE = 0.0, ZF = 0.30;              // degrau começa logo atrás da bola do pé: o calcanhar fica livre
 const HZ = -0.03;
+const ZW = 1.03;                          // posição (z) da carga, atrás da coluna
+const NPL = 10;
 
 export default {
   id: 'panturrilha-em-pe',
   titulo: 'Panturrilha em pé',
   musculos: ['panturrilha'],
-  camera: { pos: [3.4, 1.5, -1.6], alvo: [0, 0.8, 0.2], fov: 38 },
+  personagem: personagemMasc,
+  camera: { pos: [3.6, 1.3, -0.8], alvo: [0, 0.98, 0.3], fov: 33 },
   async montar(b) {
     const { scene, wp, aim, medidas } = b;
     b.sombra(2.2, [0, 0.6, 0.1]);
@@ -28,9 +34,10 @@ export default {
     const guia = box(0.04, 1.7, 0.02, M.dark, 0, 1.0, 0.735);
     maq.add(guia);
     maq.add(rbox(0.5, 0.07, 0.26, 0.02, M.gray, 0, 2.08, 0.80));
-    // torre de pesos atrás da coluna
-    for (let i = 0; i < 12; i++) maq.add(rbox(0.30, 0.04, 0.2, 0.008, i % 2 ? M.gray : M.steel, 0, 0.22 + i * 0.05, 1.03));
-    maq.add(box(0.36, 0.75, 0.03, M.white, 0, 0.55, 1.15));
+    // guias fixas da carga (a carga pendurada na alavanca sobe e desce entre elas)
+    for (const sx of [-1, 1]) maq.add(box(0.025, 1.9, 0.025, M.dark, sx * 0.19, 1.0, ZW));
+    maq.add(rbox(0.5, 0.05, 0.12, 0.02, M.gray, 0, 0.075, ZW));
+    maq.add(rbox(0.5, 0.05, 0.12, 0.02, M.gray, 0, 1.97, ZW));
 
     const alav = new THREE.Group();   // parte que sobe e desce junto com o corpo
     scene.add(alav);
@@ -44,6 +51,11 @@ export default {
       const t = cyl(0.016, 1, M.steel, 'z');
       alav.add(t); trilhos.push(t);
     }
+    // braço que leva a carga: sai do carro, passa por cima e desce numa haste com as anilhas (tudo sobe junto com a alavanca)
+    alav.add(rbox(0.07, 0.06, ZW - 0.74, 0.015, M.white, 0, 0.02, (ZW + 0.74) / 2));
+    alav.add(cyl(0.012, NPL * 0.05 + 0.1, M.steel, 'y').translateY(-(NPL * 0.05 + 0.1) / 2 + 0.0));
+    const hasteC = alav.children[alav.children.length - 1]; hasteC.position.set(0, -(NPL * 0.05 + 0.04) / 2 - 0.01, ZW);
+    for (let i = 0; i < NPL; i++) alav.add(rbox(0.30, 0.042, 0.2, 0.008, i % 2 ? M.gray : M.steel, 0, -0.06 - i * 0.05, ZW));
     const gripL = cyl(0.02, 0.14, M.pad, 'y'), gripR = cyl(0.02, 0.14, M.pad, 'y');
     const ligL = mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 10), M.steel), ligR = mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 10), M.steel);
     alav.add(gripL, gripR, ligL, ligR);
@@ -88,11 +100,11 @@ export default {
         (s > 0 ? gripL : gripR).position.set(G.x, G.y - (yPad - 0.02), G.z);
         // ligação do grip até o trilho superior
         const t = trilhos[s > 0 ? 1 : 0];
-        t.scale.y = 0.74; t.position.set(s * 0.17, 0.115 + 0.0, 0.34 + 0.0);
+        t.scale.y = 0.74; t.position.set(s * 0.17, 0.02 + 0.0, 0.34 + 0.0);
         t.userData.s = s;
         const lig = s > 0 ? ligL : ligR;
-        lig.position.set((s * 0.17 + G.x) / 2, (0.115 + G.y - (yPad - 0.02)) / 2, G.z);
-        const a = v(s * 0.17, 0.115, G.z), c = v(G.x, G.y - (yPad - 0.02) + 0.07, G.z);
+        lig.position.set((s * 0.17 + G.x) / 2, (0.02 + G.y - (yPad - 0.02)) / 2, G.z);
+        const a = v(s * 0.17, 0.02, G.z), c = v(G.x, G.y - (yPad - 0.02) + 0.07, G.z);
         const d = c.clone().sub(a);
         lig.position.copy(a).addScaledVector(d, 0.5);
         lig.scale.set(1, d.length(), 1);
