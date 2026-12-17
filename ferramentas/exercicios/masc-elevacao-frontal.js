@@ -3,7 +3,8 @@
 // altura do ombro e desce; quadros 12-23: o esquerdo. O outro braço fica parado na frente da coxa.
 // (arquivo `masc-` porque já existe elevacao-frontal.js da ficha feminina; o WebP final se chama elevacao-frontal.webp)
 import { THREE, DEG, M, v, halter, idaEVolta, lerp } from '../base.js';
-import { marcarMusculosDia2 } from '../musculos-dia2.js';
+import { marcarDeltoideAnteriorM } from '../musculos-masc-elevacao-frontal.js';
+import { pesDeRepouso, joelhosSoltos } from '../pose-masc-elevacoes.js';
 import { agarrarM } from '../equipamentos-masc.js';
 import { personagemMasc } from '../personagem-masc.js';
 
@@ -16,7 +17,8 @@ export default {
   async montar(b) {
     const { scene, wp } = b;
     b.sombra(2.0, [0, 0.6, 0.2]);
-    marcarMusculosDia2(b, ['deltoideAnterior']);
+    marcarDeltoideAnteriorM(b);
+    const pe0 = pesDeRepouso(b);
     const grupos = { l: new THREE.Group(), r: new THREE.Group() };
     for (const l of ['l', 'r']) { const h = halter(M.dark); h.rotation.y = Math.PI / 2; grupos[l].add(h); scene.add(grupos[l]); }   // cabo ao longo de x
     const L = b.medidas.braco + b.medidas.antebraco;
@@ -25,6 +27,7 @@ export default {
       const pt = idaEVolta((u * 2) % 1, 0.42, 0.5);
       b.reset();
       b.cabeca(1);
+      joelhosSoltos(b, pe0);
       for (const s of [-1, 1]) {
         const l = b.lado(s);
         const trabalha = (s < 0) === direitoTrabalha;    // s = -1 é o lado direito da pessoa
