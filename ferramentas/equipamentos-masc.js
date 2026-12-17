@@ -91,3 +91,39 @@ export function caboPoli(scene, n, r = 0.006) {
 
 // posiciona um objeto (use no lugar de translateX/Y/Z, que seguem o eixo girado de cilindros deitados)
 export const em = (o, x, y, z) => { o.position.set(x, y, z); return o; };
+
+// ---------- cabo em volta de uma polia (plano y-z; x fixo) ----------
+// P = ponto de onde o cabo vem (y,z em v(0,y,z)); C = centro da polia; r = raio; ccw = true se o cabo dá a volta no sentido anti-horário
+// (olhando com z para a direita e y para cima); fim = ponto em que o cabo sai da polia no ângulo `saida` (graus, direção do cabo ao sair).
+// Devolve { T1, T2, comprimento (trecho reto + arco), arco }.
+export function caboPolia(P, C, r, ccw, saidaDeg) {
+  const p = [P.y, P.z], c = [C.y, C.z];
+  const d = [c[0] - p[0], c[1] - p[1]], L = Math.hypot(d[0], d[1]);
+  const t = Math.sqrt(Math.max(L * L - r * r, 0)), a = Math.asin(Math.min(1, r / L));
+  const base = Math.atan2(d[0], d[1]);                       // ângulo (medido de z para y) da direção P->C
+  // duas tangentes: direção base ± a; o centro deve ficar à esquerda (ccw) ou à direita (cw) do cabo
+  let best = null;
+  for (const s of [-1, 1]) {
+    const ang = base + s * a, dir = [Math.sin(ang), Math.cos(ang)];            // [dy, dz]
+    const T = [p[0] + dir[0] * t, p[1] + dir[1] * t];
+    const cross = dir[1] * (c[0] - T[0]) - dir[0] * (c[1] - T[1]);             // (dz * dyc - dy * dzc) > 0 => centro à esquerda no plano (z,y)
+    if ((cross > 0) === ccw) best = { T, dir, ang };
+  }
+  const aT1 = Math.atan2(best.T[0] - c[0], best.T[1] - c[1]);
+  const ang2 = (saidaDeg * Math.PI) / 180;                  // direção de saída; ponto de saída = perpendicular
+  const aT2 = ccw ? ang2 - Math.PI / 2 : ang2 + Math.PI / 2;
+  let arco = ccw ? aT2 - aT1 : aT1 - aT2;
+  arco = ((arco % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  const T2 = [c[0] + r * Math.sin(aT2), c[1] + r * Math.cos(aT2)];
+  return { T1: v(C.x, best.T[0], best.T[1]), T2: v(C.x, T2[0], T2[1]), comprimento: t + r * arco, arco, a1: aT1, ccw };
+}
+
+// pontos ao longo do arco de uma polia (de T1 até o fim do arco), n trechos
+export function arcoPts(C, r, res, n = 4) {
+  const out = [];
+  for (let i = 0; i <= n; i++) {
+    const f = i / n, a = res.a1 + (res.ccw ? 1 : -1) * res.arco * f;
+    out.push(v(C.x, C.y + r * Math.sin(a), C.z + r * Math.cos(a)));
+  }
+  return out;
+}
