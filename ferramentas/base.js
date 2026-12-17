@@ -80,7 +80,8 @@ export function idaEVolta(u, sobe = 0.4, pausaAte = 0.5) {
 const URL_MODELO = new URL('../assets/modelos/superhero_female.glb', import.meta.url).href;
 const URL_CABELO = new URL('../assets/modelos/cabelo_coque.glb', import.meta.url).href;
 
-export async function criarBase({ musculos = [] } = {}) {
+// personagem (opcional): { modelo, cabelo, cabeloCor, ajustar(pessoa, bones) } — padrão = Superhero Female com coque.
+export async function criarBase({ musculos = [], personagem = {} } = {}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xffffff);
 
@@ -111,7 +112,7 @@ export async function criarBase({ musculos = [] } = {}) {
   scene.add(chao);
 
   // ---------- pessoa ----------
-  const gltf = await new GLTFLoader().loadAsync(URL_MODELO);
+  const gltf = await new GLTFLoader().loadAsync(personagem.modelo || URL_MODELO);
   const pessoa = gltf.scene;
   scene.add(pessoa);
   pessoa.updateMatrixWorld(true);
@@ -147,17 +148,20 @@ export async function criarBase({ musculos = [] } = {}) {
   if (corpo && musculos.length) marcarMusculos(corpo, bones, musculos);
 
   // cabelo (coque) preso ao osso da cabeça
-  const cabelo = (await new GLTFLoader().loadAsync(URL_CABELO)).scene;
-  pessoa.add(cabelo);
-  cabelo.updateMatrixWorld(true);
-  cabelo.traverse((o) => {
-    if (o.isMesh) {
-      o.castShadow = true; o.frustumCulled = false;
-      o.material.color.set(0x5a3a28);
-      o.material.side = THREE.DoubleSide;
-    }
-  });
-  bones.Head.attach(cabelo);
+  const cabelo = personagem.cabelo === null ? null : (await new GLTFLoader().loadAsync(personagem.cabelo || URL_CABELO)).scene;
+  if (cabelo) pessoa.add(cabelo);
+  if (cabelo) {
+    cabelo.updateMatrixWorld(true);
+    cabelo.traverse((o) => {
+      if (o.isMesh) {
+        o.castShadow = true; o.frustumCulled = false;
+        o.material.color.set(personagem.cabeloCor ?? 0x5a3a28);
+        o.material.side = THREE.DoubleSide;
+      }
+    });
+    bones.Head.attach(cabelo);
+  }
+  if (personagem.ajustar) personagem.ajustar({ pessoa, bones, corpo, cabelo, THREE });
 
   // ---------- pose ----------
   const tq1 = new THREE.Quaternion(), tq2 = new THREE.Quaternion(), tq3 = new THREE.Quaternion();

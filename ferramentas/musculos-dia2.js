@@ -21,6 +21,12 @@ export function marcarMusculosDia2(b, lista, { lado } = {}) {   // lado: 'l' (+x
   const tronco = conj('spine_02', 'spine_03', 'clavicle_l', 'clavicle_r', 'spine_01');
   const ombro = conj('upperarm_l', 'upperarm_r', 'clavicle_l', 'clavicle_r', 'spine_03');
   const ax = () => Math.abs(p.x);
+  // regiões ligadas aos ossos do braço (servem para qualquer corpo; usadas no personagem masculino)
+  const bracoOssos = conj('upperarm_l', 'upperarm_r');
+  const antebraco = conj('lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r');
+  const eixoOsso = (de, para) => { const a = b.wp(de), c = b.wp(para); return { a, d: c.clone().sub(a), n2: c.distanceToSquared(a) }; };
+  const eixos = { l: { braco: eixoOsso('upperarm_l', 'lowerarm_l'), ante: eixoOsso('lowerarm_l', 'hand_l') }, r: { braco: eixoOsso('upperarm_r', 'lowerarm_r'), ante: eixoOsso('lowerarm_r', 'hand_r') } };
+  const ao = (e) => p.clone().sub(e.a).dot(e.d) / e.n2;   // posição ao longo do osso (0 = início, 1 = fim)
   const waist = conj('spine_01', 'spine_02', 'pelvis');
   const R = {
     // core: abdômen e laterais do tronco (aparece mesmo com o corpo de lado)
@@ -31,6 +37,8 @@ export function marcarMusculosDia2(b, lista, { lado } = {}) {   // lado: 'l' (+x
     deltoideAnterior: (i) => sstep(0.3, 0.7, peso(i, ombro)) * sstep(0.05, 0.5, nor.z) * sstep(0.06, 0.10, ax()) * sstep(0.30, 0.24, ax()),
     deltoideLateral: (i) => sstep(0.3, 0.7, peso(i, ombro)) * sstep(0.1, 0.6, nor.y) * sstep(0.09, 0.13, ax()) * sstep(0.27, 0.22, ax()),
     biceps: (i) => sstep(0.3, 0.7, peso(i, braco)) * sstep(0.1, 0.55, nor.z) * sstep(0.2, 0.25, ax()) * sstep(0.40, 0.35, ax()),
+    bicepsOsso: (i) => { const e = eixos[p.x >= 0 ? 'l' : 'r'].braco, t = ao(e); return sstep(0.3, 0.7, peso(i, bracoOssos)) * sstep(0.0, 0.5, nor.z) * sstep(0.12, 0.30, t) * sstep(0.95, 0.80, t); },
+    braquiorradial: (i) => { const e = eixos[p.x >= 0 ? 'l' : 'r'].ante, t = ao(e); return sstep(0.3, 0.7, peso(i, antebraco)) * sstep(0.0, 0.4, nor.z) * sstep(0.02, 0.12, t) * sstep(0.62, 0.45, t); },
     triceps: (i) => sstep(0.3, 0.7, peso(i, braco)) * sstep(-0.1, -0.55, nor.z) * sstep(0.2, 0.25, ax()) * sstep(0.40, 0.35, ax()),
   };
   const q = new Float32Array(n);
