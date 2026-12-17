@@ -81,3 +81,13 @@
 - Correção: a palavra "null" aparecia solta na tela do exercício (sem anotação).
 - Testes de tela automáticos: `node testes/telas.mjs` abre o app no Chrome/Edge instalado (CDP, sem dependências), percorre as telas principais, o fluxo real de versão nova do service worker e falha se houver erro no console. `CAPTURAS=pasta` salva imagens.
 - Dados: o esquema continua 1 (nenhum campo novo no estado). Dados da 0.7.1 e 0.10.0 e backups antigos abrem sem perda. Service worker meutreino-v15.
+
+## 0.11.1 - 2026-12-17 (visual mais fino e cópia de segurança ao atualizar)
+- Visual mais fino em todo o app: no máximo um botão principal cheio de laranja por tela (48 px, texto 14 px, peso 700); os secundários têm 40 px, contorno de 1 px e texto 13 px, peso 600. A área de toque continua com 44 px (vem de uma área invisível em volta do botão). Textos de botão sem caixa alta.
+- Tela do exercício: "Voltar" virou ícone com texto pequeno, anterior/próximo são círculos finos, "Como fazer?" e o lápis são links discretos, as séries são círculos de 1 px (marcada = preenchimento laranja suave) e a animação ganhou mais espaço.
+- Títulos com menos peso (só o título principal da tela fica forte), cartões com borda de 1 px mais suave, descanso com anel e borda mais finos, aviso (toast) discreto e faixa de versão nova sem preenchimento.
+- Cópia de segurança automática: ao tocar em "Nova versão disponível", o app guarda uma cópia completa dos dados (mesmo conteúdo do backup) em `meutreino-copia-atualizacao`, só a última. Depois de recarregar, confere esquema, fichas, histórico (nunca menor que o da cópia) e nome. Tudo certo: aviso "Atualizado para 0.11.1. Seus dados estão salvos." Algo errado: restaura a cópia e avisa "Restauramos seus dados de antes da atualização".
+- Quem vem de uma versão sem este recurso (ex.: 0.7.1) também ganha cópia: na primeira abertura com versão diferente, os dados salvos são copiados antes de qualquer mudança.
+- Proteção na abertura normal: se os dados não abrem, o app não sobrescreve nada; tenta a cópia e, sem cópia, guarda o conteúdo em `meutreino:dados-descartados` e avisa. Nunca fica tela vazia sem aviso.
+- Mais > Backup: "Restaurar cópia de antes da atualização (data)", com confirmação na folha. "Apagar todos os dados" também apaga a cópia.
+- Dados: esquema continua 1; dados da 0.7.1 e backups antigos abrem sem perda. Service worker meutreino-v16.

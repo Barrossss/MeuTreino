@@ -2,7 +2,12 @@ import * as L from './logica.js';
 
 const CHAVE = 'meutreino:v1';
 const CHAVE_BACKUP = 'meutreino:ultimo-backup'; // AAAA-MM-DD do último backup exportado (fora do estado: o esquema não muda)
-const VERSAO_APP = '0.11.0'; // mostrada em Mais > Sobre
+const VERSAO_APP = '0.11.1'; // mostrada em Mais > Sobre
+const CHAVE_COPIA = 'meutreino-copia-atualizacao'; // última cópia de segurança feita antes de atualizar (só uma)
+const CHAVE_VERSAO = 'meutreino:versao-app'; // versão do app que gravou os dados por último
+const CHAVE_DESCARTADOS = 'meutreino:dados-descartados'; // o que estava salvo antes de uma restauração ou quando não abriu (nunca apagado sozinho)
+const lerLS = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const gravarLS = (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
 let estado = null;
 const $ = (s) => document.querySelector(s);
 const tela = $('#tela');
@@ -49,9 +54,9 @@ function h(tag, attrs = {}, ...filhos) {
   for (const f of filhos.flat()) if (f !== null && f !== undefined && f !== false) el.append(f.nodeType ? f : document.createTextNode(String(f)));
   return el;
 }
-function avisar(msg) {
+function avisar(msg, ms = 2600) {
   const a = $('#aviso'); a.textContent = msg; a.hidden = false;
-  clearTimeout(avisar.t); avisar.t = setTimeout(() => (a.hidden = true), 2600);
+  clearTimeout(avisar.t); avisar.t = setTimeout(() => (a.hidden = true), ms);
 }
 const dataBonita = (iso) => {
   const [a, m, d] = iso.split('-').map(Number);
@@ -65,15 +70,39 @@ function salvar() {
   catch { avisar('Não consegui salvar (armazenamento cheio?).'); }
   atualizarTela();
 }
+let avisoInicial = null; // {texto, ms}: mostrado depois da primeira tela
+const guardarCopia = (copia) => gravarLS(CHAVE_COPIA, L.textoDaCopia(copia));
+const copiaGuardada = () => L.lerCopia(lerLS(CHAVE_COPIA));
+async function estadoNovo() { return L.estadoDaFichaInicial(await (await fetch('dados/ficha-inicial.json')).json()); }
+// Abre os dados com proteção: nunca sobrescreve o que está salvo sem antes guardar cópia; se a migração falhar, tenta a cópia.
 async function carregar() {
-  const bruto = localStorage.getItem(CHAVE);
-  if (bruto) {
-    try { estado = L.importar(bruto); return; }
-    catch (e) { console.warn('Dados salvos inválidos, recomeçando', e); }
+  const bruto = lerLS(CHAVE);
+  let copia = copiaGuardada();
+  // Veio de outra versão e ninguém guardou cópia (ex.: de uma versão sem este recurso): guarda o que está salvo antes de mexer.
+  if (L.precisaCopiarNaAbertura({ temDados: !!bruto, versaoGravada: lerLS(CHAVE_VERSAO), versaoApp: VERSAO_APP, copia })) {
+    const nova = L.lerCopia(L.textoDaCopia(L.montarCopia({ dados: bruto, versaoOrigem: lerLS(CHAVE_VERSAO) || 'anterior' })));
+    if (nova && guardarCopia(nova)) copia = nova;
   }
-  const r = await fetch('dados/ficha-inicial.json');
-  estado = L.estadoDaFichaInicial(await r.json());
-  salvar();
+  const pendente = !!copia && !copia.conferida;
+  if (!bruto && !pendente) { estado = await estadoNovo(); gravarLS(CHAVE_VERSAO, VERSAO_APP); salvar(); return; } // 1ª abertura
+  let lido = null, erro = null;
+  if (bruto) { try { lido = L.importar(bruto); } catch (e) { erro = e; console.warn('Dados salvos não abriram', e); } }
+  const d = L.decidirPosCarga({ copia, estado: lido, erro });
+  if (d.acao === 'restaurar') {
+    if (bruto) gravarLS(CHAVE_DESCARTADOS, bruto); // o que estava lá fica guardado à parte
+    estado = copia.estado; salvar();
+    avisoInicial = { texto: d.motivo === 'atualizacao' ? 'Restauramos seus dados de antes da atualização.' : `Seus dados não abriram. Restauramos a última cópia (${L.dataCompleta(L.dataDaCopia(copia))}).`, ms: 7000 };
+    console.warn('Dados restaurados da cópia:', d.problemas.join(', '));
+  } else if (d.acao === 'preservar') {
+    if (bruto) gravarLS(CHAVE_DESCARTADOS, bruto);
+    estado = await estadoNovo(); salvar();
+    avisoInicial = { texto: 'Não consegui ler seus dados antigos. Guardei o que estava salvo à parte e abri com a ficha inicial.', ms: 9000 };
+  } else {
+    estado = lido;
+    if (d.acao === 'ok') avisoInicial = { texto: `Atualizado para ${VERSAO_APP}. Seus dados estão salvos.`, ms: 3500 };
+  }
+  if (pendente && d.acao !== 'preservar') guardarCopia({ ...copia, conferida: true }); // conferida: o aviso não se repete; a cópia fica para restaurar em Mais
+  gravarLS(CHAVE_VERSAO, VERSAO_APP);
 }
 
 // ---------- tela acesa durante o treino (Screen Wake Lock) ----------
@@ -817,7 +846,7 @@ function confirmarFolha(titulo, texto, rotuloOk, perigo = false) {
 function telaMais() {
   const msg = h('div', { class: 'mudo', style: 'margin-top:10px' });
   const campo = h('input', { id: 'nome-mais', maxlength: 30, autocomplete: 'off', placeholder: 'Seu nome', value: estado.nome || '', 'aria-label': 'Como você quer ser chamada?' });
-  const salvarNome = h('button', { class: 'mini', style: 'min-width:96px', disabled: true, onclick: () => {
+  const salvarNome = h('button', { class: 'sec mini', style: 'min-width:96px', disabled: true, onclick: () => {
     const n = L.nomeValido(campo.value);
     if (!n) { avisar('O nome não pode ficar vazio.'); return; }
     estado.nome = n; salvar(); campo.value = n; salvarNome.disabled = true; avisar('Nome salvo.');
@@ -838,6 +867,13 @@ function telaMais() {
   const etapa2 = () => zona.replaceChildren(h('div', { class: 'aviso-perigo' }, 'Última confirmação: tudo será apagado agora e o app volta para a tela do nome. Faça um backup antes se quiser guardar uma cópia.'),
     h('div', { class: 'acoes' }, h('button', { class: 'sec', onclick: etapa0 }, 'Voltar'), h('button', { class: 'perigo', onclick: apagarTudo }, 'Apagar tudo agora')));
   etapa0();
+  const copia = copiaGuardada();
+  const restaurarCopia = copia ? h('button', { class: 'sec', id: 'restaurar-copia', onclick: async () => {
+    const e = copia.estado, quando = L.dataCompleta(L.dataDaCopia(copia));
+    if (!(await confirmarFolha('Restaurar a cópia?', `Vai SUBSTITUIR tudo que está no app agora pelos dados de ${quando} (versão ${copia.versaoOrigem}): ${e.treinos.length} treinos e ${e.historico.length} registros de histórico. O que você fez depois dessa data some. Se quiser, exporte um backup do estado atual antes.`, 'Restaurar', true))) return;
+    gravarLS(CHAVE_DESCARTADOS, L.exportar(estado));
+    estado = copia.estado; salvar(); ultimaBarra.clear(); avisar('Cópia restaurada.'); redesenhar();
+  } }, `Restaurar cópia de antes da atualização (${L.dataCompleta(L.dataDaCopia(copia)).slice(0, 5)})`) : null;
   const lemb = L.lembreteBackup({ ultimoBackup: ultimoBackup(), temHistorico: estado.historico.length > 0 });
   const avisoBackup = lemb.mostrar ? h('div', { class: 'lembrete', id: 'lembrete-backup', role: 'status' },
     h('div', { class: 'cresce' }, h('b', {}, 'Faça um backup'), h('div', { class: 'mudo' }, lemb.motivo === 'nunca' ? 'Você ainda não exportou nenhum backup dos seus treinos.' : `O último backup foi há ${lemb.dias} dias.`)),
@@ -845,7 +881,7 @@ function telaMais() {
   tela.append(h('h1', {}, 'Mais'), h('p', { class: 'sub' }, 'Nome, backup e ajustes'), avisoBackup,
     h('h2', { class: 'mais-sec' }, 'Trocar nome'), h('div', { class: 'card' }, h('div', { class: 'linha' }, campo, salvarNome)),
     h('h2', { class: 'mais-sec' }, 'Backup'), h('div', { class: 'card' }, h('div', { class: 'mudo' }, 'Exporta ou importa um arquivo com fichas, histórico e nome. Importar substitui tudo.'),
-      h('div', { class: 'acoes' }, h('button', { onclick: exportarArquivo }, 'Exportar'), h('button', { class: 'sec', onclick: () => arq.click() }, 'Importar')), arq, msg),
+      h('div', { class: 'acoes' }, h('button', { onclick: exportarArquivo }, 'Exportar'), h('button', { class: 'sec', onclick: () => arq.click() }, 'Importar')), restaurarCopia, arq, msg),
     h('h2', { class: 'mais-sec' }, 'Som e vibração'), h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Avisar o fim do descanso com bipe e vibração'), chave),
     h('h2', { class: 'mais-sec' }, 'Tela'), h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Manter a tela acesa durante o treino'), chaveTela),
     h('h2', { class: 'mais-sec' }, 'Sobre o app'), h('div', { class: 'card' },
@@ -878,7 +914,7 @@ function abrirTecnica(e) {
   montarFolha('Como fazer: ' + e.nome, corpo, h('button', { class: 'grande', onclick: fecharFolha }, 'Entendi'));
 }
 async function apagarTudo() {
-  localStorage.removeItem(CHAVE);
+  for (const k of [CHAVE, CHAVE_COPIA, CHAVE_DESCARTADOS]) localStorage.removeItem(k); // apagar tudo apaga também a cópia
   try { desc = null; tickDescanso(); } catch { /* sem cronômetro */ }
   const r = await fetch('dados/ficha-inicial.json');
   estado = L.estadoDaFichaInicial(await r.json());
@@ -909,9 +945,11 @@ function vigiarVersaoNova(reg) {
 function mostrarFaixaVersao(reg) {
   if ($('#nova-versao')) return;
   const faixa = h('button', { id: 'nova-versao', class: 'faixa-versao', type: 'button', onclick: () => {
+    // 1) guarda a cópia completa dos dados; sem ela, não atualiza (e avisa)
+    if (!guardarCopia(L.montarCopia({ dados: L.exportar(estado), versaoOrigem: VERSAO_APP }))) { avisar('Não consegui guardar a cópia dos seus dados (armazenamento cheio?). Exporte um backup em Mais antes de atualizar.', 7000); return; }
     pediuAtualizar = true; faixa.disabled = true; faixa.textContent = 'Atualizando…';
     reg.waiting?.postMessage({ type: 'SKIP_WAITING' });
-  } }, 'Nova versão disponível — toque para atualizar');
+  } }, h('span', { class: 'faixa-t' }, 'Nova versão disponível — toque para atualizar'), h('small', { class: 'faixa-l' }, 'Antes de atualizar, o app guarda uma cópia dos seus dados.'));
   document.body.prepend(faixa); document.body.classList.add('com-faixa'); // entra no fluxo, acima da tela, sem cobrir o título
 }
 
@@ -920,6 +958,7 @@ async function iniciar() {
   try { tecnicas = await (await fetch('dados/como-fazer.json')).json(); } catch { tecnicas = null; } // sem o arquivo, o botão não aparece
   if (!location.hash) location.hash = '#/';
   desenhar(true);
+  if (avisoInicial) { avisar(avisoInicial.texto, avisoInicial.ms); avisoInicial = null; }
   if ('serviceWorker' in navigator) {
     try {
       const reg = await navigator.serviceWorker.register('sw.js');

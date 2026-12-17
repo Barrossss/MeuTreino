@@ -208,11 +208,59 @@ await passo('Versão nova: faixa só com sw novo esperando; toque recarrega uma 
   if (await js('window.__marca') !== 1) throw new Error('recarregou sozinho antes do toque');
   await tocar('#nova-versao');
   await ate('window.__marca === undefined', 'recarregou depois do toque', 10000);
-  await ate('document.querySelector("#tela").children.length', 'app de volta'); await esperar(2500);
+  await ate('document.querySelector("#tela").children.length', 'app de volta');
+  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.11.1. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
+  const guardada = await js('JSON.parse(localStorage.getItem("meutreino-copia-atualizacao"))');
+  if (!guardada || guardada.conferida !== true || !JSON.parse(guardada.dados).treinos.length || !guardada.versaoOrigem) throw new Error('cópia de antes da atualização não ficou guardada e conferida');
+  await esperar(2500);
   if (await js('!!document.querySelector("#nova-versao")')) throw new Error('faixa continuou depois de atualizar');
   await js('window.__marca2 = 1; 0'); await esperar(2500);
   if (await js('window.__marca2') !== 1) throw new Error('laço de recarga');
   opcoes.sufixoSw = '';
+});
+// ---- cópia de segurança ao atualizar ----
+const COPIA = 'meutreino-copia-atualizacao';
+// guarda uma cópia "esperando conferência" do que está salvo agora, como se a pessoa tivesse tocado na faixa de atualização
+const prepararCopia = () => js(`(() => { const bruto = localStorage.getItem('meutreino:v1'); localStorage.setItem('${COPIA}', JSON.stringify({ formato: 1, versaoOrigem: '0.11.0', criadaEm: new Date().toISOString(), conferida: false, dados: bruto })); return JSON.parse(bruto).nome; })()`);
+const avisoTem = (txt) => `!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes(${JSON.stringify(txt)})`;
+await passo('Atualização com dados corrompidos: restaura a cópia sozinho e avisa', async () => {
+  await pagina('#/'); const nome = await prepararCopia();
+  await js(`localStorage.setItem('meutreino:v1', '{dados quebrados'); 0`); await P('Page.reload');
+  await ate(avisoTem('Restauramos seus dados de antes da atualização'), 'aviso de restauração', 8000); await foto('aviso-restaurado');
+  if (await js("JSON.parse(localStorage.getItem('meutreino:v1')).nome") !== nome) throw new Error('dados não voltaram');
+  if (await js("localStorage.getItem('meutreino:dados-descartados')") !== '{dados quebrados') throw new Error('o conteúdo quebrado não foi guardado à parte');
+  if (await js(`JSON.parse(localStorage.getItem('${COPIA}')).conferida`) !== true) throw new Error('cópia não ficou conferida');
+});
+await passo('Atualização com histórico sumido (dados válidos mas incompletos): restaura', async () => {
+  await pagina('#/');
+  await js(`(() => { const e = JSON.parse(localStorage.getItem('meutreino:v1')); const t = e.treinos[0]; e.historico = ['2026-12-10', '2026-12-03'].map((d, i) => ({ id: 'q' + i, data: d, treinoId: t.id, treinoNome: t.nome, exercicios: [] })); localStorage.setItem('meutreino:v1', JSON.stringify(e)); })()`);
+  await prepararCopia();
+  const antes = await js("JSON.parse(localStorage.getItem('meutreino:v1')).historico.length");
+  await js(`(() => { const e = JSON.parse(localStorage.getItem('meutreino:v1')); e.historico = []; localStorage.setItem('meutreino:v1', JSON.stringify(e)); })()`); await P('Page.reload');
+  await ate(avisoTem('Restauramos seus dados de antes da atualização'), 'aviso de restauração', 8000);
+  if (await js("JSON.parse(localStorage.getItem('meutreino:v1')).historico.length") !== antes) throw new Error('histórico não voltou');
+});
+await passo('Abertura normal com dados ilegíveis: não apaga, tenta a cópia; sem cópia, guarda à parte e avisa', async () => {
+  await js(`localStorage.setItem('meutreino:v1', '{lixo'); 0`); await P('Page.reload'); // há cópia (já conferida): é a "abertura" que falhou
+  await ate(avisoTem('Seus dados não abriram. Restauramos a última cópia'), 'aviso de abertura restaurada', 8000);
+  if (!await js("JSON.parse(localStorage.getItem('meutreino:v1')).treinos.length")) throw new Error('sem dados depois de restaurar');
+  await js(`localStorage.removeItem('${COPIA}'); localStorage.setItem('meutreino:v1', '{lixo2'); 0`); await P('Page.reload');
+  await ate(avisoTem('Não consegui ler seus dados antigos'), 'aviso sem cópia', 8000);
+  if (await js("localStorage.getItem('meutreino:dados-descartados')") !== '{lixo2') throw new Error('dados ilegíveis não foram guardados à parte');
+  if (!await js('document.querySelector("#tela").children.length')) throw new Error('tela vazia');
+});
+await passo('Mais: restaurar a cópia de antes da atualização (com confirmação na folha)', async () => {
+  await pagina('#/'); await P('Page.reload'); await ate('document.querySelector("#abas")', 'app');
+  if (await js('!!document.querySelector("#restaurar-copia")')) throw new Error('opção de restaurar apareceu sem cópia');
+  await js("(() => { const e = JSON.parse(localStorage.getItem('meutreino:v1')); e.nome = 'Mudada'; localStorage.setItem('meutreino:v1', JSON.stringify(e)); })()"); await prepararCopia();
+  await P('Page.reload'); await ate('document.querySelector("#abas")', 'app'); await esperar(300); // cópia pendente com dados ok: só confere
+  await pagina('#/mais'); await ate(tem('h1', 'Mais'), 'mais'); await ate('document.querySelector("#restaurar-copia")', 'botão de restaurar'); await foto('mais-restaurar-copia');
+  await js("(() => { const e = JSON.parse(localStorage.getItem('meutreino:v1')); e.nome = 'Outra'; localStorage.setItem('meutreino:v1', JSON.stringify(e)); })()");
+  await tocar('#restaurar-copia'); await ate('document.querySelector("#folha.aberta")', 'folha de confirmação');
+  await tocar('#folha button', 'Cancelar'); await ate('!document.querySelector("#folha.aberta")', 'cancelou'); await esperar(450);
+  if (await js("JSON.parse(localStorage.getItem('meutreino:v1')).nome") !== 'Outra') throw new Error('cancelar alterou os dados');
+  await tocar('#restaurar-copia'); await ate('document.querySelector("#folha.aberta")', 'folha de novo'); await tocar('#folha button', 'Restaurar');
+  await ate("JSON.parse(localStorage.getItem('meutreino:v1')).nome === 'Mudada'", 'dados da cópia de volta');
 });
 await passo('Fonte maior (iPhone com texto grande): exercício sem cortar e com todas as séries visíveis', async () => {
   const prepara = (n) => js(`(() => { const e = JSON.parse(localStorage.getItem('meutreino:v1')); const t = e.treinos[0]; t.exercicios[0].series = ${n};

@@ -676,3 +676,74 @@ export function precisaConfirmarSaida(rotaAtual, rotaDestino, sessao) {
   const dentro = (r) => r === 'dia' || r === 'ex';
   return dentro(rotaAtual) && !dentro(rotaDestino) && sessaoTemMarcas(sessao);
 }
+
+// ---------- Cópia de segurança ao atualizar (0.11.1) ----------
+// A cópia é o mesmo conteúdo do backup exportado, guardado à parte (só a última), com a versão de origem e a data.
+export const FORMATO_COPIA = 1;
+
+/** Monta o registro da cópia. dados = texto do backup (JSON) ou o estado; vira texto. */
+export function montarCopia({ dados, versaoOrigem, agora = new Date() }) {
+  return { formato: FORMATO_COPIA, versaoOrigem: String(versaoOrigem || 'anterior'), criadaEm: agora.toISOString(), conferida: false,
+    dados: typeof dados === 'string' ? dados : exportar(dados, agora) };
+}
+
+/** Lê o texto guardado da cópia. Devolve a cópia (com `estado` já validado pelo mesmo importador do backup) ou null se não presta. */
+export function lerCopia(texto) {
+  if (typeof texto !== 'string' || !texto) return null;
+  try {
+    const c = JSON.parse(texto);
+    if (!c || c.formato !== FORMATO_COPIA || typeof c.dados !== 'string' || typeof c.criadaEm !== 'string') return null;
+    return { ...c, conferida: c.conferida === true, estado: importar(c.dados) };
+  } catch { return null; }
+}
+
+/** Texto para guardar (sem o estado derivado). */
+export function textoDaCopia(copia) {
+  const { estado, ...resto } = copia;
+  return JSON.stringify(resto);
+}
+
+/** Data AAAA-MM-DD (hora local) em que a cópia foi feita. */
+export const dataDaCopia = (copia) => dataLocal(new Date(copia.criadaEm));
+
+/**
+ * Confere os dados carregados contra a cópia: esquema válido, fichas e histórico presentes
+ * (histórico nunca menor que o da cópia) e o nome mantido. Devolve { ok, problemas: [...] }.
+ */
+export function conferirDados(estado, copia) {
+  const problemas = [];
+  const base = copia?.estado;
+  if (!estado || typeof estado !== 'object') return { ok: false, problemas: ['dados ausentes'] };
+  if (typeof estado.versao !== 'number' || estado.versao > VERSAO_ESQUEMA) problemas.push('esquema inválido');
+  if (!Array.isArray(estado.treinos)) problemas.push('fichas ausentes');
+  if (!Array.isArray(estado.historico)) problemas.push('histórico ausente');
+  if (!Array.isArray(estado.semana) || estado.semana.length !== 7) problemas.push('semana inválida');
+  if (!problemas.length && base) {
+    if (estado.treinos.length < base.treinos.length) problemas.push('fichas a menos');
+    if (base.treinos.length && !estado.treinos.some((t) => Array.isArray(t.exercicios) && t.exercicios.length)) problemas.push('fichas sem exercícios');
+    if (estado.historico.length < base.historico.length) problemas.push('histórico a menos');
+    if (base.nome && !estado.nome) problemas.push('nome perdido');
+  }
+  return { ok: problemas.length === 0, problemas };
+}
+
+/** Antes de carregar: precisa guardar uma cópia do que está salvo? Só se há dados, a versão mudou e não há cópia esperando conferência. */
+export function precisaCopiarNaAbertura({ temDados, versaoGravada, versaoApp, copia }) {
+  if (!temDados) return false;
+  if (copia && !copia.conferida) return false; // a cópia feita ao tocar na faixa já está valendo
+  return versaoGravada !== versaoApp;
+}
+
+/**
+ * Depois de carregar: o que fazer. Entradas: copia (lerCopia ou null), estado (carregado ou null), erro (migração falhou).
+ * Devolve { acao: 'nada' | 'ok' | 'restaurar' | 'preservar', motivo: 'atualizacao' | 'abertura' | null, problemas }.
+ * - restaurar: volta a cópia (a atualização deu problema, ou os dados não abriram).
+ * - preservar: dados ilegíveis e sem cópia: não sobrescrever; guardar o original à parte e avisar.
+ */
+export function decidirPosCarga({ copia, estado, erro }) {
+  const pendente = !!copia && !copia.conferida;
+  if (erro || !estado) return copia ? { acao: 'restaurar', motivo: pendente ? 'atualizacao' : 'abertura', problemas: ['erro ao abrir os dados'] } : { acao: 'preservar', motivo: 'abertura', problemas: ['erro ao abrir os dados'] };
+  if (!pendente) return { acao: 'nada', motivo: null, problemas: [] };
+  const c = conferirDados(estado, copia);
+  return c.ok ? { acao: 'ok', motivo: 'atualizacao', problemas: [] } : { acao: 'restaurar', motivo: 'atualizacao', problemas: c.problemas };
+}
