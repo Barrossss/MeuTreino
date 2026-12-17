@@ -19,12 +19,12 @@ const esfera = (r, mat, p) => { const m = mesh(new THREE.SphereGeometry(r, 16, 1
 const DEGRAU = 0.10;                    // topo dos apoios dos pés (baixos, rente ao chão)
 const ALFA_BAIXO = -10, ALFA_ALTO = 30;  // ângulo do pé: alongamento (calcanhar abaixo) -> contração
 const BX = 0.125;
-const YL = 0.26;                        // altura do braço sob o banco
+const YL = 0.42;                        // altura do braço da alavanca (~45 cm do chão), sob o banco e ao lado dos joelhos
 export default {
   id: 'panturrilha-sentada',
   titulo: 'Panturrilha sentada',
   musculos: ['gluteo'],
-  camera: { pos: [3.1, 2.0, 1.6], alvo: [0, 0.68, 0.5], fov: 36 },
+  camera: { pos: [3.5, 1.75, 1.25], alvo: [0, 0.62, 0.5], fov: 36 },
   async montar(b) {
     const { scene, wp, aim, medidas } = b;
     const { bolaY, pe: Lpe } = medidas;
@@ -97,7 +97,7 @@ export default {
     const ZP = ZARC;                                       // pivô: eixo entre as pernas do arco
     const PV = v(0, YL, ZP);
     const ZCOL = P0.z - 0.13;                              // coluna entre as coxas, logo atrás dos estofados
-    const ZFRENTE = P0.z + 0.62;                           // ponta da base na frente (travessa dos apoios dos pés)
+    const ZFRENTE = ZB + 0.40;                           // ponta da base na frente (travessa dos apoios dos pés)
     const YB = P0.y + C;                                   // altura do centro da viga
 
     // ---- estrutura fixa (preta) ----
@@ -128,7 +128,8 @@ export default {
     // ---- alavanca: peça rígida, desenhada em repouso e girada em torno do pivô ----
     const lev = new THREE.Group(); scene.add(lev);
     // braço cinza horizontal sob o banco, do pivô até a coluna
-    lev.add(rbox(0.065, 0.07, ZCOL - ZP + 0.05, 0.015, GRAFITE, 0, YL, (ZCOL + ZP) / 2));
+    const ZEND = ZB + 0.33;                                // ponta da frente: além da plataforma dos pés
+    lev.add(rbox(0.065, 0.075, ZEND - ZP + 0.04, 0.015, PRETO, 0, YL, (ZEND + ZP) / 2));
     // coluna cinza vertical (entre as coxas) com pino de regulagem
     const yTopCol = YB - 0.035, yBaseCol = YL + 0.035;
     lev.add(rbox(0.05, yTopCol - yBaseCol, 0.06, 0.012, GRAFITE, 0, (yTopCol + yBaseCol) / 2, ZCOL));
@@ -154,26 +155,19 @@ export default {
       lev.add(between(v(x, YB + 0.035, P0.z - 0.075), v(x, YB + 0.035, P0.z + 0.075), 0.012, M.steel));   // base da alça
       grips.push(v(x, yTopo, P0.z));
     }
-    // braço de pesos (lado +x): tubo cinza da ponta da viga para trás e para o lado, quase na horizontal, e o braço preto curto até o pino
-    const sx = 1;
-    const B0 = v(sx * 0.32, YB, P0.z);
-    const B1 = v(sx * 0.40, YB, P0.z - 0.17);
-    lev.add(between(B0, B1, 0.028, GRAFITE));
-    lev.add(rbox(0.09, 0.09, 0.11, 0.02, GRAFITE, B1.x, B1.y, B1.z));
-    const K1 = v(sx * 0.44, YB + 0.02, P0.z - 0.27), K2 = v(sx * 0.46, YB + 0.0, P0.z - 0.33);
-    lev.add(between(B1, K1, 0.03, PRETO)); lev.add(esfera(0.03, PRETO, K1));
-    lev.add(between(K1, K2, 0.03, PRETO)); lev.add(esfera(0.03, PRETO, K2));
-    // pino cromado curto, só um pouco inclinado para cima, com uma anilha preta encaixada
-    const dirP = v(sx * 0.40, 0.40, -0.25).normalize();
-    lev.add(between(K2, K2.clone().addScaledVector(dirP, 0.22), 0.0165, M.steel));
-    const luva = cyl(0.026, 0.06, M.steel, 'y'); luva.position.copy(K2).addScaledVector(dirP, 0.22); luva.quaternion.setFromUnitVectors(v(0, 1, 0), dirP); lev.add(luva);
+    // pino de anilhas: na ponta da FRENTE do braço, à frente dos pés, baixo, inclinado para a frente e para cima
+    const K2 = v(0, YL + 0.02, ZEND + 0.02);
+    lev.add(rbox(0.09, 0.09, 0.07, 0.02, PRETO, 0, YL, ZEND + 0.01));
+    const dirP = v(0, 0.62, 0.78).normalize();
+    lev.add(between(K2, K2.clone().addScaledVector(dirP, 0.52), 0.019, M.steel));
+    const luva = cyl(0.03, 0.09, M.steel, 'y'); luva.position.copy(K2).addScaledVector(dirP, 0.06); luva.quaternion.setFromUnitVectors(v(0, 1, 0), dirP); lev.add(luva);
     const plate = (d, r, esp, mat) => {
       const m = cyl(r, esp, mat, 'y');
       m.position.copy(K2).addScaledVector(dirP, d);
       m.quaternion.setFromUnitVectors(v(0, 1, 0), dirP);
       lev.add(m); return m;
     };
-    const plateRef = plate(0.07, 0.115, 0.045, PRETO); plate(0.07, 0.04, 0.06, BORRACHA);
+    const plateRef = plate(0.17, 0.115, 0.045, PRETO); plate(0.17, 0.04, 0.06, BORRACHA);
     const plateLocal = plateRef.position.clone();
 
     // conferência de colisão e medidas (só com __DEBUG)
