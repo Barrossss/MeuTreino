@@ -86,37 +86,3 @@ test('opções do seletor de carga: 0 a 300 de 1 em 1; valor quebrado entra na p
   assert.equal(L.opcoesCarga(-3).length, 301); assert.equal(L.opcoesCarga('x').length, 301);
 });
 
-test('luz: inclinação vira deslocamento limitado a ±90 px (efeito visível no aparelho); parado fica no centro; valores ruins viram 0', () => {
-  const r = L.luzDeInclinacao({ beta: 45, gamma: 0 });
-  assert.equal(r.x, 0); assert.equal(r.y, 0); assert.equal(r.escala, 1); assert.equal(r.opacidade, L.LUZ_BASE.opacidade);
-  const max = L.luzDeInclinacao({ beta: 170, gamma: 90 });
-  assert.equal(max.x, 90); assert.equal(max.y, 90); assert.ok(max.escala > 1 && max.opacidade > L.LUZ_BASE.opacidade);
-  const min = L.luzDeInclinacao({ beta: -80, gamma: -90 });
-  assert.equal(min.x, -90); assert.equal(min.y, -90);
-  assert.equal(L.luzDeInclinacao({ beta: 45, gamma: 22.5 }).x, 45);
-  assert.equal(L.luzDeInclinacao({ beta: undefined, gamma: undefined }).x, 0);
-  assert.equal(L.luzDeInclinacao(undefined).x, 0);
-  assert.equal(L.luzDeInclinacao({ gamma: 90 }, 30).x, 30);
-});
-
-test('luz: suavização anda em direção ao alvo sem passar, chega nele e então para', () => {
-  const alvo = L.luzDeInclinacao({ beta: 75, gamma: 45 });
-  let a = { ...L.LUZ_BASE }, anterior = 0;
-  for (let i = 0; i < 400 && !L.luzParada(a, alvo); i++) {
-    a = L.suavizarLuz(a, alvo);
-    assert.ok(a.x >= anterior && a.x <= alvo.x); anterior = a.x;
-  }
-  assert.ok(L.luzParada(a, alvo));
-  assert.deepEqual(L.suavizarLuz(a, alvo), a);
-  assert.equal(L.suavizarLuz({ ...L.LUZ_BASE }, alvo, 1).x, alvo.x);
-  const meio = L.suavizarLuz({ ...L.LUZ_BASE }, alvo);
-  assert.ok(meio.x > 0 && meio.x < alvo.x);
-});
-
-test('config luzMovimento: desligada por padrão, vai e volta no backup; backup antigo abre desligado', () => {
-  const e = L.estadoDaFichaInicial(ficha); assert.equal(e.config.luzMovimento, false);
-  e.config.luzMovimento = true;
-  assert.equal(L.importar(L.exportar(e)).config.luzMovimento, true);
-  const antigo = JSON.parse(L.exportar(e)); delete antigo.config;
-  assert.equal(L.importar(JSON.stringify(antigo)).config.luzMovimento, false);
-});

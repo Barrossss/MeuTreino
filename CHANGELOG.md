@@ -128,3 +128,9 @@ Sprint 12, em três etapas.
 
 ## 0.12.1 - 2026-12-17
 - Correção: no iPhone (iOS 26) a tela cheia da 0.12.0 deslocou o app para baixo e a barra de abas ficou sob o indicador de início. Voltamos a barra de status para `black` e o cálculo da barra de baixo ao da 0.11.1 (testado no aparelho). Dados e recursos da 0.12.0 continuam iguais. A linha de diagnóstico em Mais > Sobre continua.
+
+## 0.12.2 - 2026-12-17
+- Correção: o shell (`html`, `body`, `#tela`, `#abas`) volta a ser idêntico ao da 0.11.1: sem `body{height:var(--altura-app)}`, sem `--altura-app` e com o padding da nav calculado só por `paddingInferiorNav`. Barra de status `black`, como na 0.11.1.
+- Removida a luz que acompanha o movimento (interruptor em Mais, sensor, pedido de permissão, camadas `#luz`/`#luz2` e testes). A preferência antiga `config.luzMovimento` é ignorada se existir no backup (sem mudar o esquema).
+- O brilho laranja de Hoje voltou a ser estático, como na 0.11.0: `#tela.com-brilho::before`, 260 px, dentro do `main`.
+- Mais > Sobre: mantida a linha "Tela: …" (modo, innerHeight, screen, topo e base seguros, barra, padding da nav) para conferir no aparelho.

@@ -9,7 +9,7 @@ export const MAX_AQUECIMENTO = 3;
 export const TEMPO_PADRAO = 30;
 
 /** Preferências do app. som: bipe e vibração ao fim do descanso. telaAcesa: manter a tela acesa durante o treino. umaMao: botões principais na metade de baixo. */
-export const CONFIG_PADRAO = { som: true, telaAcesa: true, luzMovimento: false, umaMao: false };
+export const CONFIG_PADRAO = { som: true, telaAcesa: true, umaMao: false };
 
 export function novoId(prefixo = 'id') {
   return prefixo + '-' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
@@ -436,7 +436,7 @@ export function importar(texto) {
   }));
   const sessao = o.sessao && ids.has(o.sessao.treinoId) && o.sessao.feitas && o.sessao.cargas ? normalizarSessao(o.sessao, treinos) : null;
   const nome = ehTexto(o.nome) ? nomeValido(o.nome) : null;
-  const config = { som: o.config?.som !== false, telaAcesa: o.config?.telaAcesa !== false, luzMovimento: o.config?.luzMovimento === true, umaMao: o.config?.umaMao === true }; // chaves novas ausentes = padrão
+  const config = { som: o.config?.som !== false, telaAcesa: o.config?.telaAcesa !== false, umaMao: o.config?.umaMao === true }; // chaves novas ausentes = padrão
   return { versao: VERSAO_ESQUEMA, nome, config, treinos, semana: o.semana, historico: o.historico, sessao };
 }
 
@@ -960,37 +960,6 @@ export function opcoesCarga(atual = null, max = CARGA_MAX) {
   return v;
 }
 
-// ---------- Luz que acompanha o movimento (0.11.1; 0.12.0: efeito maior, segundo brilho e pedido de permissão no toque) ----------
-export const LUZ_MAX = 90; // deslocamento máximo do brilho principal, em px (visível no aparelho)
-export const LUZ_BASE = { x: 0, y: 0, escala: 1, opacidade: 0.18, x2: 0, y2: 0, opacidade2: 0.1 };
-const preso = (v, a, b) => Math.max(a, Math.min(b, v));
-const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
-/** Inclinação do aparelho (beta: frente/trás, gamma: esquerda/direita, em graus) para a posição das duas luzes. O telefone na mão fica perto de beta 45.
- *  A luz principal anda até `max` px; a segunda, menor, anda em sentido contrário (60%), para dar profundidade. */
-export function luzDeInclinacao({ beta, gamma } = {}, max = LUZ_MAX) {
-  const gx = preso(num(gamma), -45, 45) / 45, gy = preso(num(beta) - 45, -30, 30) / 30;
-  const mag = Math.min(1, Math.hypot(gx, gy));
-  return { x: gx * max, y: gy * max, escala: 1 + 0.2 * mag, opacidade: LUZ_BASE.opacidade + 0.14 * mag, x2: -gx * max * 0.6, y2: -gy * max * 0.6, opacidade2: LUZ_BASE.opacidade2 + 0.12 * mag };
-}
-/** Um passo de suavização (lerp) da luz atual em direção ao alvo; k de 0 a 1. Encosta no alvo quando a diferença é mínima. */
-export function suavizarLuz(atual, alvo, k = 0.12) {
-  const passo = (a, b) => (Math.abs(b - a) < 0.01 ? b : a + (b - a) * k);
-  const r = {};
-  for (const c of Object.keys(LUZ_BASE)) r[c] = passo(atual[c] ?? LUZ_BASE[c], alvo[c] ?? LUZ_BASE[c]);
-  return r;
-}
-export const luzParada = (a, b) => Object.keys(LUZ_BASE).every((c) => (a[c] ?? LUZ_BASE[c]) === (b[c] ?? LUZ_BASE[c]));
-
-/** Com a luz ligada, em Hoje: se depois de `esperaMs` nenhum evento do sensor chegou, vale pedir a permissão de novo no próximo toque (uma vez só). */
-export function devePedirPermissaoNoToque({ querLuz, eventos, msDesdeLigada, jaPediu, esperaMs = 1000 }) {
-  return !!querLuz && eventos === 0 && msDesdeLigada >= esperaMs && !jaPediu;
-}
-/** Texto de diagnóstico do sensor (Mais > Sobre, temporário): permissão, quantos eventos chegaram, últimos beta/gamma e "reduzir movimento". */
-export function textoDiagnosticoSensor({ permissao, eventos, beta, gamma, reduzirMovimento, ligada }) {
-  const n = (x) => (typeof x === 'number' && Number.isFinite(x) ? String(Math.round(x * 10) / 10).replace('.', ',') : '—');
-  return `Sensor: luz ${ligada ? 'ligada' : 'desligada'} · permissão ${permissao || 'não pedida nesta abertura'} · eventos ${eventos || 0} · beta ${n(beta)} · gamma ${n(gamma)} · reduzir movimento ${reduzirMovimento ? 'sim' : 'não'}`;
-}
-
 // ---------- Ficha compartilhada por link (0.12.0) ----------
 // Só a ficha (dias, exercícios e a semana): sem histórico, sem nome da pessoa, sem sessão, sem preferências.
 export const FORMATO_FICHA = 1;
@@ -1131,24 +1100,8 @@ export function sincronizarSessao(sessao, treino) {
   return s;
 }
 
-// ---------- Tela cheia no iOS (0.12.0): barra de status translúcida ----------
-/**
- * Medidas do shell, todas lidas em execução (nada fixo de aparelho). Com `black-translucent` + `viewport-fit=cover` o app desenha por baixo da
- * barra de status. No iOS 26 em modo app o WebView pode vir mais curto que a tela (WebKit 301108/316008): então o shell é estendido
- * até a altura real da tela (alturaApp, em px) e a nav continua colada embaixo, reservando só o safe-area de baixo.
- * Devolve { encurtado, barra, alturaApp (px ou null = 100%), padNav (px), padTopo (px, safe-area de cima) }.
- */
-export function medidasShell({ standalone, alturaTela, innerH, safeTop = 0, safeBottom = 0 }) {
-  const encurtado = !!standalone && alturaTela > 0 && innerH < alturaTela - 20 && safeTop > 0;
-  // barra de status: 'por baixo' (translúcida: a página desenha sob ela e o safe-area de cima é > 0), 'separada' (a antiga `black`: o WebView começa abaixo dela e o safe-area de cima é 0)
-  // ou 'navegador' (fora do modo app). Nos dois modos do app o padding sai do env(), então nunca há conteúdo sob a hora nem espaço duplicado.
-  const barra = !standalone ? 'navegador' : safeTop > 0 ? 'por baixo' : (alturaTela - innerH >= 30 ? 'separada' : 'indefinida');
-  // 0.12.1: volta ao comportamento da 0.11.1 (testado no iPhone): sem esticar o app; com o WebView encurtado a nav fica sem padding extra.
-  return { encurtado, barra, alturaApp: null, padNav: encurtado ? 0 : Math.max(0, safeBottom), padTopo: Math.max(0, safeTop) };
-}
-
 /** Linha de diagnóstico temporária (Mais > Sobre), para a pessoa mandar o print e conferirmos no aparelho de verdade. */
 export function textoDiagnosticoTela(m) {
   const n = (x) => (Number.isFinite(x) ? String(Math.round(x * 10) / 10).replace('.', ',') : '—');
-  return `Tela: ${m.standalone ? 'modo app' : 'navegador'} · innerHeight ${n(m.innerH)} · screen ${n(m.alturaTela)} · topo seguro ${n(m.safeTop)} · base segura ${n(m.safeBottom)} · barra: ${m.barra === 'por baixo' ? 'por baixo' : m.barra === 'separada' ? 'separada' : m.barra === 'navegador' ? 'navegador' : 'indefinida'} · padding da nav ${n(m.padNav)} · altura do app ${m.alturaApp ? n(m.alturaApp) : '100%'}${m.encurtado ? ' (WebView encurtado)' : ''}`;
+  return `Tela: ${m.standalone ? 'modo app' : 'navegador'} · innerHeight ${n(m.innerH)} · screen ${n(m.alturaTela)} · topo seguro ${n(m.safeTop)} · base segura ${n(m.safeBottom)} · barra: ${m.barra === 'por baixo' ? 'por baixo' : m.barra === 'separada' ? 'separada' : m.barra === 'navegador' ? 'navegador' : 'indefinida'} · padding da nav ${n(m.padNav)}`;
 }

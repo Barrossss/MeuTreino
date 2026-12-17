@@ -242,7 +242,7 @@ await passo('Versão nova: faixa só com sw novo esperando; toque recarrega uma 
   await tocar('#nova-versao');
   await ate('window.__marca === undefined', 'recarregou depois do toque', 10000);
   await ate('document.querySelector("#tela").children.length', 'app de volta');
-  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.12.1. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
+  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.12.2. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
   const guardada = await js('JSON.parse(localStorage.getItem("meutreino-copia-atualizacao"))');
   if (!guardada || guardada.conferida !== true || !JSON.parse(guardada.dados).treinos.length || !guardada.versaoOrigem) throw new Error('cópia de antes da atualização não ficou guardada e conferida');
   await esperar(2500);
@@ -294,72 +294,6 @@ await passo('Mais: restaurar a cópia de antes da atualização (com confirmaç�
   if (await js("JSON.parse(localStorage.getItem('meutreino:v1')).nome") !== 'Outra') throw new Error('cancelar alterou os dados');
   await tocar('#restaurar-copia'); await ate('document.querySelector("#folha.aberta")', 'folha de novo'); await tocar('#folha button', 'Restaurar');
   await ate("JSON.parse(localStorage.getItem('meutreino:v1')).nome === 'Mudada'", 'dados da cópia de volta');
-});
-await passo('Luz que acompanha o movimento: interruptor pede permissão, mexe só em Hoje e para ao sair', async () => {
-  const luz = () => js('document.querySelector("#luz").style.transform');
-  const inclinar = (beta, gamma) => js(`window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: ${beta}, gamma: ${gamma} })); 0`);
-  // sem permissão pedida sozinha: desligada por padrão, parada
-  await pagina('#/'); await P('Page.reload'); await ate('document.querySelector("#abas")', 'app');
-  await inclinar(80, 40); await esperar(400);
-  if (await luz() !== '') throw new Error('a luz se moveu com a preferência desligada');
-  // Mais: negar volta o interruptor para desligado, com frase curta
-  await pagina('#/mais'); await ate('document.querySelector("#chave-luz")', 'interruptor');
-  await js('DeviceOrientationEvent.requestPermission = async () => "denied"; 0');
-  await tocar('#chave-luz'); await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Sem permissão")', 'frase de permissão negada');
-  if (await js('document.querySelector("#chave-luz").getAttribute("aria-checked")') !== 'false') throw new Error('interruptor ficou ligado depois de negar');
-  if (await js('JSON.parse(localStorage.getItem("meutreino:v1")).config.luzMovimento') !== false) throw new Error('preferência salva como ligada');
-  await js('DeviceOrientationEvent.requestPermission = async () => "granted"; 0');
-  await tocar('#chave-luz'); await ate('document.querySelector("#chave-luz").getAttribute("aria-checked") === "true"', 'ligou depois de permitir');
-  if (await js('JSON.parse(localStorage.getItem("meutreino:v1")).config.luzMovimento') !== true) throw new Error('preferência não foi salva');
-  await js('document.querySelector("#aviso").hidden = true; document.querySelector("#tela").scrollTop = 99999; 0'); await foto('mais-luz');
-  // fora de Hoje não escuta
-  await inclinar(80, 40); await esperar(400);
-  if (await luz() !== '') throw new Error('a luz se moveu fora de Hoje');
-  // em Hoje: acompanha a inclinação, com limite
-  await tocar('#abas a[data-aba="hoje"]'); await ate('document.querySelector("a.card.dia")', 'Hoje');
-  await inclinar(45, 0); await esperar(500); await foto('luz-neutra');
-  await inclinar(75, 45); await ate('parseFloat(document.querySelector("#luz").style.transform.match(/translate3d\\((-?[\\d.]+)px/)[1]) > 85', 'luz desloca ~90 px'); await esperar(300); await js('document.querySelector("#aviso").hidden = true; 0');
-  if (await js('parseFloat(document.querySelector("#luz2").style.transform.match(/translate3d\\((-?[\\d.]+)px/)[1])') >= 0) throw new Error('o 2º brilho deveria andar em sentido contrário');
-  await foto('s12-luz-inclinacao-a');
-  await inclinar(20, -40); await ate('parseFloat(document.querySelector("#luz").style.transform.match(/translate3d\\((-?[\\d.]+)px/)[1]) < -75', 'luz vai para o outro lado'); await esperar(300); await foto('s12-luz-inclinacao-b');
-  const px = await js('parseFloat(document.querySelector("#luz").style.transform.match(/translate3d\\((-?[\\d.]+)px/)[1])');
-  if (Math.abs(px) > 90.1) throw new Error('deslocamento passou do limite: ' + px);
-  if (await js('getComputedStyle(document.querySelector("#luz")).position') !== 'absolute') throw new Error('camada fora do lugar');
-  // sair de Hoje: para e volta ao repouso; voltar a Hoje: escuta de novo
-  await tocar('#abas a[data-aba="progresso"]'); await ate(tem('h1', 'Progresso'), 'progresso');
-  if (await luz() !== '') throw new Error('a luz não voltou ao repouso ao sair de Hoje');
-  await inclinar(80, 40); await esperar(400);
-  if (await luz() !== '') throw new Error('continuou escutando o sensor fora de Hoje');
-  await tocar('#abas a[data-aba="hoje"]'); await ate('document.querySelector("a.card.dia")', 'Hoje de novo');
-  await inclinar(75, 45); await ate('document.querySelector("#luz").style.transform !== ""', 'voltou a escutar em Hoje');
-  // desligar pelo interruptor
-  await js('localStorage.setItem("x","y"); 0'); await tocar('#abas a[data-aba="mais"]'); await ate('document.querySelector("#chave-luz")', 'interruptor'); await tocar('#chave-luz');
-  await ate('document.querySelector("#chave-luz").getAttribute("aria-checked") === "false"', 'desligou');
-});
-await passo('Luz sem eventos: depois de ~1 s o 1º toque em Hoje pede a permissão de novo e a luz passa a mover; diagnóstico do sensor e aviso de "Reduzir movimento" em Mais', async () => {
-  const inclinar = (beta, gamma) => js(`window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: ${beta}, gamma: ${gamma} })); 0`);
-  const luz = () => js('document.querySelector("#luz").style.transform');
-  await js(`(() => { const e = JSON.parse(localStorage.getItem('meutreino:v1')); e.config.luzMovimento = true; e.sessao = null; localStorage.setItem('meutreino:v1', JSON.stringify(e)); })()`);
-  const id = (await P('Page.addScriptToEvaluateOnNewDocument', { source: "window.__pedidos = 0; DeviceOrientationEvent.requestPermission = async () => { window.__pedidos++; return 'granted'; }" })).identifier;
-  await pagina('#/'); await P('Page.reload'); await ate('document.querySelector("a.card.dia")', 'Hoje'); await esperar(1400);
-  if (await luz() !== '') throw new Error('a luz mexeu sem nenhum evento');
-  if (await js('window.__pedidos') !== 0) throw new Error('pediu a permissão antes do toque');
-  await tocar('h1'); await ate('window.__pedidos === 1', 'toque pediu a permissão de novo');
-  await inclinar(75, 45); await ate('document.querySelector("#luz").style.transform !== ""', 'luz passou a mover depois do toque');
-  await tocar('h1'); await esperar(300);
-  if (await js('window.__pedidos') !== 1) throw new Error('pediu mais de uma vez');
-  await pagina('#/mais'); await ate('document.querySelector("#diagnostico-sensor")', 'diagnóstico do sensor');
-  await ate('/permissão granted · eventos [1-9]/.test(document.querySelector("#diagnostico-sensor").textContent)', 'diagnóstico mostra permissão e eventos');
-  if (!/beta 75 · gamma 45 · reduzir movimento não/.test(await js('document.querySelector("#diagnostico-sensor").textContent'))) throw new Error('beta/gamma no diagnóstico');
-  if (await js('!!document.querySelector("#aviso-reduzir")')) throw new Error('aviso de reduzir movimento sem o ajuste ligado');
-  // "Reduzir movimento" ligado: aviso em Mais e a luz fica parada em Hoje
-  await P('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
-  await P('Page.reload'); await ate('document.querySelector("#abas")', 'app'); await pagina('#/mais'); await ate('document.querySelector("#aviso-reduzir")', 'aviso de reduzir movimento');
-  if (!(await js('document.querySelector("#aviso-reduzir").textContent')).includes('Reduzir movimento')) throw new Error('texto do aviso');
-  await pagina('#/'); await ate('document.querySelector("a.card.dia")', 'Hoje'); await inclinar(75, 45); await esperar(500);
-  if (await luz() !== '') throw new Error('a luz mexeu com reduzir movimento ligado');
-  await P('Emulation.setEmulatedMedia', { features: [] }); await P('Page.removeScriptToEvaluateOnNewDocument', { identifier: id });
-  await js(`(() => { const e = JSON.parse(localStorage.getItem('meutreino:v1')); e.config.luzMovimento = false; localStorage.setItem('meutreino:v1', JSON.stringify(e)); })()`); await P('Page.reload'); await ate('document.querySelector("#abas")', 'app');
 });
 await passo('Fonte maior (iPhone com texto grande): exercício sem cortar e com todas as séries visíveis', async () => {
   const prepara = (n) => js(`(() => { const e = JSON.parse(localStorage.getItem('meutreino:v1')); const t = e.treinos[0]; t.exercicios[0].series = ${n};
@@ -717,9 +651,9 @@ await passo('Telas novas em 375×667 com fonte grande: tela do dia com supersér
   await js("document.documentElement.style.fontSize = ''; 0"); await tamanhoTela(430, 932);
 });
 
-await passo('Barra de status black (0.12.1, igual à 0.11.1): nav colada embaixo e conteúdo fora da barra, em vários perfis de aparelho', async () => {
+await passo('Barra de status black (0.12.2, igual à 0.11.1): nav colada embaixo e conteúdo fora da barra, em vários perfis de aparelho', async () => {
   const meta = fs.readFileSync(new URL('../app/index.html', import.meta.url), 'utf8');
-  if (!meta.includes('apple-mobile-web-app-status-bar-style" content="black"')) throw new Error('meta da barra de status deve ser black (0.12.1)');
+  if (!meta.includes('apple-mobile-web-app-status-bar-style" content="black"')) throw new Error('meta da barra de status deve ser black (0.12.2)');
   let scriptStandalone = null;
   const perfil = async (rot, { w, h2, telaH, top, bottom, standalone }) => {
     if (scriptStandalone) await P('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptStandalone });
@@ -728,28 +662,28 @@ await passo('Barra de status black (0.12.1, igual à 0.11.1): nav colada embaixo
     await P('Emulation.setDeviceMetricsOverride', { width: w, height: h2, screenWidth: w, screenHeight: telaH, deviceScaleFactor: 2, mobile: true });
     tamanho = w + 'x' + h2;
     await alterar('(e) => { e.sessao = null; }'); await pagina('#/'); await P('Page.reload'); await ate('document.querySelector("a.card.dia")', 'Hoje (' + rot + ')'); await esperar(600);
-    const m = await js(`(() => { const n = document.querySelector('#abas').getBoundingClientRect(), t = document.querySelector('#tela'), h = document.querySelector('h1').getBoundingClientRect(), l = document.querySelector('#luz').getBoundingClientRect();
-      return { innerH: innerHeight, screenH: screen.height, navBase: n.bottom, navPad: parseFloat(getComputedStyle(document.querySelector('#abas')).paddingBottom) - 6, altura: document.documentElement.style.getPropertyValue('--altura-app'),
-        corpo: document.body.getBoundingClientRect().height, h1Topo: h.top, luzTopo: l.top, mainTopo: t.getBoundingClientRect().top }; })()`);
+    const m = await js(`(() => { const n = document.querySelector('#abas').getBoundingClientRect(), t = document.querySelector('#tela'), h = document.querySelector('h1').getBoundingClientRect();
+      return { innerH: innerHeight, screenH: screen.height, navBase: n.bottom, navPad: parseFloat(getComputedStyle(document.querySelector('#abas')).paddingBottom) - 6,
+        corpo: document.body.getBoundingClientRect().height, h1Topo: h.top, mainTopo: t.getBoundingClientRect().top }; })()`);
     return m;
   };
   const err = (rot, m, msg) => { throw new Error(rot + ': ' + msg + ' ' + JSON.stringify(m)); };
   let m = await perfil('iPhone 15 normal', { w: 393, h2: 852, telaH: 852, top: 59, bottom: 34, standalone: true });
-  if (m.altura !== '' || Math.abs(m.navBase - 852) > 1 || m.navPad < 33.5 || m.h1Topo < 59 || m.luzTopo > 0 || m.mainTopo !== 0) err('normal', m, 'layout');
+  if (Math.abs(m.navBase - 852) > 1 || m.navPad < 33.5 || m.h1Topo < 59 || m.mainTopo !== 0) err('normal', m, 'layout');
   await foto('s12-hoje-safe-area');
   m = await perfil('iPhone 15 encurtado', { w: 393, h2: 793, telaH: 852, top: 59, bottom: 34, standalone: true });
-  if (m.altura !== '' || Math.abs(m.navBase - 793) > 1 || m.navPad > 0.5 || m.h1Topo < 59) err('encurtado', m, 'layout (0.12.1: sem esticar, nav sem padding extra)');
+  if (Math.abs(m.navBase - 793) > 1 || m.navPad > 0.5 || m.h1Topo < 59) err('encurtado', m, 'layout (0.12.2: sem esticar, nav sem padding extra)');
   m = await perfil('iPhone SE', { w: 375, h2: 667, telaH: 667, top: 20, bottom: 0, standalone: true });
-  if (m.altura !== '' || Math.abs(m.navBase - 667) > 1 || m.navPad > 0.5 || m.h1Topo < 20) err('SE', m, 'layout');
+  if (Math.abs(m.navBase - 667) > 1 || m.navPad > 0.5 || m.h1Topo < 20) err('SE', m, 'layout');
   m = await perfil('Android S22', { w: 360, h2: 780, telaH: 780, top: 0, bottom: 0, standalone: true });
-  if (m.altura !== '' || Math.abs(m.navBase - 780) > 1) err('S22', m, 'layout');
+  if (Math.abs(m.navBase - 780) > 1) err('S22', m, 'layout');
   // iOS ainda com a barra `black` antiga (guardada na instalação): WebView começa abaixo da barra (safe-area de cima 0), sem espaço duplicado
   m = await perfil('barra separada (black antiga)', { w: 393, h2: 806, telaH: 852, top: 0, bottom: 34, standalone: true });
-  if (m.altura !== '' || Math.abs(m.navBase - 806) > 1 || m.navPad < 33.5 || m.h1Topo > 40 || m.mainTopo !== 0) err('separada', m, 'layout');
-  if (!(await js('document.querySelector("#abas").getBoundingClientRect().height')) || await js('document.querySelector("#luz").getBoundingClientRect().top') > 0) err('separada', m, 'luz/nav');
+  if (Math.abs(m.navBase - 806) > 1 || m.navPad < 33.5 || m.h1Topo > 40 || m.mainTopo !== 0) err('separada', m, 'layout');
+  if (!(await js('document.querySelector("#abas").getBoundingClientRect().height'))) err('separada', m, 'nav');
   await foto('s12-hoje-barra-separada');
   m = await perfil('navegador comum', { w: 393, h2: 660, telaH: 852, top: 0, bottom: 0, standalone: false });
-  if (m.altura !== '' || Math.abs(m.navBase - 660) > 1) err('navegador', m, 'layout');
+  if (Math.abs(m.navBase - 660) > 1) err('navegador', m, 'layout');
   // diagnóstico temporário em Mais > Sobre
   await pagina('#/mais'); await ate('document.querySelector("#diagnostico-tela")', 'diagnóstico');
   const d = await js('document.querySelector("#diagnostico-tela").textContent');
