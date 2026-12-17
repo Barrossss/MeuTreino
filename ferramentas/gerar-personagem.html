@@ -37,7 +37,7 @@ try {
     for (const l of ['l', 'r']) {
       const s = l === 'l' ? 1 : -1;
       const sh = b.wp('upperarm_' + l);
-      const alvo = sh.clone().add(v(s * 0.115, -(b.medidas.braco + b.medidas.antebraco) * 0.98, 0.0));
+      const alvo = sh.clone().add(v(s * 0.175, -(b.medidas.braco + b.medidas.antebraco) * 0.98, 0.0));
       b.braco(l, alvo, v(s * 0.3, -0.2, -1));
     }
     b.cabeca(0);

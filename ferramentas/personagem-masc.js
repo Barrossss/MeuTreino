@@ -9,7 +9,7 @@ const URL_CABELO_MASC = new URL('./modelos/cabelo_masc_curto.glb', import.meta.u
 
 // Short: do osso da pelve até `ACIMA_JOELHO` metros acima do joelho. Folga cresce do cós para a barra.
 const ACIMA_JOELHO = 0.11;
-const FOLGA_COS = 0.006, FOLGA_BARRA = 0.015;
+const FOLGA_COS = 0.004, FOLGA_BARRA = 0.007;
 const COR_SHORT = 0x2c2f35;
 
 function criarShort(corpo, bones) {
@@ -48,7 +48,7 @@ function criarShort(corpo, bones) {
       const folga = FOLGA_COS + (FOLGA_BARRA - FOLGA_COS) * t;
       // afasta pela normal, mas só no plano horizontal (o short não "incha" para cima/baixo)
       const h = new THREE.Vector3(nn.x, 0, nn.z); if (h.lengthSq() > 1e-4) h.normalize(); else h.set(0, 0, 0);
-      v.addScaledVector(nn.lerp(h, 0.5).normalize(), folga);
+      v.addScaledVector(nn.lerp(h, 0.15).normalize(), folga);
       v.y = Math.min(Math.max(v.y, yBarra), yCos);            // borda reta
       mapa.set(i, P.length / 3);
       P.push(v.x, v.y, v.z); N.push(nn.x, nn.y, nn.z); U.push(uv.getX(i), uv.getY(i));
