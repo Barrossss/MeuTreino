@@ -88,6 +88,7 @@ export function estadoDaFichaInicial(ficha) {
     id: t.id,
     nome: t.nome,
     descricao: t.descricao || '',
+    ...(['perna', 'braco', 'halter'].includes(t.icone) ? { icone: t.icone } : {}),
     exercicios: (t.exercicios || []).map((e) => normalizarExercicio({ ...e, id: e.id || (e.anim ? t.id + '-' + e.anim : novoId('ex')) })),
   }));
   const sem = ficha.semana || {};

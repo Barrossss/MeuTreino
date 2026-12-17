@@ -1,6 +1,6 @@
 {
   "treinos": [
-    { "id": "masc-dia-1", "nome": "Dia 1", "descricao": "Costas, posterior de ombro e bíceps", "exercicios": [
+    { "id": "masc-dia-1", "nome": "Dia 1", "icone": "braco", "descricao": "Costas, posterior de ombro e bíceps", "exercicios": [
       { "id": "masc-d1-puxada-frontal-aberta", "nome": "Puxada frontal aberta", "series": 3, "reps": "10-12", "anim": "masc/puxada-frontal-aberta" },
       { "id": "masc-d1-remada-baixa-triangulo", "nome": "Remada baixa com triângulo", "series": 3, "reps": "10-12", "anim": "masc/remada-baixa-triangulo" },
       { "id": "masc-d1-remada-serrote", "nome": "Remada serrote", "series": 3, "reps": "10-12", "anim": "masc/remada-serrote" },
@@ -9,7 +9,7 @@
       { "id": "masc-d1-rosca-polia-barra-w", "nome": "Rosca na polia com barra W", "series": 3, "reps": "10-12", "anim": "masc/rosca-polia-barra-w" },
       { "id": "masc-d1-rosca-martelo", "nome": "Rosca martelo", "series": 3, "reps": "10-12", "nota": "Alternada, um braço de cada vez.", "anim": "masc/rosca-martelo" }
     ]},
-    { "id": "masc-dia-2", "nome": "Dia 2", "descricao": "Perna e ombro", "exercicios": [
+    { "id": "masc-dia-2", "nome": "Dia 2", "icone": "perna", "descricao": "Perna e ombro", "exercicios": [
       { "id": "masc-d2-agachamento-hack", "nome": "Agachamento no hack", "series": 3, "reps": "10-12", "anim": "masc/agachamento-hack" },
       { "id": "masc-d2-leg-press-45", "nome": "Leg press 45°", "series": 3, "reps": "10-12", "anim": "masc/leg-press-45" },
       { "id": "masc-d2-mesa-flexora", "nome": "Mesa flexora", "series": 3, "reps": "10-12", "anim": "masc/mesa-flexora" },
@@ -19,7 +19,7 @@
       { "id": "masc-d2-desenvolvimento-halteres", "nome": "Desenvolvimento com halteres", "series": 3, "reps": "10-12", "anim": "masc/desenvolvimento-halteres" },
       { "id": "masc-d2-encolhimento-halteres", "nome": "Encolhimento com halteres", "series": 3, "reps": "10-12", "anim": "masc/encolhimento-halteres" }
     ]},
-    { "id": "masc-dia-3", "nome": "Dia 3", "descricao": "Peito e tríceps", "exercicios": [
+    { "id": "masc-dia-3", "nome": "Dia 3", "icone": "braco", "descricao": "Peito e tríceps", "exercicios": [
       { "id": "masc-d3-supino-inclinado-halteres", "nome": "Supino inclinado com halteres", "series": 3, "reps": "10-12", "anim": "masc/supino-inclinado-halteres" },
       { "id": "masc-d3-voador", "nome": "Voador", "series": 3, "reps": "10-12", "anim": "masc/voador" },
       { "id": "masc-d3-crossover-polia-alta", "nome": "Crossover polia alta", "series": 3, "reps": "10-12", "anim": "masc/crossover-polia-alta" },

@@ -103,3 +103,10 @@ test('opcoesDeTroca e fichas: a ficha masculina oferece as animações masc/', (
   assert.ok(L.FICHAS.feminina.resumo && L.FICHAS.masculina.resumo);
   for (const f of Object.values(L.FICHAS)) assert.ok(existsSync(new URL('../app/' + f.arquivo, import.meta.url)));
 });
+
+test('ícones dos dias masculinos: Dia 1 e 3 de membros superiores (braco), Dia 2 perna; texto da puxada correto', () => {
+  const s = L.estadoDaFichaInicial(masc());
+  assert.deepEqual(s.treinos.map(L.iconeDoTreino), ['braco', 'perna', 'braco']);
+  assert.ok(guia['masc/puxada-frontal-aberta'].execucao.some((x) => x.includes('parte de cima do peito')));
+  assert.ok(!JSON.stringify(guia['masc/puxada-frontal-aberta']).includes('queixo'));
+});
