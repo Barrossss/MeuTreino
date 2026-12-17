@@ -1,11 +1,13 @@
 // Service worker do MeuTreino: guarda o app e as animações para uso offline.
-const VERSAO = 'meutreino-v14';
+const VERSAO = 'meutreino-v15';
 const BASE = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/app.js', 'js/logica.js', 'dados/ficha-inicial.json', 'dados/como-fazer.json',
   'icones/icone-192.png', 'icones/icone-512.png', 'icones/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(BASE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(BASE)));
+  // não chama skipWaiting sozinho: a versão nova espera até a pessoa tocar em "atualizar" (mensagem SKIP_WAITING)
 });
+self.addEventListener('message', (e) => { if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSAO).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });

@@ -17,18 +17,38 @@ export function dataLocal(d = new Date()) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-/** Converte "20", "22,5", "20 kg" em número; vazio ou inválido vira null. */
-export function lerCarga(texto) {
+/**
+ * Lê um número escrito à brasileira ou à americana: "42,5", "42.5", "1.250,5", "20 kg".
+ * Vírgula ou ponto único = decimal; se tiver os dois, o último é o decimal. Vazio ou inválido vira null.
+ */
+export function lerNumeroBR(texto) {
   if (texto === null || texto === undefined) return null;
   if (typeof texto === 'number') return Number.isFinite(texto) && texto >= 0 ? texto : null;
-  const m = String(texto).replace(',', '.').match(/\d+(\.\d+)?/);
+  const m = String(texto).replace(/\s/g, '').match(/\d[\d.,]*/);
   if (!m) return null;
-  return parseFloat(m[0]);
+  let t = m[0].replace(/[.,]+$/, '');
+  const ult = Math.max(t.lastIndexOf(','), t.lastIndexOf('.'));
+  if (ult >= 0) {
+    const inteiro = t.slice(0, ult).replace(/[.,]/g, ''), dec = t.slice(ult + 1);
+    t = inteiro + '.' + dec;
+  }
+  const n = parseFloat(t);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Converte "20", "22,5", "22.5", "20 kg" em número; vazio ou inválido vira null. */
+export function lerCarga(texto) { return lerNumeroBR(texto); }
+
+/** Número em pt-BR para texto ou campo: 42.5 vira "42,5"; até 2 casas; null vira "". */
+export function numeroParaCampo(n) {
+  if (n === null || n === undefined || n === '' || !Number.isFinite(Number(n))) return '';
+  return String(Math.round(Number(n) * 100) / 100).replace('.', ',');
 }
 
 export function formatarCarga(n) {
   if (n === null || n === undefined || n === '') return '—';
-  return String(n).replace('.', ',') + ' kg';
+  const t = numeroParaCampo(n);
+  return t === '' ? '—' : t + ' kg';
 }
 
 export function estadoVazio() {
@@ -478,7 +498,7 @@ export function rotulosEixoX(datas, max = 4) {
 }
 
 /** "5,5" sem a unidade, para o eixo (inteiros sem vírgula). */
-export function numeroBR(n) { return String(Math.round(n * 100) / 100).replace('.', ','); }
+export function numeroBR(n) { return numeroParaCampo(n); }
 
 /** "+2,5 kg", "−1 kg" ou "0 kg". */
 export function formatarVariacao(v) {
@@ -623,4 +643,36 @@ export function recordesRecentes(historico, limite = Infinity) {
     for (const x of recordesDoDia(historico, r)) mais.set(x.nome, { nome: x.nome, carga: x.carga, anterior: x.anterior, data: r.data, quando: quando(r) });
   }
   return [...mais.values()].sort((a, b) => b.quando.localeCompare(a.quando)).slice(0, limite).map(({ quando: _q, ...x }) => x);
+}
+
+
+// ---------- Sprint 11: confiança ----------
+export const DIAS_LEMBRETE_BACKUP = 30;
+const diasEntre = (a, b) => {
+  const [a1, m1, d1] = a.split('-').map(Number), [a2, m2, d2] = b.split('-').map(Number);
+  return Math.round((Date.UTC(a2, m2 - 1, d2) - Date.UTC(a1, m1 - 1, d1)) / 86400000);
+};
+
+/**
+ * Lembrete de backup (Mais). ultimoBackup: AAAA-MM-DD ou null. Avisa se passou de 30 dias,
+ * ou se nunca exportou e já existe histórico de treino. Sem histórico e sem backup, não incomoda.
+ * Devolve { mostrar, motivo: 'antigo' | 'nunca' | null, dias }.
+ */
+export function lembreteBackup({ ultimoBackup, temHistorico, hoje = dataLocal() }) {
+  const valido = typeof ultimoBackup === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ultimoBackup);
+  if (!valido) return temHistorico ? { mostrar: true, motivo: 'nunca', dias: null } : { mostrar: false, motivo: null, dias: null };
+  const dias = diasEntre(ultimoBackup, hoje);
+  return dias > DIAS_LEMBRETE_BACKUP ? { mostrar: true, motivo: 'antigo', dias } : { mostrar: false, motivo: null, dias: Math.max(0, dias) };
+}
+
+/** Faixa de versão nova: só quando já há um service worker controlando a página E existe um novo esperando (nunca na 1ª instalação). */
+export function mostrarAvisoVersao({ temControlador, temEsperando }) { return !!temControlador && !!temEsperando; }
+
+/** Recarga por troca de service worker: só se a pessoa pediu e ainda não recarregamos (evita laço de recarga). */
+export function deveRecarregar({ pediu, jaRecarregou }) { return !!pediu && !jaRecarregou; }
+
+/** Pergunta antes de sair do treino (dia/exercício) para outra área com séries marcadas e treino não concluído. */
+export function precisaConfirmarSaida(rotaAtual, rotaDestino, sessao) {
+  const dentro = (r) => r === 'dia' || r === 'ex';
+  return dentro(rotaAtual) && !dentro(rotaDestino) && sessaoTemMarcas(sessao);
 }

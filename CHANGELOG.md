@@ -71,3 +71,13 @@
 - Descanso padrão por exercício na edição, com atalhos de 60, 90 e 120 s; o cronômetro usa esse valor.
 - Duplicar dia ("Nome (cópia)"), criar dia e excluir dia com confirmação na folha do app. O histórico fica intacto e o último dia não pode ser excluído.
 - Dados: o formato não mudou (esquema continua 1). Backups e dados da 0.7.1 e 0.9.0 abrem sem perda. Service worker meutreino-v14.
+
+## 0.11.0 - 2026-12-17 (Sprint 11: acabamento e confiança)
+- Números em pt-BR em todo lugar: carga com vírgula (42,5), inclusive no campo ao tocar na sugestão. O campo aceita "42,5" e "42.5" e guarda número (`lerNumeroBR`, `numeroParaCampo`).
+- Lembrete de backup em Mais: aparece com mais de 30 dias do último backup, ou se nunca exportou e já há histórico. A data fica em `meutreino:ultimo-backup` (fora do estado e do backup).
+- Aviso de versão nova: faixa "Nova versão disponível — toque para atualizar". O service worker novo espera (não chama mais `skipWaiting` sozinho); ao tocar, recebe `SKIP_WAITING` e a página recarrega uma única vez. Não aparece na 1ª instalação nem recarrega sozinho.
+- Acessibilidade: texto em `rem` com a raiz em `font: -apple-system-body` (cresce com o tamanho de fonte do iPhone), foco visível, áreas de toque de 44 px (calendário, chaves, "ver todos", sugestão e pontos do gráfico), botão fechar (X) nas folhas, `aria-current` nas abas, botões desativados mais legíveis.
+- Proteção contra perda: confirmação (na folha do app) ao sair de um treino com séries marcadas, ao importar backup, ao excluir exercício, ao limpar marcações, ao concluir incompleto, ao excluir registro do histórico e ao trocar de treino em andamento. Não há mais `confirm()`/`alert()` nativo.
+- Correção: a palavra "null" aparecia solta na tela do exercício (sem anotação).
+- Testes de tela automáticos: `node testes/telas.mjs` abre o app no Chrome/Edge instalado (CDP, sem dependências), percorre as telas principais, o fluxo real de versão nova do service worker e falha se houver erro no console. `CAPTURAS=pasta` salva imagens.
+- Dados: o esquema continua 1 (nenhum campo novo no estado). Dados da 0.7.1 e 0.10.0 e backups antigos abrem sem perda. Service worker meutreino-v15.
