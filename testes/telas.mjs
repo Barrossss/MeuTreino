@@ -604,7 +604,7 @@ await passo('Link de ficha inválido ou corrompido: aviso amigável, nunca tela 
 });
 
 await passo('Resumo do treino: Compartilhar gera a imagem PNG (baixa se não houver compartilhar nativo; usa o arquivo quando há)', async () => {
-  await alterar(`(e) => { (${base0})(e); e.nome = 'Ana'; const t = e.treinos[0], x = t.exercicios[0];
+  await alterar(`(e) => { (${base0})(e); e.nome = 'Ana'; e.treinos[0].nome = 'Dia 1'; const t = e.treinos[0], x = t.exercicios[0];
     const reg = (id, data, c) => ({ id, data, treinoId: t.id, treinoNome: t.nome, iniciadoEm: data + 'T10:00:00.000Z', concluidoEm: data + 'T10:52:00.000Z', exercicios: [{ id: x.id, nome: x.nome, carga: c, seriesFeitas: 4, seriesTotal: 4, reps: '10-12' }, { id: 'y', nome: 'Agachamento no smith', carga: 60, seriesFeitas: 3, seriesTotal: 3, reps: '10-12' }] });
     e.historico = [reg('r2', '2026-12-17', 120), reg('r1', '2026-12-10', 100)]; }`); await recarregar();
   await js(`window.__blobs = []; const orig = URL.createObjectURL.bind(URL); URL.createObjectURL = (b) => { window.__blobs.push(b); return orig(b); };

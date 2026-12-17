@@ -95,3 +95,26 @@
 - Ajustes finais: a carga passou a ser um seletor nativo (`<select>` de 0 a 300 kg, de 1 em 1; no iPhone abre a roleta do sistema), do mesmo tamanho do campo de descanso, no lugar da roleta embutida (removida). Valor antigo quebrado (42,5) vira opção extra já selecionada. Ícone do Dia 2 é o haltere diagonal. "Continuar treino" fica só com a borda laranja, sem degradê (o degradê é do cartão "Recomendado hoje").
 - Luz que acompanha o movimento (Hoje): o brilho laranja atrás de "Olá, Nome" agora é uma camada própria que se desloca até 36 px (e varia leve de tamanho e intensidade) conforme a inclinação do telefone (`deviceorientation`, suavizado com lerp). Só mexe em `transform`/`opacity`; escuta o sensor apenas com a tela Hoje aberta e visível e para ao sair. Interruptor em Mais ("Luz que acompanha o movimento"), desligado por padrão; ligar pede a permissão do iOS dentro do toque e, se negada, volta a desligado com uma frase. Guarda só a preferência (`config.luzMovimento`; esquema continua 1). Sem sensor ou com "reduzir movimento", a luz fica parada.
 - Sugestão de carga mais suave: +1 kg até 20 kg e +2 kg acima, em kg inteiros, e mostra quanto sobe: "Que tal 47 kg hoje? (+2 kg)".
+
+## 0.12.0 - 2026-12-17
+Sprint 12, em três etapas.
+
+**Etapa 1: treino na academia**
+- **Supersérie**: na edição do exercício, "Fazer junto com o próximo" junta dois exercícios seguidos (só pares). No treino do dia eles aparecem agrupados ("Supersérie A", A1/A2). O fluxo alterna A1 → A2 sem descanso e, depois de A2, faz um descanso só, o do segundo exercício, e volta ao A1. Desfazer a chave volta tudo ao normal. Mexer na ordem ou apagar exercícios corrige marcas sem par.
+- **Aquecimento** (0 a 3 séries por exercício): círculos tracejados com "A" antes das séries. Não contam no progresso, no volume, no recorde, na sugestão de carga, no "Última vez" nem no histórico, e não abrem descanso.
+- **Exercício por tempo** (prancha e afins): o tipo do exercício vira "Repetições" ou "Tempo (s)". A tela mostra um cronômetro com contagem regressiva do tempo alvo, iniciar/pausar/continuar e, no fim, bipe e vibração (só com "Som e vibração" ligado). Marcar a série guarda o tempo feito (o contado ou, sem cronômetro, o alvo). Histórico, evolução, gráfico e recordes mostram segundos em vez de kg.
+- **Trocar hoje**: cada exercício do treino do dia tem "Trocar hoje", que abre uma folha com os outros exercícios da ficha do dia e as 21 animações conhecidas. A troca vale só para o treino em andamento (a ficha e a carga da ficha não mudam), só antes de marcar séries, e o histórico registra o exercício feito de verdade. "Voltar ao da ficha" desfaz.
+- **Modo uma mão** (Mais): na tela do exercício, séries, descanso e anterior/próximo ficam numa barra fixa na metade de baixo; o topo fica só com o título e as informações.
+
+**Etapa 2: ficha pelo professor, sem servidor**
+- **Compartilhar ficha** (Fichas): gera um link com a ficha inteira dentro do endereço (`#/importar-ficha/z.…`: JSON curto, compactado com `CompressionStream('deflate-raw')` quando existe, em base64url, com campo de versão) e um QR code em SVG desenhado por gerador próprio (`app/js/qr.js`, sem biblioteca e sem rede). Só vai a ficha (dias, exercícios, semana): sem histórico, sem nome, sem preferências. Botões "Copiar link" e "Compartilhar" (quando o aparelho tem `navigator.share`).
+- **Abrir o link**: mostra a prévia (dias e exercícios) e "Substituir a minha ficha?", com Substituir, Adicionar como novos dias e Cancelar. Antes de substituir, guarda a cópia de segurança (a mesma da atualização, marcada como "ficha"; em Mais aparece "Restaurar a ficha de antes de importar"). O histórico e o nome continuam. Link quebrado, cortado, de outra coisa ou de versão mais nova mostra um aviso amigável. Quem ainda não informou o nome informa e segue para a prévia.
+- **Compartilhar meu treino**: no resumo do treino, "Compartilhar" gera uma imagem PNG de 1080×1350 (canvas, paleta do app) com o dia, a duração, as séries, o volume e até 3 recordes. Leva só o nome escolhido no app. Usa `navigator.share` com arquivo; sem isso, baixa a imagem. A imagem é gerada ao abrir o resumo, para o compartilhar do iPhone aceitar o toque.
+
+**Etapa 3: sobras da 0.11**
+- O contador do topo do exercício agora é "1/6" e nunca é cortado, mesmo com fonte muito grande.
+- O gesto/botão voltar do sistema pede a mesma confirmação ao sair de um treino com séries marcadas e não concluído (a tela fica onde está até a pessoa confirmar).
+
+**Dados**
+- Esquema 2. Exercício ganha `aquecimento`, `tipo` ('reps' | 'tempo'), `tempo` e `superserie`; a sessão ganha `aquec`, `tempos` e `trocas`; o histórico de exercício por tempo ganha `tipo`, `tempo` e `tempos` (e `trocado`); a configuração ganha `umaMao`. A migração (`migrar`/`importar`) só acrescenta valores padrão: dados da 0.7.1 e da 0.11.1, backups e cópias antigas abrem sem perda. Atenção: a 0.11.1 não abre dados do esquema 2 (voltar de versão exige um backup anterior).
+- Service worker meutreino-v17 (`js/qr.js` entra no cache).

@@ -496,7 +496,7 @@ function desenharImagemTreino(d) {
   g.fillStyle = luz; g.fillRect(0, 0, W, H);
   const cabe = (txt, peso, tam, larg) => { g.font = peso + ' ' + tam + 'px ' + F; while (g.measureText(txt).width > larg && tam > 28) { tam -= 2; g.font = peso + ' ' + tam + 'px ' + F; } return tam; };
   const corta = (txt, larg) => { if (g.measureText(txt).width <= larg) return txt; while (txt.length > 1 && g.measureText(txt + '…').width > larg) txt = txt.slice(0, -1); return txt.trimEnd() + '…'; };
-  const caixa = (x, y, w, h2, r) => { g.beginPath(); g.roundRect(x, y, w, h2, r); };
+  const caixa = (x, y, w, h2, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h2, r); else g.rect(x, y, w, h2); };
   // anel com o visto
   g.lineWidth = 12; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#F79443';
   g.beginPath(); g.arc(150, 170, 70, 0, Math.PI * 2); g.stroke();
@@ -636,7 +636,7 @@ function telaExercicio(r) {
   const grupoSeries = h('div', { class: 'series-grupo' },
     aquec.length ? h('div', { class: 'series aquec', role: 'group', 'aria-label': 'Séries de aquecimento (não contam no treino)' }, h('span', { class: 'rot-aquec mudo' }, 'Aquecimento'), botoesAquec) : null,
     h('div', { class: 'series', role: 'group', 'aria-label': 'Séries (toque ao terminar cada uma)' }, botoesSerie));
-  const iniciarBtn = h('button', { class: (tempo || umaMao ? 'sec ' : '') + 'ex-descanso' + (umaMao ? '-dock' : ''), onclick: () => iniciarDescanso(eFicha.descanso) }, `Iniciar descanso (${eFicha.descanso} s)`);
+  const iniciarBtn = h('button', { class: (tempo ? 'sec ' : '') + 'ex-descanso' + (umaMao ? '-dock' : ''), onclick: () => iniciarDescanso(eFicha.descanso) }, `Iniciar descanso (${eFicha.descanso} s)`);
   let painelCron = null;
   if (tempo) {
     const c = cronDoExercicio(e);
