@@ -32,19 +32,20 @@ try {
   cam.lookAt(0, 0.92, 0);
 
   function posar() {
+    b.pessoa.rotation.y = 0; b.pessoa.updateMatrixWorld(true);   // a pose é calculada com o corpo de frente
     b.reset();
     // braços relaxados ao lado do corpo
     for (const l of ['l', 'r']) {
       const s = l === 'l' ? 1 : -1;
       const sh = b.wp('upperarm_' + l);
-      const alvo = sh.clone().add(v(s * 0.175, -(b.medidas.braco + b.medidas.antebraco) * 0.98, 0.0));
+      const alvo = sh.clone().add(v(s * 0.175, -(b.medidas.braco + b.medidas.antebraco) * 0.98, 0.04));
       b.braco(l, alvo, v(s * 0.3, -0.2, -1));
     }
     b.cabeca(0);
   }
   window.foto = (vista) => {
     posar();
-    b.pessoa.rotation.y = { frente: 0, costas: Math.PI, lado: Math.PI / 2, t1: Math.PI / 4, t2: 3 * Math.PI / 4, t3: -Math.PI / 4 }[vista];
+    b.pessoa.rotation.y = { frente: 0, costas: Math.PI, lado: Math.PI / 2, t1: Math.PI / 4, t2: 3 * Math.PI / 4, t3: -Math.PI / 4, ladoE: -Math.PI / 2, a60: Math.PI / 3, a75: 5 * Math.PI / 12 }[vista];
     b.pessoa.updateMatrixWorld(true);
     renderer.render(b.scene, cam);
     return canvas.toDataURL('image/png');
