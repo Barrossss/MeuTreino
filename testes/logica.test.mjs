@@ -318,6 +318,7 @@ test('escalaGrafico: 3 a 4 marcas redondas cobrindo os valores', () => {
   assert.deepEqual(L.escalaGrafico([20, 30]).ticks, [20, 25, 30]);
   assert.deepEqual(L.escalaGrafico([20, 40]).ticks, [20, 30, 40]);
   assert.equal(L.escalaGrafico([5]).min >= 0, true);
+  assert.deepEqual(L.escalaGrafico([30]).ticks, [28, 30, 32]); // um registro só: marcas bem espaçadas
 });
 test('rotulosEixoX: no máximo 4 datas curtas, com virada de mês e de ano', () => {
   const datas = ['2025-12-20', '2026-01-03', '2026-01-17', '2026-02-02', '2026-02-20'];

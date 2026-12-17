@@ -392,6 +392,7 @@ export function escalaGrafico(valores) {
   for (let e = -1; e <= 5; e++) for (const b of [1, 2, 2.5, 5]) lista.push(b * 10 ** e);
   let res = null;
   for (const passo of lista) {
+    if (vmin === vmax && passo < faixa / 3) continue; // valor único: espaço visível em volta do ponto
     let min = Math.floor(vmin / passo + 1e-9) * passo, max = Math.ceil(vmax / passo - 1e-9) * passo;
     if (vmin === vmax) { min = Math.max(0, min - passo); max = min + passo * 2; if (max < vmax) max += passo; }
     let n = Math.round((max - min) / passo) + 1;
