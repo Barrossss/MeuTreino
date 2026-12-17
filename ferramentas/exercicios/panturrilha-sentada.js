@@ -154,26 +154,26 @@ export default {
       lev.add(between(v(x, YB + 0.035, P0.z - 0.075), v(x, YB + 0.035, P0.z + 0.075), 0.012, M.steel));   // base da alça
       grips.push(v(x, yTopo, P0.z));
     }
-    // braço de pesos (lado -x, o mais afastado da câmera): tubo cinza da ponta da viga até um suporte, depois o braço preto curvo até o pino
-    const sx = -1;
+    // braço de pesos (lado +x): tubo cinza da ponta da viga para trás e para o lado, quase na horizontal, e o braço preto curto até o pino
+    const sx = 1;
     const B0 = v(sx * 0.32, YB, P0.z);
-    const B1 = v(sx * 0.37, YB + 0.01, P0.z + 0.26);
+    const B1 = v(sx * 0.40, YB, P0.z - 0.17);
     lev.add(between(B0, B1, 0.028, GRAFITE));
-    lev.add(rbox(0.09, 0.09, 0.12, 0.02, GRAFITE, B1.x, B1.y, B1.z));
-    const K1 = v(sx * 0.395, YB + 0.07, P0.z + 0.37), K2 = v(sx * 0.41, YB + 0.15, P0.z + 0.43);
+    lev.add(rbox(0.09, 0.09, 0.11, 0.02, GRAFITE, B1.x, B1.y, B1.z));
+    const K1 = v(sx * 0.44, YB + 0.02, P0.z - 0.27), K2 = v(sx * 0.46, YB + 0.0, P0.z - 0.33);
     lev.add(between(B1, K1, 0.03, PRETO)); lev.add(esfera(0.03, PRETO, K1));
     lev.add(between(K1, K2, 0.03, PRETO)); lev.add(esfera(0.03, PRETO, K2));
-    // pino cromado de anilhas, inclinado para cima e para a frente, com uma anilha preta encaixada
-    const dirP = v(sx * 0.15, 0.82, 0.55).normalize();
-    lev.add(between(K2, K2.clone().addScaledVector(dirP, 0.50), 0.0165, M.steel));
-    const luva = cyl(0.026, 0.07, M.steel, 'y'); luva.position.copy(K2).addScaledVector(dirP, 0.5); luva.quaternion.setFromUnitVectors(v(0, 1, 0), dirP); lev.add(luva);
+    // pino cromado curto, só um pouco inclinado para cima, com uma anilha preta encaixada
+    const dirP = v(sx * 0.40, 0.40, -0.25).normalize();
+    lev.add(between(K2, K2.clone().addScaledVector(dirP, 0.22), 0.0165, M.steel));
+    const luva = cyl(0.026, 0.06, M.steel, 'y'); luva.position.copy(K2).addScaledVector(dirP, 0.22); luva.quaternion.setFromUnitVectors(v(0, 1, 0), dirP); lev.add(luva);
     const plate = (d, r, esp, mat) => {
       const m = cyl(r, esp, mat, 'y');
       m.position.copy(K2).addScaledVector(dirP, d);
       m.quaternion.setFromUnitVectors(v(0, 1, 0), dirP);
       lev.add(m); return m;
     };
-    const plateRef = plate(0.13, 0.125, 0.045, PRETO); plate(0.13, 0.04, 0.06, BORRACHA);
+    const plateRef = plate(0.07, 0.115, 0.045, PRETO); plate(0.07, 0.04, 0.06, BORRACHA);
     const plateLocal = plateRef.position.clone();
 
     // conferência de colisão e medidas (só com __DEBUG)
