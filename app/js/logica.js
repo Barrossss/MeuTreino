@@ -230,13 +230,68 @@ export function mover(lista, i, delta) {
   return nova;
 }
 
+/** Só dá para apagar um dia se sobrar pelo menos um. */
+export function podeExcluirTreino(estado) {
+  return estado.treinos.length > 1;
+}
+
+/** Apaga o dia de treino. O histórico fica intacto (cada registro guarda o nome do treino). Não apaga o último dia. */
 export function excluirTreino(estado, id) {
+  if (!podeExcluirTreino(estado) || !acharTreino(estado, id)) return estado;
   return {
     ...estado,
     treinos: estado.treinos.filter((t) => t.id !== id),
     semana: estado.semana.map((d) => (d === id ? null : d)),
     sessao: estado.sessao && estado.sessao.treinoId === id ? null : estado.sessao,
   };
+}
+
+/** Tira o item da posição de e coloca na posição para (arrastar). Fora do intervalo: devolve a mesma lista. */
+export function moverPara(lista, de, para) {
+  if (!Number.isInteger(de) || !Number.isInteger(para) || de === para) return lista;
+  if (de < 0 || de >= lista.length || para < 0 || para >= lista.length) return lista;
+  const nova = [...lista];
+  const [item] = nova.splice(de, 1);
+  nova.splice(para, 0, item);
+  return nova;
+}
+
+/** Cria um dia de treino vazio no fim da lista. Devolve { estado, treino }. */
+export function criarTreino(estado) {
+  const nomes = new Set(estado.treinos.map((t) => t.nome));
+  let n = estado.treinos.length + 1;
+  while (nomes.has(`Treino ${n}`)) n++;
+  const treino = { id: novoId('t'), nome: `Treino ${n}`, descricao: '', exercicios: [] };
+  return { estado: { ...estado, treinos: [...estado.treinos, treino] }, treino };
+}
+
+/** Duplica o dia: "Nome (cópia)" logo depois do original, com exercícios de ids novos. A semana e o histórico não mudam. */
+export function duplicarTreino(estado, id) {
+  const i = estado.treinos.findIndex((t) => t.id === id);
+  if (i < 0) return { estado, treino: null };
+  const o = estado.treinos[i];
+  const treino = { ...o, id: novoId('t'), nome: `${o.nome} (cópia)`, exercicios: o.exercicios.map((e) => ({ ...e, id: novoId('ex') })) };
+  const treinos = [...estado.treinos];
+  treinos.splice(i + 1, 0, treino);
+  return { estado: { ...estado, treinos }, treino };
+}
+
+/** Animações que existem em app/animacoes e em dados/como-fazer.json (mesmos ids). */
+export const ANIMACOES = [
+  ['abdominal-solo', 'Abdominal no solo'], ['abducao-maquina', 'Abdução na máquina'], ['afundo-halteres', 'Passada/afundo com halteres'],
+  ['agachamento-smith', 'Agachamento no smith'], ['agachamento-sumo', 'Agachamento sumô com halter'], ['biceps-polia', 'Bíceps na polia com barra W'],
+  ['cadeira-extensora', 'Cadeira extensora'], ['coice-maquina', 'Coice na máquina'], ['elevacao-frontal', 'Elevação frontal unilateral com halteres'],
+  ['elevacao-lateral', 'Elevação lateral'], ['elevacao-pelvica', 'Elevação pélvica na máquina'], ['leg-press-45', 'Leg press 45°'],
+  ['mesa-flexora', 'Mesa flexora'], ['panturrilha-em-pe', 'Panturrilha em pé'], ['panturrilha-sentada', 'Panturrilha sentada'],
+  ['prancha', 'Prancha'], ['puxada-frontal', 'Puxada frontal aberta na máquina'], ['remada-baixa', 'Remada baixa (triângulo)'],
+  ['stiff-barra', 'Stiff com barra'], ['supino-maquina', 'Supino na máquina'], ['triceps-polia', 'Tríceps na polia com barra W'],
+].map(([id, nome]) => ({ id, nome }));
+
+/** Descanso digitado: número inteiro de 1 a 1800 s; vazio vira o padrão; inválido vira null (recusado). */
+export function lerDescanso(texto) {
+  if (texto === null || texto === undefined || String(texto).trim() === '') return DESCANSO_PADRAO;
+  const n = parseInt(String(texto).trim(), 10);
+  return n >= 1 && n <= 1800 ? n : null;
 }
 
 // Rotas da aba Progresso: #/progresso, e as antigas #/historico e #/evolucao (abrem Progresso na opção certa).

@@ -285,3 +285,24 @@ svg.graf{display:block;width:100%;height:auto;-webkit-tap-highlight-color:transp
 a.cal-dia:active{transform:scale(.92)}
 .rec-cab{display:flex;align-items:baseline;justify-content:space-between}
 .ver-todos{color:var(--laranja);font-weight:700;text-decoration:none;padding:8px 0 8px 12px}
+
+/* Sprint 10: edição de fichas */
+.lista-ex{position:relative}
+.ex-item{position:relative}
+.ex-item .linha{align-items:center;gap:8px}
+.ex-item.desloca{transition:transform .18s var(--curva)}
+.ex-item.arrastando{transition:none;z-index:3;border-color:var(--laranja);box-shadow:0 10px 28px #000c;opacity:.96}
+.alca{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;min-width:48px;min-height:48px;padding:0;background:transparent;color:var(--mudo);box-shadow:none;cursor:grab;flex:none}
+.alca .ico svg{width:24px;height:24px;fill:currentColor}
+.ex-item.arrastando .alca{color:var(--laranja);cursor:grabbing}
+.presets{display:flex;gap:8px;margin:8px 0 4px}.presets>*{flex:1}
+.escolhe-anim{width:100%;justify-content:flex-start;gap:12px;text-align:left;text-transform:none;letter-spacing:0;padding:8px 12px;min-height:72px;border-radius:16px}
+.escolhe-anim .cresce{display:flex;flex-direction:column;gap:2px;min-width:0}
+.escolhe-anim small{font-weight:400;color:var(--mudo);font-size:13px}
+.mini-anim{flex:none;width:56px;height:56px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#444}
+.mini-anim img{width:100%;height:100%;object-fit:contain}
+.mini-anim .ico svg{width:26px;height:26px;fill:currentColor}
+.grade-anim{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.op-anim{flex-direction:column;gap:8px;text-transform:none;letter-spacing:0;font-size:14px;line-height:1.2;padding:10px 8px;min-height:0;height:auto;border-radius:16px;background:var(--card2);color:var(--txt);box-shadow:inset 0 0 0 1.5px var(--linha)}
+.op-anim .mini-anim{width:100%;height:auto;aspect-ratio:1/1}
+.op-anim.sel{box-shadow:inset 0 0 0 2.5px var(--laranja)}

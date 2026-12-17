@@ -64,3 +64,10 @@
 - Evolução: gráfico de linha em SVG próprio por exercício (toque no ponto mostra data e carga; recorde destacado), carga atual, recorde e variação desde o início.
 - Progresso ganhou a opção Calendário: mês em grade, sequência de semanas seguidas, números de "Esta semana" e "Este mês" com comparação com o período anterior.
 - Evolução mostra "Seus recordes" (5 mais recentes) e a lista completa em `#/recordes`.
+
+## 0.10.0 - 2026-12-17 (Sprint 10: edição de fichas)
+- Reordenar exercícios arrastando pela alça (funciona com o dedo; a tela não rola junto), com botões subir/descer como alternativa.
+- Escolher a animação do exercício numa folha com miniaturas das 21 animações (ou "Sem animação"); o exercício passa a mostrar a animação e o "Como fazer?".
+- Descanso padrão por exercício na edição, com atalhos de 60, 90 e 120 s; o cronômetro usa esse valor.
+- Duplicar dia ("Nome (cópia)"), criar dia e excluir dia com confirmação na folha do app. O histórico fica intacto e o último dia não pode ser excluído.
+- Dados: o formato não mudou (esquema continua 1). Backups e dados da 0.7.1 e 0.9.0 abrem sem perda. Service worker meutreino-v14.

@@ -118,7 +118,8 @@ test('mover e excluir treino', () => {
   assert.deepEqual(L.mover([1, 2, 3], 0, 1), [2, 1, 3]);
   assert.deepEqual(L.mover([1, 2, 3], 0, -1), [1, 2, 3]);
   assert.deepEqual(L.mover([1, 2, 3], 2, -1), [1, 3, 2]);
-  const e = L.excluirTreino(novo(), 'dia-1');
+  const e = L.excluirTreino({ ...novo(), historico: [{ id: 'h1', data: '2026-12-01', treinoId: 'dia-1', treinoNome: 'Dia 1', exercicios: [] }] }, 'dia-1');
+  assert.equal(e.historico.length, 1);
   assert.equal(e.treinos.length, 2);
   assert.deepEqual(e.semana.filter((d) => d === 'dia-1'), []);
 });

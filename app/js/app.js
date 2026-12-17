@@ -1,7 +1,7 @@
 import * as L from './logica.js';
 
 const CHAVE = 'meutreino:v1';
-const VERSAO_APP = '0.9.0'; // mostrada em Mais > Sobre
+const VERSAO_APP = '0.10.0'; // mostrada em Mais > Sobre
 let estado = null;
 const $ = (s) => document.querySelector(s);
 const tela = $('#tela');
@@ -18,6 +18,8 @@ const ICONES = {
   ajuda: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 15h2v2h-2zm1-11a3.5 3.5 0 0 1 1.2 6.8c-.5.2-.7.5-.7 1V14h-2v-.3c0-1.3.8-2 1.6-2.3.5-.2.9-.6.9-1.2A1.5 1.5 0 0 0 10.5 9.5H8.6A3.4 3.4 0 0 1 12 6z"/>',
   lapis: '<path d="M3 17.3V21h3.7L17.8 9.9l-3.7-3.7zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7z"/>',
   relogio: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5v4.6l3.4 2-1 1.7L11 12.6V7z"/>',
+  alca: '<path d="M8 5.5a1.7 1.7 0 1 1 0 .01zM16 5.5a1.7 1.7 0 1 1 0 .01zM8 12a1.7 1.7 0 1 1 0 .01zM16 12a1.7 1.7 0 1 1 0 .01zM8 18.5a1.7 1.7 0 1 1 0 .01zM16 18.5a1.7 1.7 0 1 1 0 .01z"/>',
+  copia: '<path d="M8 3h11a2 2 0 0 1 2 2v11h-2.5V5.5H8zM4 7h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/>',
   lixo: '<path d="M9 3h6l1 1.5h4V7H4V4.5h4zM5.5 8.5h13l-1 12.5h-11z"/>',
   perna: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5 12.5 12" stroke-width="6.5"/><path d="M12.5 12 10.5 19" stroke-width="4.8"/><path d="M9.5 21.5h7" stroke-width="3"/></g>',
   braco: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 19.5H16" stroke-width="4.5"/><path d="M16.5 19 16 9" stroke-width="4.5"/></g><rect x="12.5" y="2" width="7.5" height="7" rx="3"/><circle cx="9" cy="14.5" r="3.8"/>'
@@ -595,35 +597,100 @@ function telaFichas(r) {
     h('button', { class: 'sec mini', 'aria-label': 'Subir', disabled: i === 0, onclick: () => { estado.treinos = L.mover(estado.treinos, i, -1); salvar(); redesenhar(); } }, ico('cima')),
     h('button', { class: 'sec mini', 'aria-label': 'Descer', disabled: i === estado.treinos.length - 1, onclick: () => { estado.treinos = L.mover(estado.treinos, i, 1); salvar(); redesenhar(); } }, ico('baixo')))));
   tela.append(h('button', { class: 'grande', onclick: () => {
-    const t = { id: L.novoId('t'), nome: `Treino ${estado.treinos.length + 1}`, descricao: '', exercicios: [] };
-    estado.treinos.push(t); salvar(); ir(['fichas', t.id]); } }, '+ Novo treino'));
+    const r2 = L.criarTreino(estado); estado = r2.estado; salvar(); ir(['fichas', r2.treino.id]); } }, '+ Novo treino'));
 }
 function telaTreino(r) {
   const t = L.acharTreino(estado, r[1]);
   if (!t) { ir(['fichas']); return; }
   const campo = (rot, k) => [h('label', {}, rot), h('input', { value: t[k], onchange: (e) => { t[k] = e.target.value.trim(); salvar(); } })];
-  tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/fichas' }, '‹ Fichas')), h('h1', { style: 'font-size:24px' }, 'Editar treino'),
+  tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/fichas' }, ico('voltar'), 'Fichas')), h('h1', { style: 'font-size:24px' }, 'Editar treino'),
     ...campo('Nome do treino', 'nome'), ...campo('Descrição', 'descricao'), h('h2', {}, 'Exercícios'));
   if (!t.exercicios.length) tela.append(h('div', { class: 'vazio' }, 'Nenhum exercício ainda.'));
-  t.exercicios.forEach((e, i) => tela.append(h('div', { class: 'card' },
-    h('div', { class: 'nome' }, e.nome), h('div', { class: 'mudo' }, `${e.series} × ${e.reps} · ${L.formatarCarga(e.carga)} · ${e.descanso} s`),
-    h('div', { class: 'acoes' },
-      h('button', { class: 'sec mini', 'aria-label': 'Subir', disabled: i === 0, onclick: () => { t.exercicios = L.mover(t.exercicios, i, -1); semSessao(t); redesenhar(); } }, ico('cima')),
-      h('button', { class: 'sec mini', 'aria-label': 'Descer', disabled: i === t.exercicios.length - 1, onclick: () => { t.exercicios = L.mover(t.exercicios, i, 1); semSessao(t); redesenhar(); } }, ico('baixo')),
-      h('a', { class: 'btn sec mini', href: `#/fichas/${encodeURIComponent(t.id)}/ex/${encodeURIComponent(e.id)}` }, 'Editar'),
-      h('button', { class: 'perigo mini', 'aria-label': 'Excluir', onclick: () => {
-        if (!confirm(`Excluir "${e.nome}"?`)) return;
-        t.exercicios = t.exercicios.filter((x) => x !== e); semSessao(t); redesenhar(); } }, ico('lixo'))))));
+  const lista = h('div', { class: 'lista-ex' });
+  const cartoes = t.exercicios.map((e, i) => {
+    const alca = h('button', { class: 'alca', type: 'button', 'aria-label': `Arrastar ${e.nome} para mudar a ordem`, title: 'Segure e arraste' }, ico('alca'));
+    const cartao = h('div', { class: 'card ex-item' },
+      h('div', { class: 'linha' },
+        h('div', { class: 'cresce' }, h('div', { class: 'nome' }, e.nome), h('div', { class: 'mudo' }, `${e.series} × ${e.reps} · ${L.formatarCarga(e.carga)} · descanso ${e.descanso} s`)), alca),
+      h('div', { class: 'acoes' },
+        h('button', { class: 'sec mini', 'aria-label': 'Subir', disabled: i === 0, onclick: () => { t.exercicios = L.mover(t.exercicios, i, -1); semSessao(t); redesenhar(); } }, ico('cima')),
+        h('button', { class: 'sec mini', 'aria-label': 'Descer', disabled: i === t.exercicios.length - 1, onclick: () => { t.exercicios = L.mover(t.exercicios, i, 1); semSessao(t); redesenhar(); } }, ico('baixo')),
+        h('a', { class: 'btn sec mini', href: `#/fichas/${encodeURIComponent(t.id)}/ex/${encodeURIComponent(e.id)}` }, 'Editar'),
+        h('button', { class: 'perigo mini', 'aria-label': 'Excluir', onclick: () => {
+          if (!confirm(`Excluir "${e.nome}"?`)) return;
+          t.exercicios = t.exercicios.filter((x) => x !== e); semSessao(t); redesenhar(); } }, ico('lixo'))));
+    return { cartao, alca };
+  });
+  lista.append(...cartoes.map((c) => c.cartao));
+  tela.append(lista);
+  cartoes.forEach((c, i) => arrastavel(c.alca, c.cartao, cartoes.map((x) => x.cartao), i, (para) => { t.exercicios = L.moverPara(t.exercicios, i, para); semSessao(t); redesenhar(); }));
   tela.append(h('a', { class: 'btn grande', href: `#/fichas/${encodeURIComponent(t.id)}/ex/novo` }, '+ Novo exercício'),
-    h('button', { class: 'perigo grande', style: 'margin-top:20px', onclick: () => {
-      if (!confirm(`Excluir o treino "${t.nome}" e seus exercícios? O histórico é mantido.`)) return;
-      estado = L.excluirTreino(estado, t.id); salvar(); ir(['fichas']); } }, 'Excluir treino'));
+    h('button', { class: 'sec grande', style: 'margin-top:12px', onclick: () => {
+      const r2 = L.duplicarTreino(estado, t.id); estado = r2.estado; salvar(); avisar('Dia duplicado.'); ir(['fichas', r2.treino.id]); } }, ico('copia'), 'Duplicar dia'),
+    h('button', { class: 'perigo grande', style: 'margin-top:12px', onclick: () => pedirExclusaoDia(t) }, 'Excluir dia'));
+}
+// Confirmação na folha do app (nada de confirm() nativo). O histórico é mantido e o último dia não sai.
+function pedirExclusaoDia(t) {
+  if (!L.podeExcluirTreino(estado)) {
+    montarFolha('Não dá para excluir', [h('p', {}, 'Este é o único dia de treino. Crie outro dia antes de excluir este.')], h('button', { class: 'grande', onclick: fecharFolha }, 'Entendi'));
+    return;
+  }
+  const n = t.exercicios.length;
+  montarFolha('Excluir este dia?', [h('p', {}, `"${t.nome}" e ${n === 1 ? 'o seu exercício' : `os seus ${n} exercícios`} serão apagados da ficha. Não dá para desfazer.`),
+    h('p', { class: 'mudo' }, 'Os treinos que você já fez continuam no histórico.')],
+  h('div', { class: 'acoes' }, h('button', { class: 'sec', onclick: fecharFolha }, 'Cancelar'),
+    h('button', { class: 'perigo', onclick: () => { fecharFolha(); estado = L.excluirTreino(estado, t.id); salvar(); avisar('Dia excluído.'); ir(['fichas']); } }, 'Excluir')));
+}
+// Arrastar pela alça com Pointer Events (funciona com o dedo no iOS; HTML5 drag-and-drop não funciona lá).
+// A alça tem touch-action:none, então a tela não rola durante o arrasto. Ao soltar, chama aoSoltar(novaPosicao).
+function arrastavel(alca, cartao, todos, de, aoSoltar) {
+  let ativo = false, y0 = 0, rects = [], alvo = de;
+  const desloc = () => rects[de].height + 10;
+  const aplicar = (dy) => {
+    const centro = rects[de].top + rects[de].height / 2 + dy;
+    alvo = de;
+    rects.forEach((q, k) => { if (centro >= q.top && centro <= q.bottom) alvo = k; });
+    if (centro < rects[0].top) alvo = 0;
+    if (centro > rects[rects.length - 1].bottom) alvo = rects.length - 1;
+    cartao.style.transform = `translateY(${dy}px)`;
+    todos.forEach((c, k) => {
+      if (k === de) return;
+      const d = k > de && k <= alvo ? -desloc() : k < de && k >= alvo ? desloc() : 0;
+      c.style.transform = d ? `translateY(${d}px)` : '';
+    });
+  };
+  const limpar = () => { todos.forEach((c) => { c.style.transform = ''; c.classList.remove('arrastando', 'desloca'); }); };
+  alca.addEventListener('pointerdown', (ev) => {
+    if (todos.length < 2) return;
+    ev.preventDefault();
+    ativo = true; y0 = ev.clientY; alvo = de;
+    rects = todos.map((c) => c.getBoundingClientRect());
+    alca.setPointerCapture(ev.pointerId);
+    todos.forEach((c) => c.classList.add('desloca'));
+    cartao.classList.add('arrastando');
+  });
+  alca.addEventListener('pointermove', (ev) => { if (ativo) aplicar(ev.clientY - y0); });
+  const fim = (cancelado) => {
+    if (!ativo) return;
+    ativo = false; limpar();
+    if (!cancelado && alvo !== de) aoSoltar(alvo);
+  };
+  alca.addEventListener('pointerup', () => fim(false));
+  alca.addEventListener('pointercancel', () => fim(true));
+  alca.addEventListener('contextmenu', (ev) => ev.preventDefault());
 }
 // Mudou a ficha: a sessão sem marcas é refeita; com marcas, é mantida (e protegida contra ids que sumiram).
 function semSessao(t) {
   if (estado.sessao?.treinoId === t.id && !L.sessaoTemMarcas(estado.sessao)) estado.sessao = null;
   salvar();
 }
+function miniaturaAnim(id) {
+  const caixa = h('span', { class: 'mini-anim' });
+  if (id) caixa.append(h('img', { src: `animacoes/${id}.webp`, alt: '', loading: 'lazy', onerror: (ev) => ev.target.remove() }));
+  else caixa.append(ico('halter'));
+  return caixa;
+}
+const nomeAnim = (id) => (id ? L.ANIMACOES.find((a) => a.id === id)?.nome || id : 'Sem animação');
 function telaFormExercicio(r) {
   const t = L.acharTreino(estado, r[1]);
   if (!t) { ir(['fichas']); return; }
@@ -631,23 +698,35 @@ function telaFormExercicio(r) {
   const e = novo ? { id: L.novoId('ex'), nome: '', series: 3, reps: '10-12', carga: null, descanso: L.DESCANSO_PADRAO, anim: '' } : t.exercicios.find((x) => x.id === r[3]);
   if (!e) { ir(['fichas', t.id]); return; }
   const f = {};
+  let anim = e.anim || '';
   const campo = (rot, k, extra = {}) => [h('label', {}, rot), (f[k] = h('input', { value: e[k] ?? '', ...extra }))];
-  const erro = h('div', { class: 'erro' });
-  tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/fichas/' + encodeURIComponent(t.id) }, '‹ Cancelar')), h('h1', { style: 'font-size:24px' }, novo ? 'Novo exercício' : 'Editar exercício'),
+  const erro = h('div', { class: 'erro', role: 'alert' });
+  const botaoAnim = h('button', { type: 'button', class: 'sec escolhe-anim', onclick: () => escolherAnimacao(anim, (id) => { anim = id; pintaAnim(); }) });
+  const pintaAnim = () => botaoAnim.replaceChildren(miniaturaAnim(anim), h('span', { class: 'cresce' }, h('b', {}, nomeAnim(anim)), h('small', {}, tecnicas?.[anim] ? 'Mostra a animação e o "Como fazer?"' : 'Toque para escolher')), ico('seta'));
+  pintaAnim();
+  const descPresets = h('div', { class: 'presets', role: 'group', 'aria-label': 'Descansos comuns' },
+    [60, 90, 120].map((n) => h('button', { type: 'button', class: 'sec mini', onclick: () => { f.descanso.value = n; } }, `${n} s`)));
+  tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/fichas/' + encodeURIComponent(t.id) }, ico('voltar'), 'Cancelar')), h('h1', { style: 'font-size:24px' }, novo ? 'Novo exercício' : 'Editar exercício'),
     ...campo('Nome', 'nome'),
     h('div', { class: 'grade' }, h('div', {}, campo('Séries', 'series', { inputmode: 'numeric' })), h('div', {}, campo('Repetições', 'reps', { placeholder: '10-12 ou 30 segundos' }))),
-    h('div', { class: 'grade' }, h('div', {}, campo('Carga (kg)', 'carga', { inputmode: 'decimal' })), h('div', {}, campo('Descanso (s)', 'descanso', { inputmode: 'numeric' }))),
-    ...campo('Id da animação', 'anim', { placeholder: 'ex.: cadeira-extensora', autocapitalize: 'none' }),
-    h('div', { class: 'mudo' }, 'Usa o arquivo animacoes/<id>.webp. Deixe como está se não souber.'), erro,
+    ...campo('Carga (kg)', 'carga', { inputmode: 'decimal' }),
+    ...campo('Descanso padrão (segundos)', 'descanso', { inputmode: 'numeric', placeholder: `vazio = ${L.DESCANSO_PADRAO}` }), descPresets,
+    h('div', { class: 'mudo' }, 'O cronômetro da tela do exercício usa este valor.'),
+    h('label', {}, 'Animação'), botaoAnim, erro,
     h('button', { class: 'grande', style: 'margin-top:14px', onclick: () => {
-      const nome = f.nome.value.trim(), series = parseInt(f.series.value, 10), dsc = parseInt(f.descanso.value, 10);
+      const nome = f.nome.value.trim(), series = parseInt(f.series.value, 10), dsc = L.lerDescanso(f.descanso.value);
       if (!nome) { erro.textContent = 'Informe o nome.'; return; }
       if (!(series >= 1 && series <= 20)) { erro.textContent = 'Séries: um número de 1 a 20.'; return; }
-      if (!(dsc >= 1 && dsc <= 1800)) { erro.textContent = 'Descanso: de 1 a 1800 segundos.'; return; }
-      Object.assign(e, { nome, series, reps: f.reps.value.trim() || '—', carga: L.lerCarga(f.carga.value), descanso: dsc, anim: f.anim.value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-') });
+      if (dsc === null) { erro.textContent = 'Descanso: de 1 a 1800 segundos.'; return; }
+      Object.assign(e, { nome, series, reps: f.reps.value.trim() || '—', carga: L.lerCarga(f.carga.value), descanso: dsc, anim });
       if (novo) t.exercicios.push(e);
       semSessao(t);
       ir(['fichas', t.id]); } }, 'Salvar'));
+}
+function escolherAnimacao(atual, aoEscolher) {
+  const opcao = (id, nome) => h('button', { type: 'button', class: 'op-anim' + (id === atual ? ' sel' : ''), 'aria-pressed': String(id === atual), onclick: () => { fecharFolha(); aoEscolher(id); } },
+    miniaturaAnim(id), h('span', {}, nome));
+  montarFolha('Escolher animação', [h('div', { class: 'grade-anim' }, opcao('', 'Sem animação'), L.ANIMACOES.map((a) => opcao(a.id, a.nome)))], h('button', { class: 'sec grande', onclick: fecharFolha }, 'Cancelar'));
 }
 
 // ---------- Backup (usado pela página Mais) ----------
