@@ -39,6 +39,10 @@ export function marcarMusculosDia2(b, lista, { lado } = {}) {   // lado: 'l' (+x
     biceps: (i) => sstep(0.3, 0.7, peso(i, braco)) * sstep(0.1, 0.55, nor.z) * sstep(0.2, 0.25, ax()) * sstep(0.40, 0.35, ax()),
     bicepsOsso: (i) => { const e = eixos[p.x >= 0 ? 'l' : 'r'].braco, t = ao(e); return sstep(0.3, 0.7, peso(i, bracoOssos)) * sstep(0.0, 0.5, nor.z) * sstep(0.12, 0.30, t) * sstep(0.95, 0.80, t); },
     braquiorradial: (i) => { const e = eixos[p.x >= 0 ? 'l' : 'r'].ante, t = ao(e); return sstep(0.3, 0.7, peso(i, antebraco)) * sstep(0.0, 0.4, nor.z) * sstep(0.02, 0.12, t) * sstep(0.62, 0.45, t); },
+    // regiões do personagem masculino (T-pose: ombro y≈1.455, spine_03 y≈1.31, pescoço y≈1.52)
+    dorsaisM: (i) => sstep(0.2, 0.6, peso(i, tronco)) * sstep(-0.05, -0.45, nor.z) * sstep(1.08, 1.15, p.y) * sstep(1.47, 1.38, p.y) * sstep(0.30, 0.23, ax()) * sstep(0.03, 0.08, ax() + (p.y < 1.25 ? 0.08 : 0)),
+    meioCostasM: (i) => sstep(0.2, 0.6, peso(i, tronco)) * sstep(-0.05, -0.45, nor.z) * sstep(1.27, 1.33, p.y) * sstep(1.50, 1.45, p.y) * sstep(0.17, 0.12, ax()),
+    deltoidePosteriorM: (i) => { const e = eixos[p.x >= 0 ? 'l' : 'r'].braco, t = ao(e); return sstep(0.3, 0.7, peso(i, bracoOssos)) * sstep(0.0, -0.5, nor.z) * sstep(-0.02, 0.08, t) * sstep(0.62, 0.45, t); },
     triceps: (i) => sstep(0.3, 0.7, peso(i, braco)) * sstep(-0.1, -0.55, nor.z) * sstep(0.2, 0.25, ax()) * sstep(0.40, 0.35, ax()),
   };
   const q = new Float32Array(n);
