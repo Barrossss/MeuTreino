@@ -1,7 +1,7 @@
 import * as L from './logica.js';
 
 const CHAVE = 'meutreino:v1';
-const VERSAO_APP = '0.8.0'; // mostrada em Mais > Sobre
+const VERSAO_APP = '0.9.0'; // mostrada em Mais > Sobre
 let estado = null;
 const $ = (s) => document.querySelector(s);
 const tela = $('#tela');

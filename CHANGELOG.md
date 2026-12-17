@@ -59,3 +59,8 @@
 - No exercício: "Última vez" (data, carga e séries), sugestão de +2,5 kg quando todas as séries foram feitas, e anotação por exercício (também no backup).
 - Resumo com destaque "Novo recorde!".
 - Cronômetro total do treino no cabeçalho do treino do dia.
+
+## 0.9.0 - 2026-12-16 (Sprint 9: progresso)
+- Evolução: gráfico de linha em SVG próprio por exercício (toque no ponto mostra data e carga; recorde destacado), carga atual, recorde e variação desde o início.
+- Progresso ganhou a opção Calendário: mês em grade, sequência de semanas seguidas, números de "Esta semana" e "Este mês" com comparação com o período anterior.
+- Evolução mostra "Seus recordes" (5 mais recentes) e a lista completa em `#/recordes`.
