@@ -375,3 +375,60 @@ button.sec.sugestao{box-shadow:none;background:none;padding:0 4px;text-decoratio
 .desc-botoes{position:relative}
 .ex-campos select{min-height:44px;font-size:1rem;-webkit-appearance:none;appearance:none;padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B3B3B3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:18px}
 button.sec.sugestao{white-space:normal;text-align:right;line-height:1.2}
+
+/* ---------- 0.12.0: treino na academia ---------- */
+/* cartão do exercício no treino do dia: link + "Trocar hoje" */
+.card.ex-dia{display:block;padding:0}
+.ex-dia .ex-link{color:inherit;text-decoration:none;padding:14px 14px 6px;min-height:48px}
+.ex-dia-acoes{display:flex;justify-content:flex-end;gap:8px;padding:0 14px 12px}
+.ex-dia-acoes button{box-shadow:inset 0 0 0 1px var(--borda-neutra);color:var(--txt);gap:6px}
+.ex-dia-acoes .ico svg{width:1em;height:1em}
+.ex-dia .trocado{color:var(--laranja)}
+.superserie{border-left:2px solid var(--laranja);padding-left:10px;margin:0 0 10px}
+.superserie>.etiqueta{margin-bottom:8px}
+.superserie>.card{margin-bottom:8px}
+.rot-super{display:inline-block;color:var(--laranja);font-weight:700;font-variant-numeric:tabular-nums;margin-right:8px}
+/* contador "1/6" nunca é cortado, nem com fonte grande */
+.topo .cresce.contador{flex:1 0 auto;min-width:max-content;overflow:visible;text-overflow:clip;text-align:center}
+/* aquecimento: círculo tracejado com "A" */
+.series.aquec{align-items:center;margin:8px 0 0}
+.rot-aquec{font-size:0.765rem;margin-right:2px}
+.aq{flex:none;width:50px;height:50px;min-height:0;border-radius:50%;padding:0;background:transparent;color:var(--mudo);border:1.5px dashed var(--laranja);box-shadow:none;font-size:1rem;font-weight:600;letter-spacing:0}
+.aq.feita{background:#F794432e;color:var(--laranja)}
+.aq svg{width:20px;height:20px}
+.aq::after{content:"";position:absolute;inset:-2px}
+/* exercício por tempo: cronômetro próprio */
+.cron{display:flex;align-items:center;gap:14px;margin-top:8px;padding:10px 14px;border:1px solid var(--linha);border-radius:18px;background:var(--card)}
+.cron b{font-size:2.5rem;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;min-width:4.6ch}
+.cron.fim b{color:var(--laranja)}
+.cron-lado{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:right}
+.cron-botao{min-height:48px;padding:0 20px}
+.cron-botao .ico svg{width:1.1em;height:1.1em}
+.ex-campos.so-descanso{grid-template-columns:1fr}
+.ex-descanso.sec,.ex-descanso-dock.sec{background:#000}
+/* modo uma mão: séries, descanso e anterior/próximo na metade de baixo */
+#tela.ex-fit.uma-mao{padding-bottom:8px}
+.ex-dock{position:sticky;bottom:0;z-index:4;display:flex;flex-direction:column;gap:10px;padding:14px 0 4px;margin-top:auto;background:linear-gradient(to top,#000 80%,#0000)}
+.ex-dock .series{margin:0}
+.dock-botoes{display:flex;align-items:center;gap:10px}
+.dock-botoes>.btn.mini,.dock-botoes>button.mini{flex:none;width:48px;height:48px;min-width:48px;min-height:48px;padding:0;box-shadow:inset 0 0 0 1px var(--borda-neutra);color:var(--txt)}
+.dock-botoes>button.mini:disabled{opacity:.3}
+.ex-descanso-dock{flex:1;min-height:48px;padding:0 10px}
+.series-grupo{display:flex;flex-direction:column}
+/* edição do exercício */
+.tipo-seg{display:flex;gap:8px}
+.tipo-seg button{flex:1;min-height:44px;font-weight:600}
+.tipo-seg button[aria-pressed=true]{background:#F794431f;box-shadow:inset 0 0 0 1.5px var(--laranja)}
+.opcao-super{margin-top:14px}
+.opcao-super .chave{flex:none}
+/* ficha por link */
+.qr-moldura{background:#fff;border-radius:20px;padding:12px 12px 6px;margin:0 auto 12px;max-width:340px}
+.qr-moldura p{color:#333;margin:6px 0 4px}
+.qr-caixa svg{display:block;width:100%;height:auto}
+#link-ficha{font-size:0.794rem;text-overflow:ellipsis}
+.previa-dia{margin-bottom:10px}
+.previa-ex{margin:8px 0 0;padding:0;list-style:none}
+.previa-ex li{padding:4px 0;font-size:0.882rem}
+.pergunta{margin-top:6px}
+.aviso-link{border-color:var(--borda-perigo);margin-bottom:12px}
+button.ex-descanso,button.ex-descanso-dock{min-height:48px}

@@ -884,8 +884,8 @@ export function precisaConfirmarSaida(rotaAtual, rotaDestino, sessao) {
 export const FORMATO_COPIA = 1;
 
 /** Monta o registro da cópia. dados = texto do backup (JSON) ou o estado; vira texto. */
-export function montarCopia({ dados, versaoOrigem, agora = new Date() }) {
-  return { formato: FORMATO_COPIA, versaoOrigem: String(versaoOrigem || 'anterior'), criadaEm: agora.toISOString(), conferida: false,
+export function montarCopia({ dados, versaoOrigem, agora = new Date(), motivo = null }) {
+  return { formato: FORMATO_COPIA, versaoOrigem: String(versaoOrigem || 'anterior'), criadaEm: agora.toISOString(), conferida: false, ...(motivo ? { motivo } : {}),
     dados: typeof dados === 'string' ? dados : exportar(dados, agora) };
 }
 
@@ -1105,4 +1105,15 @@ export function dadosImagemTreino(registro, historico, nome = '') {
     recordes: primeiros.map((r) => ({ nome: r.nome, texto: formatarValor(r.carga, r.tipo) })),
     maisRecordes: Math.max(0, recs.length - primeiros.length),
   };
+}
+
+/** Sessão em dia com a ficha: espaço para exercícios novos e o número de séries de aquecimento atual (as marcas que já existem ficam). */
+export function sincronizarSessao(sessao, treino) {
+  let s = sessao;
+  for (const e of treino.exercicios) {
+    s = sessaoComExercicio(s, e);
+    const aq = s.aquec?.[e.id] || [], n = e.aquecimento || 0;
+    if (aq.length !== n) s = { ...s, aquec: { ...(s.aquec || {}), [e.id]: Array.from({ length: n }, (_, i) => aq[i] === true) } };
+  }
+  return s;
 }
