@@ -529,28 +529,29 @@ export function totaisDoPeriodo(historico, ini, fim) {
 }
 
 /**
- * Números de "Esta semana" e "Este mês" com a comparação com o período anterior inteiro
- * (semana passada, mês passado). Cada um: { treinos, series, volume, anterior: {...}, difTreinos }.
+ * Números de "Esta semana" e "Este mês" até hoje, comparados com o MESMO PONTO do período anterior:
+ * semana = segunda até o mesmo dia da semana passada; mês = dia 1 até o mesmo dia do mês passado
+ * (se esse dia não existe lá, vale o último dia do mês passado). Cada um: { treinos, series, volume, anterior, difTreinos }.
  */
 export function numerosDoPeriodo(historico, hojeIso) {
   const n = diaNum(hojeIso), seg = segundaDe(n);
-  const [a, m] = hojeIso.split('-').map(Number);
+  const [a, m, d] = hojeIso.split('-').map(Number);
   const p = (x) => String(x).padStart(2, '0');
-  const fimMes = (ano, mes) => `${ano}-${p(mes + 1)}-${p(new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate())}`;
   const ant = somarMes(a, m - 1, -1);
+  const diasAnt = new Date(Date.UTC(ant.ano, ant.mes + 1, 0)).getUTCDate();
   const montar = (ini, fim, iniAnt, fimAnt) => {
     const atual = totaisDoPeriodo(historico, ini, fim), anterior = totaisDoPeriodo(historico, iniAnt, fimAnt);
     return { ...atual, anterior, difTreinos: atual.treinos - anterior.treinos };
   };
   return {
-    semana: montar(isoDeDiaNum(seg), isoDeDiaNum(seg + 6), isoDeDiaNum(seg - 7), isoDeDiaNum(seg - 1)),
-    mes: montar(`${a}-${p(m)}-01`, fimMes(a, m - 1), `${ant.ano}-${p(ant.mes + 1)}-01`, fimMes(ant.ano, ant.mes)),
+    semana: montar(isoDeDiaNum(seg), hojeIso, isoDeDiaNum(seg - 7), isoDeDiaNum(n - 7)),
+    mes: montar(`${a}-${p(m)}-01`, hojeIso, `${ant.ano}-${p(ant.mes + 1)}-01`, `${ant.ano}-${p(ant.mes + 1)}-${p(Math.min(d, diasAnt))}`),
   };
 }
 
 /** Texto da comparação, sem tom de cobrança: "+2 treinos vs semana passada", "igual à semana passada". */
 export function textoComparacao(dif, periodo) {
-  const ref = periodo === 'semana' ? 'semana passada' : 'mês passado';
+  const ref = periodo === 'semana' ? 'sem. passada (até hoje)' : 'mês passado (até hoje)';
   if (dif === 0) return `igual ${periodo === 'semana' ? 'à' : 'ao'} ${ref}`;
   const abs = Math.abs(dif);
   return `${dif > 0 ? '+' : '−'}${abs} ${abs === 1 ? 'treino' : 'treinos'} vs ${ref}`;

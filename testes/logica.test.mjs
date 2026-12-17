@@ -395,22 +395,44 @@ test('numerosDoPeriodo: semana (seg-dom) e mês, comparados com o período anter
   assert.equal(n.semana.treinos, 3);
   assert.equal(n.semana.series, 9);
   assert.equal(n.semana.volume, 3 * 10 * 3 * 10);
-  assert.equal(n.semana.anterior.treinos, 2); // seg 26/01 a dom 01/02
+  assert.equal(n.semana.anterior.treinos, 2); // seg 26/01 até qui 29/01 (mesmo ponto da semana)
   assert.equal(n.semana.difTreinos, 1);
   assert.equal(n.mes.treinos, 3);
-  assert.equal(n.mes.anterior.treinos, 3); // janeiro inteiro
-  assert.equal(n.mes.difTreinos, 0);
+  assert.equal(n.mes.anterior.treinos, 1); // 1 a 5 de janeiro (mesmo ponto do mês)
+  assert.equal(n.mes.difTreinos, 2);
   // virada de ano: semana de 1/1/2026 (quinta) começa em 29/12/2025
   const v = L.numerosDoPeriodo([R('2025-12-30'), R('2026-01-01')], '2026-01-02');
   assert.equal(v.semana.treinos, 2);
   assert.equal(v.mes.treinos, 1);
-  assert.equal(v.mes.anterior.treinos, 1);
+  assert.equal(v.mes.anterior.treinos, 0); // 1 e 2 de dezembro
+  assert.equal(v.semana.anterior.treinos, 0);
+});
+test('numerosDoPeriodo: dia 31 contra mês de 30 dias, fevereiro e segunda-feira', () => {
+  // dia 31/05 (domingo): abril tem 30 dias, compara 1 a 30 de abril
+  const h1 = [R('2026-04-30'), R('2026-04-15', { k: 'b' }), R('2026-05-31'), R('2026-05-10', { k: 'b' }), R('2026-03-31', { k: 'c' })];
+  const a = L.numerosDoPeriodo(h1, '2026-05-31');
+  assert.equal(a.mes.treinos, 2);
+  assert.equal(a.mes.anterior.treinos, 2); // 30/04 entra, 31/03 não
+  // dia 30/03: fevereiro tem 28 dias, compara 1 a 28 de fevereiro
+  const h2 = [R('2026-02-28'), R('2026-02-10', { k: 'b' }), R('2026-03-30'), R('2026-03-01', { k: 'b' })];
+  const b = L.numerosDoPeriodo(h2, '2026-03-30');
+  assert.equal(b.mes.anterior.treinos, 2);
+  assert.equal(b.mes.treinos, 2);
+  // 29/03/2027 vs fev/2027 (28 dias) e bissexto: 31/03/2028 vs fev/2028 (29 dias)
+  assert.equal(L.numerosDoPeriodo([R('2028-02-29')], '2028-03-31').mes.anterior.treinos, 1);
+  assert.equal(L.numerosDoPeriodo([R('2027-02-28')], '2027-03-31').mes.anterior.treinos, 1);
+  // segunda-feira: só a segunda de agora contra só a segunda passada
+  const h3 = [R('2026-02-02'), R('2026-01-26'), R('2026-01-27', { k: 'b' }), R('2026-02-03', { k: 'c' })];
+  const c = L.numerosDoPeriodo(h3, '2026-02-02');
+  assert.equal(c.semana.treinos, 1);
+  assert.equal(c.semana.anterior.treinos, 1); // terça 27/01 fica de fora
+  assert.equal(c.semana.difTreinos, 0);
 });
 test('textoComparacao e treinoDoDiaNoHistorico', () => {
-  assert.equal(L.textoComparacao(2, 'semana'), '+2 treinos vs semana passada');
-  assert.equal(L.textoComparacao(-1, 'mes'), '−1 treino vs mês passado');
-  assert.equal(L.textoComparacao(0, 'semana'), 'igual à semana passada');
-  assert.equal(L.textoComparacao(0, 'mes'), 'igual ao mês passado');
+  assert.equal(L.textoComparacao(2, 'semana'), '+2 treinos vs sem. passada (até hoje)');
+  assert.equal(L.textoComparacao(-1, 'mes'), '−1 treino vs mês passado (até hoje)');
+  assert.equal(L.textoComparacao(0, 'semana'), 'igual à sem. passada (até hoje)');
+  assert.equal(L.textoComparacao(0, 'mes'), 'igual ao mês passado (até hoje)');
   const h = [{ id: 'a', data: '2026-02-01', concluidoEm: '2026-02-01T08:00:00Z' }, { id: 'b', data: '2026-02-01', concluidoEm: '2026-02-01T18:00:00Z' }];
   assert.equal(L.treinoDoDiaNoHistorico(h, '2026-02-01').id, 'b');
   assert.equal(L.treinoDoDiaNoHistorico(h, '2026-02-02'), null);
