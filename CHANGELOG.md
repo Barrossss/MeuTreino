@@ -143,3 +143,17 @@ Sprint 12, em três etapas.
 
 ## 0.12.4 - 2026-12-17
 - Hoje sem o brilho laranja perto do nome: o fundo fica preto contínuo com a barra da hora do iPhone (sem recorte). O laranja fica só no cartão "Recomendado hoje".
+
+## 0.13.0 - 2026-12-17
+Sprint 14: dados seguros, histórico editável, metas e peso. Esquema de dados 3 (migração automática dos esquemas 1 e 2; backups da 0.7.1, 0.11.1 e 0.12.x continuam importando).
+- Motivo: o iOS apaga o armazenamento do app junto com o ícone, e quem reinstala sem backup perde tudo.
+- **Salvar backup**: em Mais, o botão abre a folha do iPhone (Salvar em Arquivos / iCloud Drive) com o arquivo `meutreino-backup-AAAA-MM-DD.json`. Sem suporte, baixa o arquivo. A data do último backup só é gravada quando o compartilhamento ou o download termina sem erro; cancelar a folha não conta.
+- **Lembrete semanal** (antes: 30 dias): avisa em Mais e num cartão discreto no fim de Hoje ("Faz X dias sem backup"), quando passou de 7 dias e há histórico novo. O cartão pode ser dispensado por 3 dias.
+- Depois de concluir um treino, o resumo oferece "Salvar backup" (ação secundária) se o último passou de 7 dias.
+- Instalação nova (sem histórico): a tela do nome tem "Já usava o app? Restaurar um backup". Importar passa a guardar antes uma cópia do que estava no app (restaurável em Mais).
+- Removida a linha de diagnóstico "Tela: …" de Mais > Sobre (e a função `textoDiagnosticoTela`).
+- **Histórico editável**: o detalhe de um treino do histórico tem "Editar" (data, carga e séries feitas de cada exercício; volume, recordes e gráficos se recalculam) e "Apagar treino" (confirmação na folha do app). "Adicionar treino passado" registra um treino esquecido, escolhendo o dia da ficha e a data.
+- **Meta semanal** (padrão 3, de 1 a 7, em Mais): anel pequeno em Hoje ("2 de 3 nesta semana"), dentro do fluxo da página, sem brilho no topo. Ao bater a meta, o resumo do treino mostra uma comemoração discreta, sem emoji.
+- **Peso corporal** (opcional, em Progresso > Evolução): data e kg (seletor nativo de 30 a 200 kg, passo de 0,5), gráfico de linha com o mesmo componente da evolução. Fica só no aparelho e entra no backup.
+- Esquema 3: `config.metaSemanal`, `peso` (lista de { id, data, kg }) e `editadoEm` opcional nos registros do histórico. Service worker `meutreino-v22`.
+- Barra de status `black`, viewport, shell e `paddingInferiorNav` intactos.

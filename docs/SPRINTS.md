@@ -12,6 +12,7 @@ Cada sprint vira uma versão. Uma sessão por sprint, porque todas mexem em `app
 | 11: acabamento e confiança | 0.11.0 (+0.11.1 visual fino, cópia ao atualizar, carga em roleta nativa, luz com movimento) | publicada |
 | 12: treino na academia | 0.12.0 | publicada (junto com a 13, tela cheia e luz) |
 | 13: fichas pelo professor, sem servidor | dentro da 0.12.0 | publicada |
+| 14: dados seguros, histórico editável, metas e peso | 0.13.0 | pronta, não publicada |
 
 ## Sprint 7: acabamento e enfeites (0.7.0), publicada
 Enfeites, cronômetro em anel (−15 s, +15 s, pular), tela acesa durante o treino, resumo ao concluir e remoção do diagnóstico.
@@ -57,6 +58,13 @@ Enfeites, cronômetro em anel (−15 s, +15 s, pular), tela acesa durante o trei
 - **Ficha por link ou QR code**: o professor monta a ficha num formulário do próprio app e gera um link ou QR. A ficha vai dentro do link, sem servidor e sem cadastro.
 - **Abrir o link no aluno**: mostra a ficha e pergunta "Substituir a minha ficha?", com prévia.
 - **Compartilhar meu treino**: imagem do resumo do treino para mandar por mensagem, sem dados pessoais além do nome escolhido.
+
+## Sprint 14: dados seguros, histórico editável, metas e peso (0.13.0), pronta e não publicada
+Motivo: reinstalar o app na tela de início apaga o armazenamento no iOS; quem não tinha backup perde tudo.
+- **Dados seguros**: "Salvar backup" com a folha do iPhone (Arquivos / iCloud), lembrete semanal em Mais e cartão em Hoje (dispensável por 3 dias), oferta de backup no resumo do treino, "Restaurar um backup" na tela do nome quando o app abre vazio. Sem a linha de diagnóstico "Tela: …".
+- **Histórico editável**: editar data, carga e séries de um treino; apagar com confirmação; adicionar treino passado.
+- **Metas e peso**: meta semanal de treinos (anel em Hoje e comemoração discreta); peso corporal opcional com gráfico.
+- Esquema de dados 3, com migração dos esquemas 1 e 2.
 
 ## Depois, só quando o usuário pedir ou decidir
 - Efeito Liquid Glass.
