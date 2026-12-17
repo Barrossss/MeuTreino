@@ -1,14 +1,14 @@
 // Remada articulada com apoio no peito (personagem masculino). Meio das costas (romboides/trapézio médio) e dorsais.
 // Sentado, peito no apoio acolchoado, pés no chão. Pegadas neutras (palmas para dentro, polegares para cima).
-// Máquina de anilhas com dois braços independentes: cada braço gira num pivô alto, à frente; a pegada fica na ponta de baixo
-// e as anilhas ficam na ponta de trás (um braço rígido atrás do pivô). Quando ele puxa, a pegada vai para trás e as anilhas SOBEM.
+// Máquina de anilhas com dois braços independentes: cada braço gira num pivô BAIXO, à frente do banco, e sobe até a pegada.
+// As anilhas ficam num braço rígido para a frente do pivô, baixas (abaixo do peito). Quando ele puxa, a pegada vai para trás e as anilhas SOBEM poucos cm.
 import { THREE, DEG, M, v, rbox, box, cyl, between, idaEVolta, lerp } from '../base.js';
 import { marcarMusculosDia2 } from '../musculos-dia2.js';
 import { agarrarM, em } from '../equipamentos-masc.js';
 import { personagemMasc } from '../personagem-masc.js';
 
 const LEAN = 8 * DEG, PY = 0.52, PZ = -0.25;
-const L = 0.8, LT = 0.38;            // comprimento do braço (pivô -> pegada) e do braço das anilhas (pivô -> anilhas)
+const LT = 0.27;                      // braço das anilhas (pivô -> anilhas)
 const XH = 0.24, XL = 0.35, XC = 0.47; // x da pegada, do braço da máquina e das colunas
 
 export default {
@@ -36,11 +36,13 @@ export default {
     };
     corpo();
     const shM = wp('upperarm_l').add(wp('upperarm_r')).multiplyScalar(0.5);
-    // trajetória da pegada: arco de raio L em torno do pivô
-    const zH0 = shM.z + 0.56, zH1 = shM.z + 0.22;
-    const ZP = zH1 - 0.12, YP = shM.y - 0.20 + Math.sqrt(L * L - (ZP - zH1) ** 2);
-    const beta0 = Math.asin((zH0 - ZP) / L);
-    const hand = (q) => { const be = Math.asin((lerp(zH0, zH1, q) - ZP) / L); return { z: ZP + L * Math.sin(be), y: YP - L * Math.cos(be), th: beta0 - be }; };
+    // trajetória da pegada: arco de raio L em torno do pivô BAIXO (à frente do banco); os braços sobem do pivô até as pegadas
+    const YP = 0.24, zH0 = shM.z + 0.56, zH1 = shM.z + 0.22, D0 = 0.10;
+    const ZP = zH0 + D0, yH0 = shM.y - 0.06;
+    const L = Math.hypot(D0, yH0 - YP);
+    const ang = (z) => Math.atan2(z - ZP, Math.sqrt(L * L - (z - ZP) ** 2));
+    const phi0 = ang(zH0);
+    const hand = (q) => { const z = lerp(zH0, zH1, q), ph = ang(z); return { z, y: YP + L * Math.cos(ph), th: ph - phi0 }; };
 
     b.sombra(2.6, [0, 1.0, 0.1]);
     // base, banco
@@ -53,27 +55,26 @@ export default {
     const ZPOST = PZ + 0.74;
     scene.add(rbox(0.08, padY - 0.06, 0.08, 0.015, M.white, 0, (padY + 0.06) / 2 - 0.0, ZPOST));
     scene.add(rbox(0.07, 0.07, ZPOST - padZ, 0.015, M.white, 0, padY - 0.02, (ZPOST + padZ) / 2 + 0.03));
-    // colunas laterais, travessa no topo, eixos dos pivôs
+    // dois cavaletes baixos com os eixos dos pivôs
     for (const s of [-1, 1]) {
-      scene.add(rbox(0.07, YP + 0.14, 0.07, 0.015, M.white, s * XC, (YP + 0.14) / 2 + 0.03, ZP));
+      scene.add(rbox(0.07, YP + 0.08, 0.10, 0.015, M.white, s * XC, (YP + 0.08) / 2 + 0.03, ZP));
       scene.add(em(cyl(0.045, 0.10, M.steel, 'x'), s * (XL + XC) / 2, YP, ZP));
     }
-    scene.add(rbox(2 * XC + 0.07, 0.07, 0.08, 0.015, M.white, 0, YP + 0.14, ZP));
+    scene.add(rbox(2 * XC + 0.07, 0.06, 0.10, 0.015, M.white, 0, 0.09, ZP));
     // braços da máquina (um por lado)
     const lev = {};
     for (const s of [-1, 1]) {
       const g = new THREE.Group(); g.position.set(0, YP, ZP);      // gira em torno do pivô (eixo x)
-      // em repouso (th = 0) a pegada está em (z0, y0)
-      const be = beta0, hy = -L * Math.cos(be), hz = L * Math.sin(be);
-      g.add(between(v(s * XL, 0, 0), v(s * XL, hy + 0.06, hz), 0.02, M.white));
+      const hy = L * Math.cos(phi0), hz = L * Math.sin(phi0);       // pegada em repouso, relativa ao pivô
+      g.add(between(v(s * XL, 0, 0), v(s * XL, hy - 0.06, hz), 0.02, M.white));
       g.add(between(v(s * XL, hy + 0.06, hz), v(s * XH, hy + 0.06, hz), 0.014, M.steel));
       g.add(between(v(s * XL, hy - 0.06, hz), v(s * XH, hy - 0.06, hz), 0.014, M.steel));
       g.add(between(v(s * XL, hy - 0.06, hz), v(s * XL, hy + 0.06, hz), 0.014, M.steel));
       const gr = cyl(0.0175, 0.12, M.pad, 'y'); gr.position.set(s * XH, hy, hz); g.add(gr);
-      // braço das anilhas, para trás do pivô, com o pino e três anilhas
-      g.add(between(v(s * XL, 0, 0), v(s * XL, 0, -LT), 0.02, M.white));
-      g.add(between(v(s * 0.33, 0, -LT), v(s * 0.58, 0, -LT), 0.016, M.steel));
-      [0.40, 0.45, 0.50].forEach((x, i) => { const pl = cyl(0.15, 0.04, i % 2 ? M.gray : M.dark, 'x'); pl.position.set(s * x, 0, -LT); g.add(pl); });
+      // braço das anilhas: para a frente do pivô, baixo; pino com anilhas pequenas
+      g.add(between(v(s * XL, 0, 0), v(s * XL, 0, LT), 0.02, M.white));
+      g.add(between(v(s * 0.33, 0, LT), v(s * 0.58, 0, LT), 0.016, M.steel));
+      [0.40, 0.45, 0.50].forEach((x, i) => { const pl = cyl(0.11, 0.04, i % 2 ? M.gray : M.dark, 'x'); pl.position.set(s * x, 0, LT); g.add(pl); });
       scene.add(g); lev[s] = g;
     }
     return (u) => {
