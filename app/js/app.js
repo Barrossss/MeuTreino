@@ -32,7 +32,7 @@ const ICONES = {
   copia: '<path d="M8 3h11a2 2 0 0 1 2 2v11h-2.5V5.5H8zM4 7h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/>',
   lixo: '<path d="M9 3h6l1 1.5h4V7H4V4.5h4zM5.5 8.5h13l-1 12.5h-11z"/>',
   perna: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5 12.5 12" stroke-width="6.5"/><path d="M12.5 12 10.5 19" stroke-width="4.8"/><path d="M9.5 21.5h7" stroke-width="3"/></g>',
-  braco: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19.5H15.5" stroke-width="5.5"/><path d="M15.8 19 15.2 8" stroke-width="5.2"/></g><circle cx="15" cy="5.2" r="3.4"/><path d="M4.4 19.5v-2c0-3.4 2.4-6.2 5.8-6.2 2.6 0 4.4 1.5 5 3.7v4.5z"/>'
+  braco: '<g transform="rotate(-45 12 12)"><rect x="1.5" y="8" width="3.4" height="8" rx="1.3"/><rect x="5.6" y="5.5" width="3.8" height="13" rx="1.5"/><rect x="14.6" y="5.5" width="3.8" height="13" rx="1.5"/><rect x="19.1" y="8" width="3.4" height="8" rx="1.3"/><rect x="9" y="10.7" width="6" height="2.6" rx="1"/></g>'
 };
 function ico(nome, classe = '') {
   const el = document.createElement('span');
@@ -410,41 +410,6 @@ function quadroAnimacao(anim) {
   caixa.append(h('img', { src: `animacoes/${anim}.webp`, alt: 'Animação do exercício', onerror: vazio }));
   return caixa;
 }
-// Roleta de carga: lista vertical com scroll-snap (sem biblioteca). 1 kg por passo, de 0 a 300; salva quando o dedo para.
-// role="spinbutton": setas do teclado e gestos do leitor de tela mudam 1 kg (PageUp/PageDown, 10 kg; Home/End, 0 e 300).
-const ALT_ROLETA = 40;
-function roleta(inicial, aoMudar) {
-  const valores = L.valoresRoleta(inicial);
-  let porCodigo = false; // rolando sozinha (sugestão, teclado): o valor certo já é o de destino
-  let atual = typeof inicial === 'number' ? inicial : null, ultimoIdx = L.indiceRoleta(valores, atual ?? 0), tempo = null;
-  const itens = valores.map((v) => h('div', { class: 'rl-item', 'data-v': v }, L.numeroParaCampo(v)));
-  const lista = h('div', { class: 'rl-lista', 'aria-hidden': 'true', tabindex: '-1' }, itens);
-  const el = h('div', { class: 'roleta', id: 'carga', role: 'spinbutton', tabindex: '0', 'aria-labelledby': 'carga-rot', 'aria-valuemin': '0', 'aria-valuemax': String(L.CARGA_MAX_ROLETA) },
-    lista, h('div', { class: 'rl-faixa', 'aria-hidden': 'true' }), h('div', { class: 'rl-un', 'aria-hidden': 'true' }, 'kg'));
-  const idxDoScroll = () => Math.max(0, Math.min(valores.length - 1, Math.round(lista.scrollTop / ALT_ROLETA)));
-  const pintar = (i) => {
-    itens.forEach((n, k) => n.classList.toggle('sel', k === i));
-    const v = valores[i];
-    el.setAttribute('aria-valuenow', String(v)); el.setAttribute('aria-valuetext', (atual === null && i === 0 ? 'sem carga' : L.numeroParaCampo(v) + ' quilos'));
-  };
-  const mudou = (i) => { if (i === ultimoIdx) return; ultimoIdx = i; atual = valores[i]; pintar(i); aoMudar(atual); };
-  lista.addEventListener('scroll', () => { pintar(idxDoScroll()); clearTimeout(tempo); tempo = setTimeout(() => { mudou(idxDoScroll()); porCodigo = false; }, 140); }, { passive: true });
-  for (const ev of ['pointerdown', 'touchstart', 'wheel']) lista.addEventListener(ev, () => { porCodigo = false; }, { passive: true });
-  const ir2 = (v, suave) => { const i = L.indiceRoleta(valores, v); lista.scrollTo({ top: i * ALT_ROLETA, behavior: suave ? 'smooth' : 'auto' }); porCodigo = suave; clearTimeout(tempo); mudou(i); pintar(i); if (suave) tempo = setTimeout(() => { porCodigo = false; }, 600); };
-  lista.addEventListener('click', (ev) => { const n = ev.target.closest('.rl-item'); if (n) ir2(Number(n.dataset.v), true); });
-  el.addEventListener('keydown', (ev) => {
-    const passo = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[ev.key];
-    let alvo = null;
-    if (passo) alvo = L.passoRoleta(valores, valor() ?? 0, passo);
-    else if (ev.key === 'Home') alvo = 0; else if (ev.key === 'End') alvo = L.CARGA_MAX_ROLETA;
-    if (alvo === null) return;
-    ev.preventDefault(); ir2(alvo, true);
-  });
-  const valor = () => { if (porCodigo) return atual; const i = idxDoScroll(); return i === ultimoIdx ? atual : valores[i]; };
-  // chamar depois de o elemento entrar na tela (precisa de layout para rolar até o valor)
-  const posicionar = () => { lista.scrollTop = ultimoIdx * ALT_ROLETA; pintar(ultimoIdx); };
-  return { el, valor, definir: ir2, posicionar };
-}
 let recemMarcada = null;
 function telaExercicio(r) {
   limparSessaoVelha();
@@ -455,7 +420,11 @@ function telaExercicio(r) {
   const e = t.exercicios[idx];
   const marcas = s.feitas[e.id];
   const ultima = L.ultimaVez(estado.historico, e.nome), sug = L.sugestaoCarga(ultima, s.cargas[e.id]);
-  const roda = roleta(s.cargas[e.id], (v) => { estado.sessao = L.definirCarga(estado.sessao, e.id, v); salvar(); });
+  // carga: <select> nativo (no iPhone abre a roleta do sistema); 0 a 300 kg de 1 em 1, mais o valor salvo se for quebrado (42,5)
+  const cargaSalva = typeof s.cargas[e.id] === 'number' ? s.cargas[e.id] : null;
+  const campoCarga = h('select', { id: 'carga', 'aria-label': 'Carga em kg', onchange: (ev) => { estado.sessao = L.definirCarga(estado.sessao, e.id, ev.target.value); salvar(); } },
+    h('option', { value: '' }, '— kg'), L.opcoesCarga(cargaSalva).map((v) => h('option', { value: String(v) }, `${L.numeroParaCampo(v)}\u00a0kg`)));
+  campoCarga.value = cargaSalva === null ? '' : String(Math.round(cargaSalva * 100) / 100);
   const vizinho = (d, icone, rotulo) => {
     const o = t.exercicios[idx + d];
     return o ? h('a', { class: 'btn sec mini', 'aria-label': rotulo, href: '#/ex/' + encodeURIComponent(o.id), onclick: () => { dirPedida = d > 0 ? 'frente' : 'volta'; } }, ico(icone))
@@ -470,10 +439,10 @@ function telaExercicio(r) {
       h('span', { class: 'ex-botoes' }, h('button', { class: 'sec como-fazer so-ico', 'aria-label': 'Anotação', onclick: () => abrirNota(e) }, ico('lapis')),
         tecnicas?.[e.anim] ? h('button', { class: 'sec como-fazer', onclick: () => abrirTecnica(e) }, ico('ajuda'), 'Como fazer?') : null)),
     ultima ? h('div', { class: 'ex-ultima' }, h('span', { class: 'mudo' }, `Última vez: ${L.dataCurta(ultima.data)} · ${L.formatarCarga(ultima.carga)} · ${ultima.seriesFeitas}/${ultima.seriesTotal}`),
-      sug !== null ? h('button', { class: 'sec sugestao', onclick: (ev) => { roda.definir(sug, true); ev.currentTarget.remove(); } }, `Que tal ${L.numeroParaCampo(sug)}\u00a0kg hoje?`) : null) : null,
+      sug !== null ? h('button', { class: 'sec sugestao', onclick: (ev) => { campoCarga.value = String(sug); campoCarga.dispatchEvent(new Event('change')); ev.currentTarget.remove(); } }, `Que tal ${L.numeroParaCampo(sug)}\u00a0kg hoje?`) : null) : null,
     quadroAnimacao(e.anim),
     h('div', { class: 'ex-campos' },
-      h('div', {}, h('div', { class: 'rotulo', id: 'carga-rot' }, 'Carga (kg)'), roda.el),
+      h('div', {}, h('label', { for: 'carga' }, 'Carga (kg)'), campoCarga),
       h('div', {}, h('label', { for: 'desc' }, 'Descanso (s)'),
         h('input', { id: 'desc', inputmode: 'numeric', value: e.descanso, onchange: (ev) => {
           const n = parseInt(ev.target.value, 10);
@@ -481,7 +450,7 @@ function telaExercicio(r) {
           e.descanso = n; salvar(); avisar('Descanso salvo para este exercício.'); } }))),
     h('div', { class: 'series', role: 'group', 'aria-label': 'Séries (toque ao terminar cada uma)' }, marcas.map((f, i) => h('button', { class: 'serie' + (f ? ' feita' : '') + (recemMarcada === e.id + ':' + i ? ' pop' : ''), 'aria-pressed': String(f), 'aria-label': `Série ${i + 1}`,
       onclick: () => {
-        const ss = L.definirCarga(estado.sessao, e.id, roda.valor());
+        const ss = L.definirCarga(estado.sessao, e.id, campoCarga.value);
         const res = L.alternarSerie(ss, e.id, i);
         estado.sessao = res.sessao; salvar();
         recemMarcada = res.marcada ? e.id + ':' + i : null;
@@ -489,7 +458,6 @@ function telaExercicio(r) {
         redesenhar();
       } }, f ? ico('check') : i + 1))),
     h('button', { class: 'ex-descanso', onclick: () => iniciarDescanso(e.descanso) }, `Iniciar descanso (${e.descanso}\u00a0s)`));
-  roda.posicionar();
 }
 
 function abrirNota(e) {

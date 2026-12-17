@@ -748,23 +748,12 @@ export function decidirPosCarga({ copia, estado, erro }) {
   return c.ok ? { acao: 'ok', motivo: 'atualizacao', problemas: [] } : { acao: 'restaurar', motivo: 'atualizacao', problemas: c.problemas };
 }
 
-// ---------- Roleta de carga (0.11.1): passo de 1 kg, de 0 a 300 ----------
-export const CARGA_MAX_ROLETA = 300;
-/** Valores da roleta: 0..300 de 1 em 1. Um valor atual quebrado (42,5, de dado antigo) entra na posição certa, sem mudar o passo. */
-export function valoresRoleta(atual = null, max = CARGA_MAX_ROLETA) {
+// ---------- Carga por seletor nativo (0.11.1): opções de 0 a 300 kg, de 1 em 1 ----------
+export const CARGA_MAX = 300;
+/** Opções do seletor de carga: 0..300. Um valor salvo quebrado (42,5, de dado antigo) entra na posição certa, sem mudar o passo. */
+export function opcoesCarga(atual = null, max = CARGA_MAX) {
   const v = Array.from({ length: max + 1 }, (_, i) => i);
   const a = typeof atual === 'number' && Number.isFinite(atual) && atual >= 0 ? Math.round(atual * 100) / 100 : null;
   if (a !== null && !v.includes(a)) { v.push(a); v.sort((x, y) => x - y); }
   return v;
-}
-/** Índice do valor na roleta (o mais próximo, se não houver igual). */
-export function indiceRoleta(valores, v) {
-  if (typeof v !== 'number' || !Number.isFinite(v)) return 0;
-  let melhor = 0;
-  for (let i = 0; i < valores.length; i++) if (Math.abs(valores[i] - v) < Math.abs(valores[melhor] - v)) melhor = i;
-  return melhor;
-}
-/** Valor depois de andar delta posições (setas do teclado, gestos do leitor de tela), preso aos limites. */
-export function passoRoleta(valores, v, delta) {
-  return valores[Math.max(0, Math.min(valores.length - 1, indiceRoleta(valores, v) + delta))];
 }

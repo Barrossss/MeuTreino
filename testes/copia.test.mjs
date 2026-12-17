@@ -77,20 +77,11 @@ test('dados da 0.7.1 e backup antigo (sem config, sem nota) continuam abrindo co
   assert.equal(c.estado.nome, 'Ana'); assert.equal(c.estado.config.som, true);
 });
 
-test('roleta de carga: 0 a 300 de 1 em 1; valor quebrado entra na posição certa sem mudar o passo', () => {
-  const v = L.valoresRoleta(null);
+test('opções do seletor de carga: 0 a 300 de 1 em 1; valor quebrado entra na posição certa sem mudar o passo', () => {
+  const v = L.opcoesCarga(null);
   assert.equal(v.length, 301); assert.equal(v[0], 0); assert.equal(v[300], 300);
-  const q = L.valoresRoleta(42.5);
+  const q = L.opcoesCarga(42.5);
   assert.equal(q.length, 302); assert.deepEqual(q.slice(42, 45), [42, 42.5, 43]);
-  assert.equal(L.valoresRoleta(40).length, 301);
-  assert.equal(L.valoresRoleta(-3).length, 301); assert.equal(L.valoresRoleta('x').length, 301);
-});
-
-test('roleta de carga: índice e passo (setas): de 42,5 sobe para 43 e desce para 42; presos em 0 e 300', () => {
-  const q = L.valoresRoleta(42.5);
-  assert.equal(q[L.indiceRoleta(q, 42.5)], 42.5);
-  assert.equal(L.passoRoleta(q, 42.5, 1), 43); assert.equal(L.passoRoleta(q, 42.5, -1), 42);
-  const v = L.valoresRoleta(null);
-  assert.equal(L.passoRoleta(v, 0, -1), 0); assert.equal(L.passoRoleta(v, 300, 1), 300); assert.equal(L.passoRoleta(v, 50, 10), 60);
-  assert.equal(L.indiceRoleta(v, 47), 47); assert.equal(L.indiceRoleta(v, null), 0);
+  assert.equal(L.opcoesCarga(40).length, 301);
+  assert.equal(L.opcoesCarga(-3).length, 301); assert.equal(L.opcoesCarga('x').length, 301);
 });

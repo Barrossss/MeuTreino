@@ -126,32 +126,24 @@ await passo('"Como fazer?" abre e fecha', async () => {
   await tocar('button.como-fazer', 'Como fazer'); await ate('document.querySelector("#folha.aberta")', 'folha reabre');
   await tocar('#folha button.fechar'); await ate('!document.querySelector("#folha.aberta")', 'fechar pelo X'); await esperar(450); // a folha só libera o toque ao fim da animação
 });
-await passo('Carga por roleta: rolar salva em kg inteiros; reabrir centraliza; teclado muda 1 kg', async () => {
-  const salva = () => js('Object.values(JSON.parse(localStorage.getItem("meutreino:v1")).sessao.cargas)[0]');
-  const roda = (v) => js(`(() => { const l = document.querySelector('.rl-lista'); l.scrollTop = ${v} * 40; return 0; })()`);
-  const vistaNoCentro = () => js('document.querySelector(".rl-item.sel")?.dataset.v');
-  await roda(40); await ate("JSON.parse(localStorage.getItem('meutreino:v1')).sessao.cargas && Object.values(JSON.parse(localStorage.getItem('meutreino:v1')).sessao.cargas).includes(40)", 'rolar até 40 salva 40');
-  if (await js('document.querySelector("#carga").getAttribute("role")') !== 'spinbutton' || await js('document.querySelector("#carga").getAttribute("aria-valuenow")') !== '40') throw new Error('spinbutton sem aria-valuenow 40');
-  await js('document.querySelector("#carga").focus(); 0');
-  await P('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 }); await P('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 });
-  await ate('document.querySelector("#carga").getAttribute("aria-valuenow") === "41"', 'seta para cima: 41'); await ate("Object.values(JSON.parse(localStorage.getItem('meutreino:v1')).sessao.cargas).includes(41)", 'seta salva 41');
-  await P('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 }); await P('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 });
-  await ate('document.querySelector("#carga").getAttribute("aria-valuenow") === "40"', 'seta para baixo: 40 (valor ' + await js('document.querySelector("#carga").getAttribute("aria-valuenow") + " scroll=" + document.querySelector(".rl-lista").scrollTop') + ')');
-  await roda(37); await ate("Object.values(JSON.parse(localStorage.getItem('meutreino:v1')).sessao.cargas).includes(37)", 'rolar até 37 salva 37');
-  await P('Page.reload'); await ate('document.querySelector("#carga")', 'exercício reaberto'); await esperar(400);
-  if (await vistaNoCentro() !== '37') throw new Error('valor salvo não reabriu centralizado: ' + await vistaNoCentro());
-  if (await js('Math.round(document.querySelector(".rl-lista").scrollTop / 40)') !== 37) throw new Error('roleta fora de posição');
-  // dado antigo quebrado (42,5): aparece selecionado, e a roleta continua de 1 em 1
+await passo('Carga por seletor nativo: 0 a 300 de 1 em 1, escolher salva, reabre selecionado, 42,5 antigo aparece', async () => {
+  const guardada = () => js('Object.values(JSON.parse(localStorage.getItem("meutreino:v1")).sessao.cargas)[0]');
+  if (await js('document.querySelector("select#carga")?.getAttribute("aria-label")') !== 'Carga em kg') throw new Error('select de carga sem rótulo "Carga em kg"');
+  if (await js('document.querySelectorAll("#carga option").length') !== 302) throw new Error('opções: esperava vazio + 0..300 (302)');
+  if (await js('document.querySelector("#carga").offsetHeight') !== await js('document.querySelector("#desc").offsetHeight')) throw new Error('carga e descanso com alturas diferentes');
+  const escolher = (v) => js(`(() => { const c = document.querySelector('#carga'); c.value = '${v}'; c.dispatchEvent(new Event('change', { bubbles: true })); return 0; })()`);
+  await escolher('40'); await ate("Object.values(JSON.parse(localStorage.getItem('meutreino:v1')).sessao.cargas).includes(40)", 'escolher 40 salva 40');
+  await P('Page.reload'); await ate('document.querySelector("#carga")', 'exercício reaberto');
+  if (await js('document.querySelector("#carga").value') !== '40') throw new Error('valor salvo não reabriu selecionado');
+  // dado antigo quebrado (42,5): opção extra no lugar certo, já selecionada; o resto segue de 1 em 1
   await js(`(() => { const e = JSON.parse(localStorage.getItem('meutreino:v1')); const k = Object.keys(e.sessao.cargas)[0]; e.sessao.cargas[k] = 42.5; localStorage.setItem('meutreino:v1', JSON.stringify(e)); })()`);
-  await P('Page.reload'); await ate('document.querySelector("#carga")', 'exercício reaberto'); await esperar(400);
-  if (await vistaNoCentro() !== '42.5') throw new Error('42,5 não ficou selecionado: ' + await vistaNoCentro());
-  if (await js('document.querySelector("#carga").getAttribute("aria-valuetext")') !== '42,5 quilos') throw new Error('texto do valor');
-  await js('document.querySelector("#carga").focus(); 0');
-  await P('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 }); await P('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 });
-  await ate('document.querySelector("#carga").getAttribute("aria-valuenow") === "43"', 'de 42,5 a seta sobe para 43');
-  await foto('exercicio-roleta');
-  // sem nada digitável de carga: a roleta é o único jeito
-  if (await js('!!document.querySelector("input#carga")')) throw new Error('ainda há campo de digitar a carga');
+  await P('Page.reload'); await ate('document.querySelector("#carga")', 'exercício reaberto');
+  if (await js('document.querySelector("#carga").value') !== '42.5') throw new Error('42,5 não abriu selecionado');
+  if (await js('[...document.querySelectorAll("#carga option")].map((o) => o.value).slice(43, 46).join("|")') !== '42|42.5|43') throw new Error('42,5 fora do lugar na lista');
+  if (await js('document.querySelector("#carga").selectedOptions[0].textContent') !== '42,5\u00a0kg') throw new Error('texto da opção');
+  // sugestão: seleciona 47 e salva
+  if (await js('!!document.querySelector(".sugestao")')) { await tocar('.sugestao'); await ate('document.querySelector("#carga").value === "47"', 'sugestão seleciona 47'); await ate("Object.values(JSON.parse(localStorage.getItem('meutreino:v1')).sessao.cargas).includes(47)", 'sugestão salva 47'); }
+  await foto('exercicio-seletor');
 });
 await passo('Marcar série', async () => {
   await tocar('.serie'); await ate('document.querySelector(".serie.feita")', 'série marcada');
@@ -307,6 +299,11 @@ await passo('Fonte maior (iPhone com texto grande): exercício sem cortar e com 
         await js(`document.documentElement.style.fontSize = '${px}px'; 0`);
         await pagina('#/ex/' + await js('JSON.parse(localStorage.getItem("meutreino:v1")).treinos[0].exercicios[0].id')); await ate('document.querySelector("#carga")', 'exercício');
         await esperar(700);
+        if (n === 4) {
+          await js('document.querySelector("#tela").scrollTop = 0; 0');
+          const livre = await js('(() => { const b = document.querySelector(".ex-descanso").getBoundingClientRect().top; return [...document.querySelectorAll("#tela .serie")].every((e) => e.getBoundingClientRect().bottom <= b + 1); })()');
+          if (!livre) throw new Error(`séries atrás do "Iniciar descanso" sem rolar (${w}x${h2}, fonte ${px}px)`);
+        }
         const sobra = await js(`(() => [...document.querySelectorAll('#tela button, #tela input, #tela h1, #tela .serie')].filter((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1; }).map((e) => e.tagName + '.' + e.className + '[' + e.textContent.slice(0, 12) + ']').join(', '))()`);
         if (sobra) throw new Error(`vazando na largura (${w}x${h2}, ${n} séries, fonte ${px}px): ${sobra}`);
         // todas as séries existem e estão dentro da tela (rolando o #tela, se preciso, mas nunca cortadas de lado ou escondidas)
