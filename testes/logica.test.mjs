@@ -287,13 +287,15 @@ test('última vez: pega o registro mais recente pelo nome', () => {
   assert.equal(L.ultimaVez(h, 'Remada'), null);
   assert.equal(L.dataCurta('2026-01-08'), '08/01');
 });
-test('sugestaoCarga: +2,5 só com todas as séries e carga; some se a atual já é maior', () => {
+test('sugestaoCarga: +2 kg inteiros só com todas as séries e carga; some se a atual já é maior', () => {
   const u = (c, f, t) => ({ carga: c, seriesFeitas: f, seriesTotal: t });
-  assert.equal(L.sugestaoCarga(u(40, 3, 3)), 42.5);
+  assert.equal(L.sugestaoCarga(u(40, 3, 3)), 42);
+  assert.equal(L.sugestaoCarga(u(42.5, 3, 3)), 44);
   assert.equal(L.sugestaoCarga(u(40, 2, 3)), null);
   assert.equal(L.sugestaoCarga(u(null, 3, 3)), null);
   assert.equal(L.sugestaoCarga(u(40, 3, 3), 42.5), null);
-  assert.equal(L.sugestaoCarga(u(40, 3, 3), 41), 42.5);
+  assert.equal(L.sugestaoCarga(u(40, 3, 3), 42), null);
+  assert.equal(L.sugestaoCarga(u(40, 3, 3), 41), 42);
   assert.equal(L.sugestaoCarga(null), null);
 });
 test('backup antigo sem nota importa; nota é mantida e limitada a 140', () => {

@@ -427,11 +427,11 @@ export function dataCurta(iso) {
   return `${d}/${m}`;
 }
 
-/** Sugestão de carga: +2,5 kg sobre a última, se todas as séries foram feitas com carga registrada e a atual ainda é menor. Senão null. */
+/** Sugestão de carga em kg inteiros: +2 kg sobre a última (42,5 vira 44), se todas as séries foram feitas com carga registrada e a atual ainda é menor. Senão null. */
 export function sugestaoCarga(ultima, cargaAtual = null) {
   if (!ultima || typeof ultima.carga !== 'number' || !(ultima.carga > 0)) return null;
   if (!(ultima.seriesTotal > 0) || ultima.seriesFeitas < ultima.seriesTotal) return null;
-  const s = Math.round((ultima.carga + 2.5) * 100) / 100;
+  const s = Math.floor(ultima.carga + 2);
   if (typeof cargaAtual === 'number' && cargaAtual >= s) return null;
   return s;
 }
@@ -746,4 +746,25 @@ export function decidirPosCarga({ copia, estado, erro }) {
   if (!pendente) return { acao: 'nada', motivo: null, problemas: [] };
   const c = conferirDados(estado, copia);
   return c.ok ? { acao: 'ok', motivo: 'atualizacao', problemas: [] } : { acao: 'restaurar', motivo: 'atualizacao', problemas: c.problemas };
+}
+
+// ---------- Roleta de carga (0.11.1): passo de 1 kg, de 0 a 300 ----------
+export const CARGA_MAX_ROLETA = 300;
+/** Valores da roleta: 0..300 de 1 em 1. Um valor atual quebrado (42,5, de dado antigo) entra na posição certa, sem mudar o passo. */
+export function valoresRoleta(atual = null, max = CARGA_MAX_ROLETA) {
+  const v = Array.from({ length: max + 1 }, (_, i) => i);
+  const a = typeof atual === 'number' && Number.isFinite(atual) && atual >= 0 ? Math.round(atual * 100) / 100 : null;
+  if (a !== null && !v.includes(a)) { v.push(a); v.sort((x, y) => x - y); }
+  return v;
+}
+/** Índice do valor na roleta (o mais próximo, se não houver igual). */
+export function indiceRoleta(valores, v) {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return 0;
+  let melhor = 0;
+  for (let i = 0; i < valores.length; i++) if (Math.abs(valores[i] - v) < Math.abs(valores[melhor] - v)) melhor = i;
+  return melhor;
+}
+/** Valor depois de andar delta posições (setas do teclado, gestos do leitor de tela), preso aos limites. */
+export function passoRoleta(valores, v, delta) {
+  return valores[Math.max(0, Math.min(valores.length - 1, indiceRoleta(valores, v) + delta))];
 }

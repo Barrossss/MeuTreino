@@ -32,7 +32,7 @@ const ICONES = {
   copia: '<path d="M8 3h11a2 2 0 0 1 2 2v11h-2.5V5.5H8zM4 7h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/>',
   lixo: '<path d="M9 3h6l1 1.5h4V7H4V4.5h4zM5.5 8.5h13l-1 12.5h-11z"/>',
   perna: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5 12.5 12" stroke-width="6.5"/><path d="M12.5 12 10.5 19" stroke-width="4.8"/><path d="M9.5 21.5h7" stroke-width="3"/></g>',
-  braco: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 19.5H16" stroke-width="4.5"/><path d="M16.5 19 16 9" stroke-width="4.5"/></g><rect x="12.5" y="2" width="7.5" height="7" rx="3"/><circle cx="9" cy="14.5" r="3.8"/>'
+  braco: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19.5H15.5" stroke-width="5.5"/><path d="M15.8 19 15.2 8" stroke-width="5.2"/></g><circle cx="15" cy="5.2" r="3.4"/><path d="M4.4 19.5v-2c0-3.4 2.4-6.2 5.8-6.2 2.6 0 4.4 1.5 5 3.7v4.5z"/>'
 };
 function ico(nome, classe = '') {
   const el = document.createElement('span');
@@ -144,7 +144,20 @@ function iniciarDescanso(segundos) {
   desc = { fim: Date.now() + segundos * 1000, total: segundos, avisou: false };
   tickDescanso();
 }
-function fecharDescanso() { desc = null; tickDescanso(); }
+function fecharDescanso() { desc = null; redefinirPular(); tickDescanso(); }
+// "Pular" pede confirmação: o 1º toque vira "Confirmar?" (contorno, sem preenchimento) e só o 2º toque pula; sem o 2º toque em 3 s, volta ao normal.
+let pularTimer = null;
+function redefinirPular() {
+  clearTimeout(pularTimer); pularTimer = null;
+  const b = document.querySelector('#descanso .pular'); if (b) { b.textContent = 'Pular'; b.classList.remove('confirmar'); }
+  const sr = document.querySelector('#descanso .so-leitor'); if (sr) sr.textContent = '';
+}
+function pedirPular(ev) {
+  if (pularTimer) { fecharDescanso(); return; }
+  const b = ev.currentTarget; b.textContent = 'Confirmar?'; b.classList.add('confirmar');
+  const sr = document.querySelector('#descanso .so-leitor'); if (sr) sr.textContent = 'Toque de novo para pular o descanso.';
+  pularTimer = setTimeout(redefinirPular, 3000);
+}
 function ajustarDescanso(ms) { if (!desc) return; desc.fim += ms; desc.total = Math.max(desc.total, Math.ceil((desc.fim - Date.now()) / 1000)); tickDescanso(); }
 const textoTempo = (s) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : String(s));
 // O tempo vem sempre da hora de término (Date.now), nunca de contagem de ticks: não atrasa com a tela apagada.
@@ -155,7 +168,7 @@ function tickDescanso() {
   if (resta <= 0) {
     if (!desc.avisou) { desc.avisou = true; if (estado.config.som) navigator.vibrate?.([300, 150, 300, 150, 300]); bip(); }
     if (el.dataset.modo !== 'fim') {
-      el.dataset.modo = 'fim'; el.className = 'descanso fim aberto';
+      el.dataset.modo = 'fim'; el.className = 'descanso fim aberto'; redefinirPular();
       el.replaceChildren(h('div', { class: 'tempo-fim' }, 'Hora da próxima série!'), h('button', { onclick: fecharDescanso }, 'OK'));
     }
     return;
@@ -171,7 +184,7 @@ function tickDescanso() {
       h('div', { class: 'desc-botoes' },
         h('div', { class: 'acoes' }, h('button', { class: 'mini', 'aria-label': 'Menos 15 segundos', onclick: () => ajustarDescanso(-15000) }, '−15\u00a0s'),
           h('button', { class: 'mini', 'aria-label': 'Mais 15 segundos', onclick: () => ajustarDescanso(15000) }, '+15\u00a0s')),
-        h('button', { class: 'pular', onclick: fecharDescanso }, 'Pular')));
+        h('button', { class: 'pular', onclick: pedirPular }, 'Pular'), h('span', { class: 'so-leitor', role: 'status' })));
   }
   el.querySelector('.tempo b').textContent = textoTempo(resta);
   el.querySelector('.anel-resta').style.strokeDashoffset = String(CIRC_ANEL * (1 - frac));
@@ -397,6 +410,41 @@ function quadroAnimacao(anim) {
   caixa.append(h('img', { src: `animacoes/${anim}.webp`, alt: 'Animação do exercício', onerror: vazio }));
   return caixa;
 }
+// Roleta de carga: lista vertical com scroll-snap (sem biblioteca). 1 kg por passo, de 0 a 300; salva quando o dedo para.
+// role="spinbutton": setas do teclado e gestos do leitor de tela mudam 1 kg (PageUp/PageDown, 10 kg; Home/End, 0 e 300).
+const ALT_ROLETA = 40;
+function roleta(inicial, aoMudar) {
+  const valores = L.valoresRoleta(inicial);
+  let porCodigo = false; // rolando sozinha (sugestão, teclado): o valor certo já é o de destino
+  let atual = typeof inicial === 'number' ? inicial : null, ultimoIdx = L.indiceRoleta(valores, atual ?? 0), tempo = null;
+  const itens = valores.map((v) => h('div', { class: 'rl-item', 'data-v': v }, L.numeroParaCampo(v)));
+  const lista = h('div', { class: 'rl-lista', 'aria-hidden': 'true', tabindex: '-1' }, itens);
+  const el = h('div', { class: 'roleta', id: 'carga', role: 'spinbutton', tabindex: '0', 'aria-labelledby': 'carga-rot', 'aria-valuemin': '0', 'aria-valuemax': String(L.CARGA_MAX_ROLETA) },
+    lista, h('div', { class: 'rl-faixa', 'aria-hidden': 'true' }), h('div', { class: 'rl-un', 'aria-hidden': 'true' }, 'kg'));
+  const idxDoScroll = () => Math.max(0, Math.min(valores.length - 1, Math.round(lista.scrollTop / ALT_ROLETA)));
+  const pintar = (i) => {
+    itens.forEach((n, k) => n.classList.toggle('sel', k === i));
+    const v = valores[i];
+    el.setAttribute('aria-valuenow', String(v)); el.setAttribute('aria-valuetext', (atual === null && i === 0 ? 'sem carga' : L.numeroParaCampo(v) + ' quilos'));
+  };
+  const mudou = (i) => { if (i === ultimoIdx) return; ultimoIdx = i; atual = valores[i]; pintar(i); aoMudar(atual); };
+  lista.addEventListener('scroll', () => { pintar(idxDoScroll()); clearTimeout(tempo); tempo = setTimeout(() => { mudou(idxDoScroll()); porCodigo = false; }, 140); }, { passive: true });
+  for (const ev of ['pointerdown', 'touchstart', 'wheel']) lista.addEventListener(ev, () => { porCodigo = false; }, { passive: true });
+  const ir2 = (v, suave) => { const i = L.indiceRoleta(valores, v); lista.scrollTo({ top: i * ALT_ROLETA, behavior: suave ? 'smooth' : 'auto' }); porCodigo = suave; clearTimeout(tempo); mudou(i); pintar(i); if (suave) tempo = setTimeout(() => { porCodigo = false; }, 600); };
+  lista.addEventListener('click', (ev) => { const n = ev.target.closest('.rl-item'); if (n) ir2(Number(n.dataset.v), true); });
+  el.addEventListener('keydown', (ev) => {
+    const passo = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[ev.key];
+    let alvo = null;
+    if (passo) alvo = L.passoRoleta(valores, valor() ?? 0, passo);
+    else if (ev.key === 'Home') alvo = 0; else if (ev.key === 'End') alvo = L.CARGA_MAX_ROLETA;
+    if (alvo === null) return;
+    ev.preventDefault(); ir2(alvo, true);
+  });
+  const valor = () => { if (porCodigo) return atual; const i = idxDoScroll(); return i === ultimoIdx ? atual : valores[i]; };
+  // chamar depois de o elemento entrar na tela (precisa de layout para rolar até o valor)
+  const posicionar = () => { lista.scrollTop = ultimoIdx * ALT_ROLETA; pintar(ultimoIdx); };
+  return { el, valor, definir: ir2, posicionar };
+}
 let recemMarcada = null;
 function telaExercicio(r) {
   limparSessaoVelha();
@@ -407,6 +455,7 @@ function telaExercicio(r) {
   const e = t.exercicios[idx];
   const marcas = s.feitas[e.id];
   const ultima = L.ultimaVez(estado.historico, e.nome), sug = L.sugestaoCarga(ultima, s.cargas[e.id]);
+  const roda = roleta(s.cargas[e.id], (v) => { estado.sessao = L.definirCarga(estado.sessao, e.id, v); salvar(); });
   const vizinho = (d, icone, rotulo) => {
     const o = t.exercicios[idx + d];
     return o ? h('a', { class: 'btn sec mini', 'aria-label': rotulo, href: '#/ex/' + encodeURIComponent(o.id), onclick: () => { dirPedida = d > 0 ? 'frente' : 'volta'; } }, ico(icone))
@@ -421,12 +470,10 @@ function telaExercicio(r) {
       h('span', { class: 'ex-botoes' }, h('button', { class: 'sec como-fazer so-ico', 'aria-label': 'Anotação', onclick: () => abrirNota(e) }, ico('lapis')),
         tecnicas?.[e.anim] ? h('button', { class: 'sec como-fazer', onclick: () => abrirTecnica(e) }, ico('ajuda'), 'Como fazer?') : null)),
     ultima ? h('div', { class: 'ex-ultima' }, h('span', { class: 'mudo' }, `Última vez: ${L.dataCurta(ultima.data)} · ${L.formatarCarga(ultima.carga)} · ${ultima.seriesFeitas}/${ultima.seriesTotal}`),
-      sug !== null ? h('button', { class: 'sec sugestao', onclick: () => { estado.sessao = L.definirCarga(estado.sessao, e.id, sug); salvar(); redesenhar(); } }, `Que tal ${L.numeroParaCampo(sug)}\u00a0kg hoje?`) : null) : null,
+      sug !== null ? h('button', { class: 'sec sugestao', onclick: (ev) => { roda.definir(sug, true); ev.currentTarget.remove(); } }, `Que tal ${L.numeroParaCampo(sug)}\u00a0kg hoje?`) : null) : null,
     quadroAnimacao(e.anim),
     h('div', { class: 'ex-campos' },
-      h('div', {}, h('label', { for: 'carga' }, 'Carga (kg)'),
-        h('input', { id: 'carga', inputmode: 'decimal', placeholder: 'ex.: 42,5', value: L.numeroParaCampo(s.cargas[e.id]), enterkeyhint: 'done',
-          onchange: (ev) => { estado.sessao = L.definirCarga(estado.sessao, e.id, ev.target.value); ev.target.value = L.numeroParaCampo(estado.sessao.cargas[e.id]); salvar(); } })),
+      h('div', {}, h('div', { class: 'rotulo', id: 'carga-rot' }, 'Carga (kg)'), roda.el),
       h('div', {}, h('label', { for: 'desc' }, 'Descanso (s)'),
         h('input', { id: 'desc', inputmode: 'numeric', value: e.descanso, onchange: (ev) => {
           const n = parseInt(ev.target.value, 10);
@@ -434,7 +481,7 @@ function telaExercicio(r) {
           e.descanso = n; salvar(); avisar('Descanso salvo para este exercício.'); } }))),
     h('div', { class: 'series', role: 'group', 'aria-label': 'Séries (toque ao terminar cada uma)' }, marcas.map((f, i) => h('button', { class: 'serie' + (f ? ' feita' : '') + (recemMarcada === e.id + ':' + i ? ' pop' : ''), 'aria-pressed': String(f), 'aria-label': `Série ${i + 1}`,
       onclick: () => {
-        const ss = L.definirCarga(estado.sessao, e.id, document.getElementById('carga').value);
+        const ss = L.definirCarga(estado.sessao, e.id, roda.valor());
         const res = L.alternarSerie(ss, e.id, i);
         estado.sessao = res.sessao; salvar();
         recemMarcada = res.marcada ? e.id + ':' + i : null;
@@ -442,6 +489,7 @@ function telaExercicio(r) {
         redesenhar();
       } }, f ? ico('check') : i + 1))),
     h('button', { class: 'ex-descanso', onclick: () => iniciarDescanso(e.descanso) }, `Iniciar descanso (${e.descanso}\u00a0s)`));
+  roda.posicionar();
 }
 
 function abrirNota(e) {

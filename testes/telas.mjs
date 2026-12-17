@@ -126,14 +126,47 @@ await passo('"Como fazer?" abre e fecha', async () => {
   await tocar('button.como-fazer', 'Como fazer'); await ate('document.querySelector("#folha.aberta")', 'folha reabre');
   await tocar('#folha button.fechar'); await ate('!document.querySelector("#folha.aberta")', 'fechar pelo X'); await esperar(450); // a folha só libera o toque ao fim da animação
 });
-await passo('Carga com vírgula: aceita "42,5" e "42.5" e mostra com vírgula', async () => {
-  await digitar('#carga', '42.5'); await ate('document.querySelector("#carga").value === "42,5"', 'campo normaliza para 42,5');
-  await digitar('#carga', '40,5'); await ate('document.querySelector("#carga").value === "40,5"', 'campo guarda 40,5');
-  const guardado = await js('JSON.parse(localStorage.getItem("meutreino:v1")).sessao.cargas');
-  if (!Object.values(guardado).includes(40.5)) throw new Error('carga não ficou número: ' + JSON.stringify(guardado));
+await passo('Carga por roleta: rolar salva em kg inteiros; reabrir centraliza; teclado muda 1 kg', async () => {
+  const salva = () => js('Object.values(JSON.parse(localStorage.getItem("meutreino:v1")).sessao.cargas)[0]');
+  const roda = (v) => js(`(() => { const l = document.querySelector('.rl-lista'); l.scrollTop = ${v} * 40; return 0; })()`);
+  const vistaNoCentro = () => js('document.querySelector(".rl-item.sel")?.dataset.v');
+  await roda(40); await ate("JSON.parse(localStorage.getItem('meutreino:v1')).sessao.cargas && Object.values(JSON.parse(localStorage.getItem('meutreino:v1')).sessao.cargas).includes(40)", 'rolar até 40 salva 40');
+  if (await js('document.querySelector("#carga").getAttribute("role")') !== 'spinbutton' || await js('document.querySelector("#carga").getAttribute("aria-valuenow")') !== '40') throw new Error('spinbutton sem aria-valuenow 40');
+  await js('document.querySelector("#carga").focus(); 0');
+  await P('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 }); await P('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 });
+  await ate('document.querySelector("#carga").getAttribute("aria-valuenow") === "41"', 'seta para cima: 41'); await ate("Object.values(JSON.parse(localStorage.getItem('meutreino:v1')).sessao.cargas).includes(41)", 'seta salva 41');
+  await P('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 }); await P('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 });
+  await ate('document.querySelector("#carga").getAttribute("aria-valuenow") === "40"', 'seta para baixo: 40 (valor ' + await js('document.querySelector("#carga").getAttribute("aria-valuenow") + " scroll=" + document.querySelector(".rl-lista").scrollTop') + ')');
+  await roda(37); await ate("Object.values(JSON.parse(localStorage.getItem('meutreino:v1')).sessao.cargas).includes(37)", 'rolar até 37 salva 37');
+  await P('Page.reload'); await ate('document.querySelector("#carga")', 'exercício reaberto'); await esperar(400);
+  if (await vistaNoCentro() !== '37') throw new Error('valor salvo não reabriu centralizado: ' + await vistaNoCentro());
+  if (await js('Math.round(document.querySelector(".rl-lista").scrollTop / 40)') !== 37) throw new Error('roleta fora de posição');
+  // dado antigo quebrado (42,5): aparece selecionado, e a roleta continua de 1 em 1
+  await js(`(() => { const e = JSON.parse(localStorage.getItem('meutreino:v1')); const k = Object.keys(e.sessao.cargas)[0]; e.sessao.cargas[k] = 42.5; localStorage.setItem('meutreino:v1', JSON.stringify(e)); })()`);
+  await P('Page.reload'); await ate('document.querySelector("#carga")', 'exercício reaberto'); await esperar(400);
+  if (await vistaNoCentro() !== '42.5') throw new Error('42,5 não ficou selecionado: ' + await vistaNoCentro());
+  if (await js('document.querySelector("#carga").getAttribute("aria-valuetext")') !== '42,5 quilos') throw new Error('texto do valor');
+  await js('document.querySelector("#carga").focus(); 0');
+  await P('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 }); await P('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 });
+  await ate('document.querySelector("#carga").getAttribute("aria-valuenow") === "43"', 'de 42,5 a seta sobe para 43');
+  await foto('exercicio-roleta');
+  // sem nada digitável de carga: a roleta é o único jeito
+  if (await js('!!document.querySelector("input#carga")')) throw new Error('ainda há campo de digitar a carga');
 });
 await passo('Marcar série', async () => {
-  await tocar('.serie'); await ate('document.querySelector(".serie.feita")', 'série marcada'); await tocar('#descanso button', 'Pular').catch(() => {});
+  await tocar('.serie'); await ate('document.querySelector(".serie.feita")', 'série marcada');
+  await ate('document.querySelector("#descanso.aberto .pular")', 'descanso aberto');
+  // 1 toque não pula: o botão vira "Confirmar?" e o aviso para leitor de tela aparece
+  await tocar('#descanso .pular'); await esperar(200);
+  if (!await js('document.querySelector("#descanso.aberto .pular.confirmar")?.textContent === "Confirmar?"')) throw new Error('1º toque não virou "Confirmar?"');
+  if (!await js('document.querySelector("#descanso .so-leitor").textContent.includes("Toque de novo")')) throw new Error('sem aviso para leitor de tela');
+  await foto('descanso-confirmar');
+  // sem 2º toque em 3 s volta ao normal
+  await ate('document.querySelector("#descanso .pular:not(.confirmar)")?.textContent === "Pular"', 'voltou ao normal em 3 s', 5000);
+  if (!await js('document.querySelector("#descanso").classList.contains("aberto")')) throw new Error('descanso fechou sozinho');
+  // 2 toques pulam
+  await tocar('#descanso .pular'); await tocar('#descanso .pular');
+  await ate('!document.querySelector("#descanso.aberto")', 'dois toques pulam o descanso');
 });
 await passo('Sair do treino com série marcada pede confirmação (e ficar mantém tudo)', async () => {
   await tocar('#abas a[data-aba="progresso"]'); await ate('document.querySelector("#folha.aberta")', 'folha de saída'); await foto('sair-do-treino');
