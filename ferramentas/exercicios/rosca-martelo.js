@@ -1,6 +1,7 @@
-// TESTE (personagem masculino): rosca martelo com halteres (bíceps e braquiorradial).
+// TESTE (personagem masculino): rosca martelo unilateral com halteres (bíceps e braquiorradial).
 // Em pé, pés na largura do quadril, cotovelos colados ao tronco, pegada neutra (polegares para cima).
-// Sobe os dois halteres juntos até a altura dos ombros e desce controlado até estender o braço.
+// Um braço por vez: nos 12 primeiros quadros o direito (osso 'r') sobe e desce; nos 12 seguintes, o esquerdo.
+// O braço parado fica estendido com o halter ao lado da coxa. Destaque vermelho nos dois braços.
 import { THREE, DEG, M, v, halter, idaEVolta, lerp } from '../base.js';
 import { marcarMusculosDia2 } from '../musculos-dia2.js';
 import { agarrar } from '../equipamentos-dia2.js';
@@ -24,12 +25,14 @@ export default {
     for (const l of ['l', 'r']) { grupos[l].add(hal[l]); scene.add(grupos[l]); }
     const { braco, antebraco } = b.medidas;
     return (u) => {
-      const p = idaEVolta(u, 0.42, 0.52);
+      const meio = u < 0.5;                                  // true: direito trabalha; false: esquerdo
+      const pt = idaEVolta((u * 2) % 1, 0.42, 0.5);
       b.reset();
       b.cabeca(1);
-      const theta = lerp(6, 128, p) * DEG;        // ângulo do antebraço (0 = para baixo, 90 = horizontal)
       for (const s of [-1, 1]) {
         const l = b.lado(s);
+        const trabalha = (s < 0) === meio;                          // s = -1 é o lado direito da pessoa
+        const theta = lerp(6, 128, trabalha ? pt : 0) * DEG;        // ângulo do antebraço (0 = para baixo, 90 = horizontal)
         const sh = wp('upperarm_' + l);
         const E = sh.clone().add(v(s * EX, -braco, EZ));            // cotovelo: parado junto ao tronco
         const f = v(0, -Math.cos(theta), Math.sin(theta));          // direção do antebraço
