@@ -93,7 +93,7 @@ test('migração: dados da 0.7.1 e da 0.9.0 abrem sem perda (esquema continua 1)
   assert.equal(a.treinos[0].exercicios[0].descanso, 90);
   assert.equal(a.treinos[0].exercicios[0].anim, 'prancha');
   assert.equal(a.treinos.length, 3);
-  assert.deepEqual(a.config, { som: true, telaAcesa: true });
+  assert.deepEqual(a.config, { som: true, telaAcesa: true, luzMovimento: false });
   // formato 0.9.0 com nota, ida e volta sem perda
   e.treinos[1].exercicios[0].nota = 'nota';
   const b = L.importar(L.exportar(e));

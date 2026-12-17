@@ -123,6 +123,37 @@ async function atualizarTela() {
 }
 document.addEventListener('visibilitychange', atualizarTela);
 
+// ---------- luz que acompanha o movimento (Hoje) ----------
+// Só escuta o sensor com: preferência ligada, tela Hoje aberta, página visível e sem "reduzir movimento". Muda só transform/opacity da camada #luz.
+// Nada do sensor é guardado; a preferência (ligado/desligado) fica em config.luzMovimento.
+let luzOuvindo = false, luzAtual = { ...L.LUZ_BASE }, luzAlvo = { ...L.LUZ_BASE }, luzFrame = 0;
+const semMovimentoReduzido = () => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const temSensor = () => typeof DeviceOrientationEvent !== 'undefined';
+const querLuz = () => !!estado?.config.luzMovimento && temSensor() && semMovimentoReduzido() && document.visibilityState === 'visible' && document.body.classList.contains('na-hoje');
+function pintarLuz() {
+  luzFrame = 0;
+  luzAtual = L.suavizarLuz(luzAtual, luzAlvo);
+  const el = document.getElementById('luz');
+  el.style.transform = `translate3d(${luzAtual.x.toFixed(1)}px,${luzAtual.y.toFixed(1)}px,0) scale(${luzAtual.escala.toFixed(3)})`;
+  el.style.opacity = luzAtual.opacidade.toFixed(3);
+  if (luzOuvindo && !L.luzParada(luzAtual, luzAlvo)) luzFrame = requestAnimationFrame(pintarLuz); // para sozinho quando chega
+}
+function aoInclinar(ev) {
+  luzAlvo = L.luzDeInclinacao({ beta: ev.beta, gamma: ev.gamma });
+  if (!luzFrame) luzFrame = requestAnimationFrame(pintarLuz);
+}
+function atualizarLuz() {
+  const quer = querLuz();
+  if (quer && !luzOuvindo) { window.addEventListener('deviceorientation', aoInclinar); luzOuvindo = true; }
+  else if (!quer && luzOuvindo) {
+    window.removeEventListener('deviceorientation', aoInclinar); luzOuvindo = false;
+    cancelAnimationFrame(luzFrame); luzFrame = 0;
+    luzAtual = { ...L.LUZ_BASE }; luzAlvo = { ...L.LUZ_BASE };
+    const el = document.getElementById('luz'); el.style.transform = ''; el.style.opacity = ''; // volta à luz parada
+  }
+}
+document.addEventListener('visibilitychange', atualizarLuz);
+
 // ---------- cronômetro de descanso ----------
 let desc = null; // {fim, total, avisou}
 let audioCtx = null;
@@ -220,7 +251,7 @@ function desenhar(animar = false) {
   tela.replaceChildren();
   if (semNome) telaNome(); else (telas[r[0]] || telaInicio)(r);
   tela.classList.toggle('ex-fit', !semNome && r[0] === 'ex');
-  tela.classList.toggle('com-brilho', !semNome && !r[0]);
+  document.body.classList.toggle('na-hoje', !semNome && !r[0]); atualizarLuz();
   const nivel = r[0] in NIVEL ? NIVEL[r[0]] : -1;
   if (animar) {
     let dir = 'fade';
@@ -439,7 +470,7 @@ function telaExercicio(r) {
       h('span', { class: 'ex-botoes' }, h('button', { class: 'sec como-fazer so-ico', 'aria-label': 'Anotação', onclick: () => abrirNota(e) }, ico('lapis')),
         tecnicas?.[e.anim] ? h('button', { class: 'sec como-fazer', onclick: () => abrirTecnica(e) }, ico('ajuda'), 'Como fazer?') : null)),
     ultima ? h('div', { class: 'ex-ultima' }, h('span', { class: 'mudo' }, `Última vez: ${L.dataCurta(ultima.data)} · ${L.formatarCarga(ultima.carga)} · ${ultima.seriesFeitas}/${ultima.seriesTotal}`),
-      sug !== null ? h('button', { class: 'sec sugestao', onclick: (ev) => { campoCarga.value = String(sug); campoCarga.dispatchEvent(new Event('change')); ev.currentTarget.remove(); } }, `Que tal ${L.numeroParaCampo(sug)}\u00a0kg hoje?`) : null) : null,
+      sug !== null ? h('button', { class: 'sec sugestao', onclick: (ev) => { campoCarga.value = String(sug); campoCarga.dispatchEvent(new Event('change')); ev.currentTarget.remove(); } }, `Que tal ${L.numeroParaCampo(sug)}\u00a0kg hoje? (+${L.numeroParaCampo(Math.round((sug - ultima.carga) * 100) / 100)}\u00a0kg)`) : null) : null,
     quadroAnimacao(e.anim),
     h('div', { class: 'ex-campos' },
       h('div', {}, h('label', { for: 'carga' }, 'Carga (kg)'), campoCarga),
@@ -874,6 +905,16 @@ function telaMais() {
   const chaveTela = h('button', { class: 'chave', role: 'switch', 'aria-checked': String(estado.config.telaAcesa), 'aria-label': 'Manter a tela acesa durante o treino', onclick: () => {
     estado.config.telaAcesa = !estado.config.telaAcesa; salvar(); chaveTela.setAttribute('aria-checked', estado.config.telaAcesa);
   } }, h('i'));
+  const chaveLuz = h('button', { class: 'chave', id: 'chave-luz', role: 'switch', 'aria-checked': String(estado.config.luzMovimento), 'aria-label': 'Luz que acompanha o movimento', onclick: async () => {
+    const aplicar = (v) => { estado.config.luzMovimento = v; salvar(); chaveLuz.setAttribute('aria-checked', String(v)); atualizarLuz(); };
+    if (estado.config.luzMovimento) { aplicar(false); return; }
+    if (!temSensor()) { avisar('Este aparelho não tem sensor de movimento.'); return; }
+    if (typeof DeviceOrientationEvent.requestPermission === 'function') { // iOS 13+: a permissão só pode ser pedida dentro de um toque
+      let r = 'denied'; try { r = await DeviceOrientationEvent.requestPermission(); } catch { /* recusado */ }
+      if (r !== 'granted') { avisar('Sem permissão para o sensor de movimento. Libere em Ajustes > Safari > Movimento e orientação.', 6000); return; }
+    }
+    aplicar(true);
+  } }, h('i'));
   const arq = h('input', { type: 'file', accept: 'application/json,.json', style: 'display:none', onchange: (ev) => importarArquivo(ev, msg) });
   // apagar tudo: duas etapas, com texto claro de que não tem volta
   const zona = h('div', { class: 'apagar' });
@@ -900,6 +941,7 @@ function telaMais() {
       h('div', { class: 'acoes' }, h('button', { onclick: exportarArquivo }, 'Exportar'), h('button', { class: 'sec', onclick: () => arq.click() }, 'Importar')), restaurarCopia, arq, msg),
     h('h2', { class: 'mais-sec' }, 'Som e vibração'), h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Avisar o fim do descanso com bipe e vibração'), chave),
     h('h2', { class: 'mais-sec' }, 'Tela'), h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Manter a tela acesa durante o treino'), chaveTela),
+    h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Luz que acompanha o movimento', h('div', { class: 'pequeno' }, 'O brilho da tela Hoje se mexe de leve com a inclinação do telefone.')), chaveLuz),
     h('h2', { class: 'mais-sec' }, 'Sobre o app'), h('div', { class: 'card' },
       h('div', { class: 'mudo' }, `MeuTreino, versão ${VERSAO_APP}`), h('div', { class: 'mudo' }, 'Animações: personagem 3D Quaternius (CC0)'), h('div', { class: 'mudo' }, 'Seus dados ficam só neste telefone.')),
     h('h2', { class: 'mais-sec' }, 'Zona de risco'), h('div', { class: 'card' }, zona));

@@ -287,10 +287,15 @@ test('última vez: pega o registro mais recente pelo nome', () => {
   assert.equal(L.ultimaVez(h, 'Remada'), null);
   assert.equal(L.dataCurta('2026-01-08'), '08/01');
 });
-test('sugestaoCarga: +2 kg inteiros só com todas as séries e carga; some se a atual já é maior', () => {
-  const u = (c, f, t) => ({ carga: c, seriesFeitas: f, seriesTotal: t });
+test('sugestaoCarga: +1 kg até 20 kg e +2 kg acima, sempre inteiro; só com todas as séries e carga; some se a atual já alcançou', () => {
+  const u = (carga, f, t) => ({ data: '2026-12-01', carga, seriesFeitas: f, seriesTotal: t });
+  assert.equal(L.sugestaoCarga(u(45, 3, 3)), 47);
   assert.equal(L.sugestaoCarga(u(40, 3, 3)), 42);
+  assert.equal(L.sugestaoCarga(u(20, 3, 3)), 21); // até 20 kg: +1
+  assert.equal(L.sugestaoCarga(u(12, 3, 3)), 13);
+  assert.equal(L.sugestaoCarga(u(21, 3, 3)), 23); // acima de 20: +2
   assert.equal(L.sugestaoCarga(u(42.5, 3, 3)), 44);
+  assert.equal(L.sugestaoCarga(u(12.5, 3, 3)), 13);
   assert.equal(L.sugestaoCarga(u(40, 2, 3)), null);
   assert.equal(L.sugestaoCarga(u(null, 3, 3)), null);
   assert.equal(L.sugestaoCarga(u(40, 3, 3), 42.5), null);

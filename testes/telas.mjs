@@ -287,6 +287,45 @@ await passo('Mais: restaurar a cópia de antes da atualização (com confirmaç�
   await tocar('#restaurar-copia'); await ate('document.querySelector("#folha.aberta")', 'folha de novo'); await tocar('#folha button', 'Restaurar');
   await ate("JSON.parse(localStorage.getItem('meutreino:v1')).nome === 'Mudada'", 'dados da cópia de volta');
 });
+await passo('Luz que acompanha o movimento: interruptor pede permissão, mexe só em Hoje e para ao sair', async () => {
+  const luz = () => js('document.querySelector("#luz").style.transform');
+  const inclinar = (beta, gamma) => js(`window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: ${beta}, gamma: ${gamma} })); 0`);
+  // sem permissão pedida sozinha: desligada por padrão, parada
+  await pagina('#/'); await P('Page.reload'); await ate('document.querySelector("#abas")', 'app');
+  await inclinar(80, 40); await esperar(400);
+  if (await luz() !== '') throw new Error('a luz se moveu com a preferência desligada');
+  // Mais: negar volta o interruptor para desligado, com frase curta
+  await pagina('#/mais'); await ate('document.querySelector("#chave-luz")', 'interruptor');
+  await js('DeviceOrientationEvent.requestPermission = async () => "denied"; 0');
+  await tocar('#chave-luz'); await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Sem permissão")', 'frase de permissão negada');
+  if (await js('document.querySelector("#chave-luz").getAttribute("aria-checked")') !== 'false') throw new Error('interruptor ficou ligado depois de negar');
+  if (await js('JSON.parse(localStorage.getItem("meutreino:v1")).config.luzMovimento') !== false) throw new Error('preferência salva como ligada');
+  await js('DeviceOrientationEvent.requestPermission = async () => "granted"; 0');
+  await tocar('#chave-luz'); await ate('document.querySelector("#chave-luz").getAttribute("aria-checked") === "true"', 'ligou depois de permitir');
+  if (await js('JSON.parse(localStorage.getItem("meutreino:v1")).config.luzMovimento') !== true) throw new Error('preferência não foi salva');
+  await js('document.querySelector("#aviso").hidden = true; document.querySelector("#tela").scrollTop = 99999; 0'); await foto('mais-luz');
+  // fora de Hoje não escuta
+  await inclinar(80, 40); await esperar(400);
+  if (await luz() !== '') throw new Error('a luz se moveu fora de Hoje');
+  // em Hoje: acompanha a inclinação, com limite
+  await tocar('#abas a[data-aba="hoje"]'); await ate('document.querySelector("a.card.dia")', 'Hoje');
+  await inclinar(45, 0); await esperar(500); await foto('luz-neutra');
+  await inclinar(75, 45); await ate('/translate3d\\(3[0-9]/.test(document.querySelector("#luz").style.transform)', 'luz desloca ~36 px'); await esperar(300); await js('document.querySelector("#aviso").hidden = true; 0'); await foto('luz-a');
+  await inclinar(20, -40); await ate('/translate3d\\(-3[0-9]/.test(document.querySelector("#luz").style.transform)', 'luz vai para o outro lado'); await esperar(300); await foto('luz-b');
+  const px = await js('parseFloat(document.querySelector("#luz").style.transform.match(/translate3d\\((-?[\\d.]+)px/)[1])');
+  if (Math.abs(px) > 36.1) throw new Error('deslocamento passou do limite: ' + px);
+  if (await js('getComputedStyle(document.querySelector("#luz")).position') !== 'absolute') throw new Error('camada fora do lugar');
+  // sair de Hoje: para e volta ao repouso; voltar a Hoje: escuta de novo
+  await tocar('#abas a[data-aba="progresso"]'); await ate(tem('h1', 'Progresso'), 'progresso');
+  if (await luz() !== '') throw new Error('a luz não voltou ao repouso ao sair de Hoje');
+  await inclinar(80, 40); await esperar(400);
+  if (await luz() !== '') throw new Error('continuou escutando o sensor fora de Hoje');
+  await tocar('#abas a[data-aba="hoje"]'); await ate('document.querySelector("a.card.dia")', 'Hoje de novo');
+  await inclinar(75, 45); await ate('document.querySelector("#luz").style.transform !== ""', 'voltou a escutar em Hoje');
+  // desligar pelo interruptor
+  await js('localStorage.setItem("x","y"); 0'); await tocar('#abas a[data-aba="mais"]'); await ate('document.querySelector("#chave-luz")', 'interruptor'); await tocar('#chave-luz');
+  await ate('document.querySelector("#chave-luz").getAttribute("aria-checked") === "false"', 'desligou');
+});
 await passo('Fonte maior (iPhone com texto grande): exercício sem cortar e com todas as séries visíveis', async () => {
   const prepara = (n) => js(`(() => { const e = JSON.parse(localStorage.getItem('meutreino:v1')); const t = e.treinos[0]; t.exercicios[0].series = ${n};
     e.sessao = { treinoId: t.id, data: '2026-12-17', iniciadoEm: new Date().toISOString(), feitas: Object.fromEntries(t.exercicios.map((x) => [x.id, Array(x.series).fill(false)])), cargas: {} };

@@ -5,7 +5,7 @@ export const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 export const DESCANSO_PADRAO = 60;
 
 /** Preferências do app. som: bipe e vibração ao fim do descanso. telaAcesa: manter a tela acesa durante o treino. */
-export const CONFIG_PADRAO = { som: true, telaAcesa: true };
+export const CONFIG_PADRAO = { som: true, telaAcesa: true, luzMovimento: false };
 
 export function novoId(prefixo = 'id') {
   return prefixo + '-' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
@@ -237,7 +237,7 @@ export function importar(texto) {
   }));
   const sessao = o.sessao && ids.has(o.sessao.treinoId) && o.sessao.feitas && o.sessao.cargas ? o.sessao : null;
   const nome = ehTexto(o.nome) ? nomeValido(o.nome) : null;
-  const config = { som: o.config?.som !== false, telaAcesa: o.config?.telaAcesa !== false }; // chave nova: ausente = ligada; esquema continua na versão 1
+  const config = { som: o.config?.som !== false, telaAcesa: o.config?.telaAcesa !== false, luzMovimento: o.config?.luzMovimento === true }; // chave nova: ausente = ligada; esquema continua na versão 1
   return { versao: VERSAO_ESQUEMA, nome, config, treinos, semana: o.semana, historico: o.historico, sessao };
 }
 
@@ -427,11 +427,11 @@ export function dataCurta(iso) {
   return `${d}/${m}`;
 }
 
-/** Sugestão de carga em kg inteiros: +2 kg sobre a última (42,5 vira 44), se todas as séries foram feitas com carga registrada e a atual ainda é menor. Senão null. */
+/** Sugestão de carga em kg inteiros: +1 kg se a última foi até 20 kg, +2 kg acima disso (45 vira 47; 42,5 vira 44), se todas as séries foram feitas com carga registrada e a atual ainda é menor. Senão null. */
 export function sugestaoCarga(ultima, cargaAtual = null) {
   if (!ultima || typeof ultima.carga !== 'number' || !(ultima.carga > 0)) return null;
   if (!(ultima.seriesTotal > 0) || ultima.seriesFeitas < ultima.seriesTotal) return null;
-  const s = Math.floor(ultima.carga + 2);
+  const s = Math.floor(ultima.carga + (ultima.carga <= 20 ? 1 : 2));
   if (typeof cargaAtual === 'number' && cargaAtual >= s) return null;
   return s;
 }
@@ -757,3 +757,21 @@ export function opcoesCarga(atual = null, max = CARGA_MAX) {
   if (a !== null && !v.includes(a)) { v.push(a); v.sort((x, y) => x - y); }
   return v;
 }
+
+// ---------- Luz que acompanha o movimento (0.11.1) ----------
+export const LUZ_MAX = 36; // deslocamento máximo, em px
+export const LUZ_BASE = { x: 0, y: 0, escala: 1, opacidade: 0.18 };
+const preso = (v, a, b) => Math.max(a, Math.min(b, v));
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+/** Inclinação do aparelho (beta: frente/trás, gamma: esquerda/direita, em graus) para a posição da luz. O telefone na mão fica perto de beta 45. */
+export function luzDeInclinacao({ beta, gamma } = {}, max = LUZ_MAX) {
+  const gx = preso(num(gamma), -45, 45) / 45, gy = preso(num(beta) - 45, -30, 30) / 30;
+  const mag = Math.min(1, Math.hypot(gx, gy));
+  return { x: gx * max, y: gy * max, escala: 1 + 0.15 * mag, opacidade: LUZ_BASE.opacidade + 0.1 * mag };
+}
+/** Um passo de suavização (lerp) da luz atual em direção ao alvo; k de 0 a 1. Encosta no alvo quando a diferença é mínima. */
+export function suavizarLuz(atual, alvo, k = 0.12) {
+  const passo = (a, b) => (Math.abs(b - a) < 0.01 ? b : a + (b - a) * k);
+  return { x: passo(atual.x, alvo.x), y: passo(atual.y, alvo.y), escala: passo(atual.escala, alvo.escala), opacidade: passo(atual.opacidade, alvo.opacidade) };
+}
+export const luzParada = (a, b) => a.x === b.x && a.y === b.y && a.escala === b.escala && a.opacidade === b.opacidade;
