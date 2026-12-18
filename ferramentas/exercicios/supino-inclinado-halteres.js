@@ -63,7 +63,12 @@ export default {
         const dx = s * 0.19 - S.x, dz = 0.03;
         const pt = v(s * 0.19, S.y + Math.sqrt(Math.pow(0.965 * L, 2) - dx * dx - dz * dz), S.z + dz);
         const punho = pb.lerp(pt, p);
-        const G = agarrarM(b, l, punho, dedos, palma, v(-s, 0, 0), v(1, 0, 0), v(s * 0.6, -1, -0.2), { polegarCurva: [-35, 0, 30] });
+        // pulso reto: dedos alinhados com o antebraço (o cotovelo vem do IK, que só depende do punho)
+        const pole = v(s * 0.6, -1, -0.2);
+        b.braco(l, punho, pole);
+        const dd = punho.clone().sub(wp('lowerarm_' + l)).normalize();
+        const pp = palma.clone().addScaledVector(dd, -palma.dot(dd)).normalize();
+        const G = agarrarM(b, l, punho, dd, pp, v(-s, 0, 0), v(1, 0, 0), pole, { polegarCurva: [-35, 0, 30] });
         hal[l].position.copy(G);
       }
       scene.updateMatrixWorld(true);
