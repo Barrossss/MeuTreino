@@ -6,7 +6,7 @@ import { marcarMusculosDia2 } from '../musculos-dia2.js';
 import { agarrarM, segurarM, em } from '../equipamentos-masc.js';
 import { personagemMasc } from '../personagem-masc.js';
 
-const BANCO_Y = 0.45, XB = 0.17, ZB0 = 0.12, ZB1 = 0.82;   // banco baixo à frente
+const BANCO_Y = 0.50, XB = 0.17, ZB0 = 0.12, ZB1 = 0.82;   // banco baixo à frente
 const ZP = -0.35;               // z da pelve
 
 export default {
@@ -42,7 +42,7 @@ export default {
       b.pe('r', v(0, bolaY - Ay, Lpe));
       // braço esquerdo: estendido, mão espalmada na ponta do banco
       const shL = wp('upperarm_l'), shR = wp('upperarm_r');
-      const maoL = v(XB, BANCO_Y + 0.045, ZB0 + 0.1);
+      const maoL = v(XB, BANCO_Y + 0.02, ZB0 + 0.1);
       b.braco('l', maoL, v(0.2, 0, -1));
       segurarM(b, 'l', { dedos: v(0, 0, 1), polegar: v(-1, 0, 0), eixo: v(1, 0, 0), giro: 1, curva: [8, 16, 24], polegarCurva: [0, 8, 8] });
       // braço direito: remada. alfa = ângulo do braço atrás da vertical
