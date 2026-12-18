@@ -62,7 +62,8 @@ export default {
         b.pe(l, v(s * 0.05 * Lpe, bolaY - Ay, 0.99 * Lpe));
       }
       const shM = wp('upperarm_l').add(wp('upperarm_r')).multiplyScalar(0.5);
-      const yb = (q) => lerp(1.38, 0.96, q), zb = (q) => lerp(shM.z + 0.14, shM.z + 0.2, q);
+      const Lb = medidas.braco + medidas.antebraco, yTop = shM.y + Math.sqrt(Math.max((0.96 * Lb) ** 2 - 0.28 ** 2 - 0.1 ** 2, 0.04)) + 0.15;   // em cima: braços quase retos
+      const yb = (q) => lerp(yTop, shM.y - 0.02, q), zb = (q) => lerp(shM.z + 0.14, shM.z + 0.2, q);
       const y = yb(p), z = zb(p);
       const gx = lerp(0.47, 0.45, p);
       for (const s of [-1, 1]) {
