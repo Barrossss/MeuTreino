@@ -60,7 +60,7 @@ export default {
       const p = idaEVolta(u, 0.45, 0.54);
       b.reset();
       b.pelve(v(0, PY, PZ));
-      const lean = lerp(16, -4, p) * DEG;
+      const lean = lerp(22, -4, p) * DEG;
       aim('pelvis', 'spine_03', wp('pelvis').add(v(0, Math.cos(lean), Math.sin(lean))));
       b.cabeca(lerp(0, 2, p) - lean / DEG * 0.4);
       // escápulas se juntam no fim: ombros vão para trás
@@ -75,7 +75,9 @@ export default {
         b.pe(l, uP);
       }
       const shM = wp('upperarm_l').add(wp('upperarm_r')).multiplyScalar(0.5);
-      const z = lerp(shM.z + 0.47, shM.z + 0.22, p);
+      const Lb = medidas.braco + medidas.antebraco, y0 = YC - 0.055;
+      const zIni = shM.z + Math.sqrt(Math.max((0.97 * Lb) ** 2 - (shM.y - y0) ** 2 - 0.14 ** 2, 0.04)) + 0.115;   // início: braços totalmente estendidos
+      const z = lerp(zIni, shM.z + 0.30, p);
       const y = YC - 0.055;          // altura constante: cabo horizontal do começo ao fim
       const Gm = v(0, y, z);
       for (const s of [-1, 1]) {
@@ -87,7 +89,7 @@ export default {
       }
       tri.position.copy(Gm);
       const apice = v(0, y + 0.055, z + 0.1);
-      const apice0 = v(0, y + 0.055, shM.z + 0.47 + 0.1);
+      const apice0 = v(0, y + 0.055, 0.35 + 0.1);   // referência fixa (não depende da inclinação do tronco)
       const r = caboPolia(apice, C1, R1, true, 90), r0 = caboPolia(apice0, C1, R1, true, 90);
       const dy = (apice.distanceTo(r.T1) + R1 * r.arco) - (apice0.distanceTo(r0.T1) + R1 * r0.arco);   // cabo total constante: a pilha sobe o que o lado da mão ganha
       const fim = sobeTorre(tp, dy, 6);
