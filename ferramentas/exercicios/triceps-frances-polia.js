@@ -7,10 +7,10 @@ import { agarrarM, torreM, sobeTorre, caboPoli, em } from '../equipamentos-masc.
 import { personagemMasc } from '../personagem-masc.js';
 import { marcarTricepsM, tangente, arco, polia } from '../equipamentos-masc-triceps.js';
 
-const LEAN = 10 * DEG, R = 0.06, YP = 2.05, ZS = -1.9;
+const LEAN = 10 * DEG, R = 0.06, YP = 2.05, ZS = -1.1;
 const PA = new THREE.Vector3(0, YP, ZS + R);            // sobre a pilha
 const PB = new THREE.Vector3(0, YP, ZS + 0.21);         // na frente
-const PC = new THREE.Vector3(0, 1.1, ZS + 0.33);        // polia da cintura (carrinho)
+const PC = new THREE.Vector3(0, 1.8, ZS + 0.33);        // polia do carrinho (acima da cabeça)
 const GX = 0.075;                                       // cada mão a 7,5 cm do centro do pegador
 
 export default {
@@ -18,7 +18,7 @@ export default {
   titulo: 'Tríceps francês na polia',
   musculos: [],
   personagem: personagemMasc,
-  camera: { pos: [3.2, 1.7, 1.0], alvo: [0.0, 1.2, -0.8], fov: 42 },
+  camera: { pos: [3.2, 1.7, 1.0], alvo: [0.0, 1.2, -0.5], fov: 42 },
   async montar(b) {
     const { scene, wp, aim, medidas } = b;
     b.sombra(2.8, [0, 0.9, -0.4]);
@@ -46,7 +46,7 @@ export default {
     const cabo = caboPoli(scene, 17);
 
     const maos = (p) => {
-      const gam = lerp(240, 398, p) * DEG;           // antebraço no plano sagital: 0 = para cima, 90 = frente, 270 = para trás
+      const gam = lerp(262, 398, p) * DEG;           // antebraço no plano sagital: 0 = para cima, 90 = frente, 270 = para trás
       const r = [];
       for (const s of [-1, 1]) {
         const l = b.lado(s);
