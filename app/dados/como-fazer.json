@@ -536,12 +536,12 @@
  "masc/remada-serrote": {
   "ajuste": [
    "Escolha um halter que você controle sem balançar.",
-   "Use um banco firme, com espaço ao lado para o braço descer."
+   "Use um banco firme à sua frente, com espaço ao lado para o braço descer."
   ],
   "posicao": [
-   "Apoie o joelho e a mão do mesmo lado no banco.",
-   "Costas retas, quase paralelas ao chão.",
-   "Halter na outra mão, com o braço esticado para baixo."
+   "Fique com os dois pés no chão, em base escalonada: um pé à frente e o outro atrás.",
+   "Incline o tronco com as costas retas, quase paralelas ao chão. Nenhum joelho vai no banco.",
+   "Apoie a mão livre no banco à frente e segure o halter com o outro braço esticado para baixo."
   ],
   "execucao": [
    "Puxe o halter em direção ao quadril, com o cotovelo perto do corpo.",
@@ -555,29 +555,6 @@
    "Não puxe com o braço: leve o cotovelo para trás."
   ],
   "respiracao": "Solte o ar ao puxar e puxe o ar ao descer."
- },
- "masc/remada-articulada": {
-  "ajuste": [
-   "Regule o assento para as alças ficarem na altura do peito.",
-   "Ajuste o apoio do peito para ficar firme, sem apertar.",
-   "Comece com carga leve."
-  ],
-  "posicao": [
-   "Peito encostado no apoio e pés firmes no chão.",
-   "Segure as alças com os braços esticados.",
-   "Ombros para baixo e costas retas."
-  ],
-  "execucao": [
-   "Puxe as alças até os cotovelos passarem um pouco do tronco.",
-   "Junte as escápulas e segure 1 segundo.",
-   "Volte devagar até esticar os braços."
-  ],
-  "cuidados": [
-   "Não tire o peito do apoio.",
-   "Não encolha os ombros ao puxar.",
-   "Não solte a carga de uma vez na volta."
-  ],
-  "respiracao": "Solte o ar ao puxar e puxe o ar ao voltar."
  },
  "masc/crucifixo-invertido": {
   "ajuste": [
@@ -952,14 +929,14 @@
   ],
   "posicao": [
    "Pés na largura dos ombros e abdômen firme.",
-   "Um halter na mão, o outro braço solto ou apoiado na cintura.",
-   "Palma da mão virada para o corpo."
+   "Um halter em cada mão, em pegada martelo (neutra): as palmas viradas uma para a outra e o polegar para cima.",
+   "Braços esticados ao lado do corpo."
   ],
   "execucao": [
-   "Suba o braço esticado à frente até a altura do ombro.",
+   "Suba um braço esticado à frente até a altura do ombro, mantendo o polegar para cima.",
    "Segure 1 segundo em cima.",
    "Desça devagar, sem deixar o halter balançar.",
-   "Termine as repetições de um braço e troque."
+   "Alterne os braços: enquanto um desce, o outro sobe."
   ],
   "cuidados": [
    "Não balance o corpo para subir o peso.",

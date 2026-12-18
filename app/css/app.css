@@ -478,8 +478,10 @@ select.sel-meta{width:8.2rem;flex:none}
 
 /* escolha da ficha (1ª abertura) */
 .fichas-op{display:flex;flex-direction:column;gap:12px;margin:18px 0 8px}
-.ficha-op{width:100%;justify-content:flex-start;gap:14px;text-align:left;letter-spacing:0;text-transform:none;padding:12px 14px;min-height:96px;border-radius:18px;font-weight:600}
-.ficha-op .mini-anim{width:72px;height:72px}
+button.ficha-op{width:100%;justify-content:flex-start;gap:14px;text-align:left;letter-spacing:0;text-transform:none;padding:12px 14px;min-height:96px;border-radius:18px;font-weight:600}
+button.ficha-op{align-items:center;height:auto;padding:14px}
+.ficha-op .mini-anim{flex:none;align-self:center;box-sizing:border-box;width:72px;height:72px;min-width:72px;min-height:72px;max-width:72px;max-height:72px;border-radius:14px;overflow:hidden;background:#fff}
+.ficha-op .mini-anim img{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:cover;border-radius:14px}
 .ficha-op .cresce{display:flex;flex-direction:column;gap:4px;min-width:0}
 .ficha-op b{font-size:1.059rem}
 .ficha-op small{font-weight:400;color:var(--mudo);font-size:0.824rem;line-height:1.3}

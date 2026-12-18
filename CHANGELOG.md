@@ -168,3 +168,10 @@ Sprint 14: dados seguros, histórico editável, metas e peso. Esquema de dados 3
 - **Trocar de ficha** em Fichas: pede confirmação (treinos atuais substituídos, histórico fica), guarda a cópia de segurança (restaurável em Mais) e não mexe em histórico, peso, nome nem configurações.
 - Offline: as animações da ficha em uso são pré-baixadas; a ficha que não é usada não é baixada à força. Service worker `meutreino-v24`.
 - Esquema de dados continua 3; `config.ficha` entra por migração que só acrescenta.
+
+## 0.14.1 - 2026-12-18
+- Ficha masculina: saiu a remada articulada (redundante com a remada baixa com triângulo); o Dia 1 ficou com 6 exercícios.
+- Tela de escolha da ficha: as duas miniaturas ficam sempre dentro do card (tamanho fixo, cantos arredondados, centralizadas), sem sair pelas bordas no iPhone.
+- "Como fazer?" novo: remada serrote (dois pés no chão, base escalonada, mão livre no banco, nenhum joelho no banco) e elevação frontal masculina (pegada martelo, polegar para cima, alternando os braços).
+- Animações corrigidas: puxada frontal, remada baixa, serrote, crucifixo invertido, rosca na polia, leg press, panturrilha em pé, elevação frontal, supino inclinado, crossover polia alta e tríceps francês.
+- Service worker `meutreino-v25`.

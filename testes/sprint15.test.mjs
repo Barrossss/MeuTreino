@@ -10,7 +10,7 @@ const guia = lerJson('../app/dados/como-fazer.json');
 
 test('ficha masculina: 3 dias, 20 exercícios, 3 séries de 10-12, animações e textos existem', () => {
   const f = masc();
-  assert.deepEqual(f.treinos.map((t) => t.exercicios.length), [7, 8, 6]);
+  assert.deepEqual(f.treinos.map((t) => t.exercicios.length), [6, 8, 6]);
   assert.deepEqual(f.treinos.map((t) => t.descricao), ['Costas, posterior de ombro e bíceps', 'Perna e ombro', 'Peito e tríceps']);
   const todos = f.treinos.flatMap((t) => t.exercicios);
   const ids = new Set();
@@ -33,14 +33,14 @@ test('ficha masculina: elevação lateral + frontal em supersérie (A1/A2) e ros
   const rot = L.rotulosSuperserie(d2);
   assert.equal(rot.get(d2[4].id), 'A1'); assert.equal(rot.get(d2[5].id), 'A2');
   assert.equal(d2[4].anim, 'masc/elevacao-lateral'); assert.equal(d2[5].anim, 'masc/elevacao-frontal');
-  assert.match(s.treinos[0].exercicios[6].nota, /Alternada/);
+  assert.match(s.treinos[0].exercicios[5].nota, /Alternada/);
 });
 
-test('como-fazer.json: os 21 masc/ têm as 5 seções e as 21 animações masculinas são as da pasta', () => {
+test('como-fazer.json: os 20 masc/ têm as 5 seções e batem com as animações da pasta (menos a remada articulada, tirada da ficha)', () => {
   const chaves = Object.keys(guia).filter((k) => k.startsWith('masc/')).sort();
-  assert.equal(chaves.length, 21);
+  assert.equal(chaves.length, 20);
   assert.deepEqual(chaves, L.ANIMACOES_MASC.map((a) => a.id).sort());
-  const arquivos = readdirSync(new URL('../app/animacoes/masc/', import.meta.url)).filter((f) => f.endsWith('.webp')).map((f) => 'masc/' + f.replace('.webp', '')).sort();
+  const arquivos = readdirSync(new URL('../app/animacoes/masc/', import.meta.url)).filter((f) => f.endsWith('.webp')).map((f) => 'masc/' + f.replace('.webp', '')).filter((k) => k !== 'masc/remada-articulada').sort(); // o arquivo fica na pasta até a sessão principal decidir apagar
   assert.deepEqual(chaves, arquivos);
   for (const k of chaves) {
     const g = guia[k];

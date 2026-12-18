@@ -4,7 +4,6 @@
       { "id": "masc-d1-puxada-frontal-aberta", "nome": "Puxada frontal aberta", "series": 3, "reps": "10-12", "anim": "masc/puxada-frontal-aberta" },
       { "id": "masc-d1-remada-baixa-triangulo", "nome": "Remada baixa com triângulo", "series": 3, "reps": "10-12", "anim": "masc/remada-baixa-triangulo" },
       { "id": "masc-d1-remada-serrote", "nome": "Remada serrote", "series": 3, "reps": "10-12", "anim": "masc/remada-serrote" },
-      { "id": "masc-d1-remada-articulada", "nome": "Remada articulada com apoio no peito", "series": 3, "reps": "10-12", "anim": "masc/remada-articulada" },
       { "id": "masc-d1-crucifixo-invertido", "nome": "Crucifixo invertido", "series": 3, "reps": "10-12", "anim": "masc/crucifixo-invertido" },
       { "id": "masc-d1-rosca-polia-barra-w", "nome": "Rosca na polia com barra W", "series": 3, "reps": "10-12", "anim": "masc/rosca-polia-barra-w" },
       { "id": "masc-d1-rosca-martelo", "nome": "Rosca martelo", "series": 3, "reps": "10-12", "nota": "Alternada, um braço de cada vez.", "anim": "masc/rosca-martelo" }

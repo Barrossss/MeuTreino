@@ -119,6 +119,13 @@ await passo('1ª abertura: pede o nome e bloqueia as abas', async () => {
   if (await js('getComputedStyle(document.querySelector("#abas")).display') !== 'none') throw new Error('abas visíveis antes de escolher a ficha');
   if (!await js(tem('#ficha-feminina', 'Ficha feminina') + ' && ' + tem('#ficha-masculina', 'Ficha masculina'))) throw new Error('faltam as duas opções');
   if (await js('document.querySelectorAll("#ficha-feminina .mini-anim img, #ficha-masculina .mini-anim img").length') !== 2) throw new Error('faltam as miniaturas');
+  for (const [w, h2] of [[375, 667], [390, 844], [430, 932]]) { // 0.14.1: a miniatura nunca passa da borda do card
+    await tamanhoTela(w, h2); await esperar(300);
+    const fora = await js('[...document.querySelectorAll(".ficha-op")].some((c) => { const r = c.getBoundingClientRect(), m = c.querySelector(".mini-anim").getBoundingClientRect(), i = c.querySelector(".mini-anim img").getBoundingClientRect(); return m.top < r.top || m.bottom > r.bottom || i.top < r.top - 0.5 || i.bottom > r.bottom + 0.5 || i.left < r.left || i.right > r.right; })');
+    if (fora) throw new Error('miniatura passa da borda do card em ' + w + 'x' + h2);
+    await foto('s15b-escolha-ficha');
+  }
+  await tamanhoTela(430, 932);
   if (await js('JSON.parse(localStorage.getItem("meutreino:v1")).config.ficha') !== null) throw new Error('ficha deveria estar sem escolha (null)');
   await tocar('#ficha-feminina');
   await ate(tem('h1', 'Teste'), 'saudação com o nome');
@@ -252,7 +259,7 @@ await passo('Versão nova: faixa só com sw novo esperando; toque recarrega uma 
   await tocar('#nova-versao');
   await ate('window.__marca === undefined', 'recarregou depois do toque', 10000);
   await ate('document.querySelector("#tela").children.length', 'app de volta');
-  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.14.0. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
+  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.14.1. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
   const guardada = await js('JSON.parse(localStorage.getItem("meutreino-copia-atualizacao"))');
   if (!guardada || guardada.conferida !== true || !JSON.parse(guardada.dados).treinos.length || !guardada.versaoOrigem) throw new Error('cópia de antes da atualização não ficou guardada e conferida');
   await esperar(2500);
@@ -942,7 +949,7 @@ await passo('Peso corporal: seletor de 30 a 200 kg (0,5), registros por data, gr
 
 await passo('Atualização 0.12.x → 0.13.0 sem reinstalar: dados do esquema 2 abrem, ficam no esquema 3, e a cópia do esquema 2 restaura', async () => {
   await seed([registro('u1', diasAtras(2))]);
-  await alterar(`(e) => { e.versao = 2; delete e.peso; delete e.config.metaSemanal; }`); await js(`localStorage.removeItem('${COPIA}'); localStorage.removeItem('meutreino:versao-app'); 0`); await P('Page.reload'); await ate(avisoTem('Atualizado para 0.14.0'), 'aviso de atualização', 8000);
+  await alterar(`(e) => { e.versao = 2; delete e.peso; delete e.config.metaSemanal; }`); await js(`localStorage.removeItem('${COPIA}'); localStorage.removeItem('meutreino:versao-app'); 0`); await P('Page.reload'); await ate(avisoTem('Atualizado para 0.14.1'), 'aviso de atualização', 8000);
   let e = await estadoLS(); if (e.versao !== 3 || e.config.metaSemanal !== 3 || !Array.isArray(e.peso) || e.nome !== 'Ana' || e.historico.length !== 1) throw new Error('dados do esquema 2 não migraram: ' + JSON.stringify(e).slice(0, 160));
   const c = await js(`JSON.parse(localStorage.getItem('${COPIA}'))`); if (!c || JSON.parse(c.dados).versao !== 2) throw new Error('a cópia de antes da atualização deveria guardar o esquema 2 original');
   // dados quebrados na atualização: restaura a cópia (esquema 2) já migrada

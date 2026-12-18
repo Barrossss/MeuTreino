@@ -542,7 +542,7 @@ export const ANIMACOES_MASC = [
   ['crucifixo-invertido', 'Crucifixo invertido'], ['desenvolvimento-halteres', 'Desenvolvimento com halteres'], ['elevacao-frontal', 'Elevação frontal'],
   ['elevacao-lateral', 'Elevação lateral'], ['encolhimento-halteres', 'Encolhimento com halteres'], ['leg-press-45', 'Leg press 45°'],
   ['mesa-flexora', 'Mesa flexora'], ['panturrilha-em-pe', 'Panturrilha em pé'], ['puxada-frontal-aberta', 'Puxada frontal aberta'],
-  ['remada-articulada', 'Remada articulada com apoio no peito'], ['remada-baixa-triangulo', 'Remada baixa com triângulo'], ['remada-serrote', 'Remada serrote'],
+  ['remada-baixa-triangulo', 'Remada baixa com triângulo'], ['remada-serrote', 'Remada serrote'],
   ['rosca-martelo', 'Rosca martelo'], ['rosca-polia-barra-w', 'Rosca na polia com barra W'], ['supino-inclinado-halteres', 'Supino inclinado com halteres'],
   ['triceps-frances-polia', 'Tríceps francês na polia'], ['triceps-polia-barra-w', 'Tríceps na polia com barra W'], ['voador', 'Voador'],
 ].map(([id, nome]) => ({ id: 'masc/' + id, nome }));
