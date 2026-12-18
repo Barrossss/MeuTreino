@@ -15,7 +15,7 @@ export default {
   titulo: 'Puxada frontal aberta',
   musculos: [],
   personagem: personagemMasc,
-  camera: { pos: [-2.8, 2.0, -1.5], alvo: [0.0, 1.15, 0.3], fov: 38 },
+  camera: { pos: [-3.4, 1.3, -0.6], alvo: [0.0, 1.1, 0.3], fov: 34 },
   async montar(b) {
     const { scene, wp, aim, medidas } = b;
     b.sombra(2.6, [0, 0.9, 0.2]);
