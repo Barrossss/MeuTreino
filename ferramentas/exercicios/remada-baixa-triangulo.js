@@ -6,7 +6,8 @@ import { marcarMusculosDia2 } from '../musculos-dia2.js';
 import { agarrarM, torreM, sobeTorre, caboPoli, caboPolia, arcoPts, em } from '../equipamentos-masc.js';
 import { personagemMasc } from '../personagem-masc.js';
 
-const PY = 0.40, PZ = -0.50, ZPOL = 1.30, YPOL = 0.34, R1 = 0.06, R2 = 0.09, ALT = 1.7;
+const PY = 0.40, PZ = -0.50, ZPOL = 1.30, YC = 0.70, R1 = 0.06, R2 = 0.09, ALT = 1.7;
+const YPOL = YC + R1;               // polia de saída na altura do triângulo: cabo horizontal (tangente por baixo da polia)
 const Z0 = ZPOL + R1;                 // cabo sobe em z = Z0
 const ZS = Z0 + 2 * R2;               // pilha logo abaixo do lado de fora da polia de cima
 const YP2 = ALT + 0.05 + 0.035 + R2;  // centro da polia de cima
@@ -37,7 +38,7 @@ export default {
     }
     scene.add(rbox(0.12, 0.06, 0.16, 0.02, M.white, 0, 0.09, ZF + 0.1));
     // polia baixa (duas bochechas) e polia do topo (suporte ligado ao topo da torre)
-    for (const sx of [-1, 1]) scene.add(rbox(0.025, 0.5, 0.2, 0.01, M.white, sx * 0.07, 0.3, ZPOL + 0.02));
+    for (const sx of [-1, 1]) scene.add(rbox(0.025, YPOL + 0.12, 0.2, 0.01, M.white, sx * 0.07, (YPOL + 0.12) / 2, ZPOL + 0.02));
     scene.add(em(cyl(R1, 0.03, M.steel, 'x'), 0, YPOL, ZPOL));
     scene.add(em(cyl(R2, 0.03, M.steel, 'x'), 0, YP2, Z0 + R2));
     for (const sx of [-1, 1]) scene.add(rbox(0.025, 0.16, 0.34, 0.01, M.white, sx * 0.045, YP2 - 0.02, Z0 + R2 + 0.1));
@@ -75,7 +76,7 @@ export default {
       }
       const shM = wp('upperarm_l').add(wp('upperarm_r')).multiplyScalar(0.5);
       const z = lerp(shM.z + 0.47, shM.z + 0.22, p);
-      const y = lerp(shM.y - 0.07, shM.y - 0.30, p);
+      const y = YC - 0.055;          // altura constante: cabo horizontal do começo ao fim
       const Gm = v(0, y, z);
       for (const s of [-1, 1]) {
         const l = b.lado(s);
@@ -86,7 +87,7 @@ export default {
       }
       tri.position.copy(Gm);
       const apice = v(0, y + 0.055, z + 0.1);
-      const apice0 = v(0, shM.y - 0.07 + 0.055, shM.z + 0.47 + 0.1);
+      const apice0 = v(0, y + 0.055, shM.z + 0.47 + 0.1);
       const r = caboPolia(apice, C1, R1, true, 90), r0 = caboPolia(apice0, C1, R1, true, 90);
       const dy = (apice.distanceTo(r.T1) + R1 * r.arco) - (apice0.distanceTo(r0.T1) + R1 * r0.arco);   // cabo total constante: a pilha sobe o que o lado da mão ganha
       const fim = sobeTorre(tp, dy, 6);
