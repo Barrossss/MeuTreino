@@ -22,7 +22,7 @@ export default {
   titulo: 'Crucifixo invertido (peck deck)',
   musculos: [],
   personagem: personagemMasc,
-  camera: { pos: [0.0, 3.0, -2.0], alvo: [0.05, 1.0, 0.5], fov: 38 },
+  camera: { pos: [0.0, 2.1, -2.5], alvo: [0.0, 0.95, 0.5], fov: 38 },
   async montar(b) {
     const { scene, wp, aim, medidas } = b;
     b.sombra(2.8, [0, 0.9, 0.5]);
