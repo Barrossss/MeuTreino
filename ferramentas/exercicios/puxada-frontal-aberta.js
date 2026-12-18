@@ -15,7 +15,7 @@ export default {
   titulo: 'Puxada frontal aberta',
   musculos: [],
   personagem: personagemMasc,
-  camera: { pos: [-2.8, 2.0, -1.5], alvo: [0.0, 1.15, 0.3], fov: 38 },
+  camera: { pos: [-3.4, 1.3, -0.6], alvo: [0.0, 1.1, 0.3], fov: 34 },
   async montar(b) {
     const { scene, wp, aim, medidas } = b;
     b.sombra(2.6, [0, 0.9, 0.2]);
@@ -62,7 +62,8 @@ export default {
         b.pe(l, v(s * 0.05 * Lpe, bolaY - Ay, 0.99 * Lpe));
       }
       const shM = wp('upperarm_l').add(wp('upperarm_r')).multiplyScalar(0.5);
-      const yb = (q) => lerp(1.38, 0.96, q), zb = (q) => lerp(shM.z + 0.14, shM.z + 0.2, q);
+      const Lb = medidas.braco + medidas.antebraco, yTop = shM.y + Math.sqrt(Math.max((0.96 * Lb) ** 2 - 0.28 ** 2 - 0.1 ** 2, 0.04)) + 0.15;   // em cima: braços quase retos
+      const yb = (q) => lerp(yTop, shM.y - 0.01, q), zb = (q) => lerp(shM.z + 0.14, shM.z + 0.2, q);
       const y = yb(p), z = zb(p);
       const gx = lerp(0.47, 0.45, p);
       for (const s of [-1, 1]) {
