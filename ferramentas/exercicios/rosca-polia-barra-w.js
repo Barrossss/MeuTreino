@@ -8,8 +8,8 @@ import { agarrarM, PEGADA } from '../equipamentos-masc.js';
 import { personagemMasc } from '../personagem-masc.js';
 import { barraWM, pegadaW, ANEL_Y, montarEstacao } from '../equipamentos-masc-rosca-polia-barra-w.js';
 
-const EX = 0.03, EZ = 0.045;       // cotovelo em relação ao ombro (x para fora, z para a frente)
-const T0 = 9, T1 = 132;            // ângulo do antebraço (0 = para baixo, 90 = horizontal)
+const EX = 0.03, EZ = 0.06;       // cotovelo em relação ao ombro (x para fora, z para a frente)
+const T0 = 26, T1 = 132;            // ângulo do antebraço (0 = para baixo, 90 = horizontal)
 
 export default {
   id: 'rosca-polia-barra-w',
