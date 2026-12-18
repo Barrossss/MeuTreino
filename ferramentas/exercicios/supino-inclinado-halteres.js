@@ -16,7 +16,7 @@ export default {
   titulo: 'Supino inclinado com halteres',
   musculos: [],
   personagem: personagemMasc,
-  camera: { pos: [2.5, 1.75, 2.2], alvo: [0.0, 0.95, -0.1], fov: 31 },
+  camera: { pos: [2.4, 2.05, 2.0], alvo: [0.0, 0.8, -0.1], fov: 29 },
   async montar(b) {
     const { scene, wp, aim, medidas } = b;
     b.sombra(2.4, [0, 0.6, -0.2]);
@@ -57,16 +57,17 @@ export default {
       for (const s of [-1, 1]) {
         const l = b.lado(s);
         const S = wp('upperarm_' + l);
-        // embaixo: halter na parte de cima do peito; em cima: braços quase estendidos, halteres próximos
-        const Cb = S.clone().addScaledVector(U, -0.02).addScaledVector(Nf, 0.19); Cb.x = s * 0.27;
-        const pb = Cb.clone().sub(off);
-        const dx = s * 0.19 - S.x, dz = 0.03;
-        const pt = v(s * 0.19, S.y + Math.sqrt(Math.pow(0.965 * L, 2) - dx * dx - dz * dz), S.z + dz);
-        const punho = pb.lerp(pt, p);
-        // pulso reto: dedos alinhados com o antebraço (o cotovelo vem do IK, que só depende do punho)
-        const pole = v(s * 0.6, -1, -0.2);
+        // embaixo: cotovelo ao lado e um pouco abaixo da linha do ombro (braço ~55° do tronco), antebraço VERTICAL sob o halter
+        const dir = v(s * 0.82, 0, 0).addScaledVector(U, -0.5).addScaledVector(B, 0.18).normalize();
+        const E0 = S.clone().addScaledVector(dir, braco);
+        const pb = E0.clone().addScaledVector(v(0, 1, 0), antebraco * 0.999);
+        // em cima: braço quase estendido, halteres sobre os ombros e perto um do outro
+        const dx = s * 0.27 - S.x, dz = 0.02;
+        const pt = v(s * 0.27, S.y + Math.sqrt(Math.pow(0.965 * L, 2) - dx * dx - dz * dz), S.z + dz);
+        const punho = pb.clone().lerp(pt, p);
+        const pole = E0.clone().sub(S.clone().add(pb).multiplyScalar(0.5)).lerp(v(s * 0.5, -1, -0.1), p);
         b.braco(l, punho, pole);
-        const dd = punho.clone().sub(wp('lowerarm_' + l)).normalize();
+        const dd = punho.clone().sub(wp('lowerarm_' + l)).normalize();   // pulso reto: dedos seguem o antebraço
         const pp = palma.clone().addScaledVector(dd, -palma.dot(dd)).normalize();
         const G = agarrarM(b, l, punho, dd, pp, v(-s, 0, 0), v(1, 0, 0), pole, { polegarCurva: [-35, 0, 30] });
         hal[l].position.copy(G);
