@@ -6,7 +6,7 @@ import { THREE, DEG, M, v, rbox, box, cyl, between, mesh, idaEVolta, lerp } from
 import { agarrarM } from '../equipamentos-masc.js';
 import { personagemMasc } from '../personagem-masc.js';
 
-const ALFA_BAIXO = -26, ALFA_ALTO = 50;   // ângulo do pé em relação ao chão (graus); negativo = calcanhar abaixo do degrau
+const ALFA_BAIXO = 2, ALFA_ALTO = 50;   // ângulo do pé em relação ao chão (graus); negativo = calcanhar abaixo do degrau
 const DEGRAU = 0.22;                      // bloco alto: o calcanhar desce abaixo do topo dele e ainda fica longe do chão
 const ZE = -0.13, ZF = 0.34;            // bloco começa um pouco atrás da bola do pé: só o antepé apoia, calcanhar no ar
 const HZ = -0.03;

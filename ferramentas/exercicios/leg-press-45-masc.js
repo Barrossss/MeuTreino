@@ -57,7 +57,7 @@ export default {
     maq.add(apoioPelve);
     const cab = rbox(0.30, 0.20, 0.07, 0.03, M.pad);                               // apoio da cabeça
     orient(cab, X, T, N);
-    cab.position.copy(H).addScaledVector(N, -0.085).addScaledVector(T, 0.86);
+    cab.position.copy(H).addScaledVector(N, -0.125).addScaledVector(T, 0.86);
     maq.add(cab);
     // estrutura embaixo do encosto
     for (const s of [-1, 1]) {
