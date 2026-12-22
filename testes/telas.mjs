@@ -1103,6 +1103,63 @@ await passo('Sequência de semanas e conquistas (Sprint 16): linha em Hoje, resu
   await alterar('(e) => { e.historico = []; }'); await recarregar(); await pagina('#/conquistas'); await ate('document.querySelector(".cq-grade")', 'lista sem histórico');
   if (await js('document.querySelectorAll(".cq-item.ganha").length') !== 0) throw new Error('sem histórico não há conquista');
 });
+// ===================== Sprint 16: músculos da semana e resumo do mês =====================
+const mIsoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const mDiasAtras = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return mIsoLocal(d); };
+const mMesesAtras = (n, dia = 10) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - n); d.setDate(dia); return mIsoLocal(d); };
+const mExReg = (nome, anim, feitas, carga, reps = '10-12') => ({ exId: nome, nome, anim, seriesFeitas: feitas, seriesTotal: feitas, reps, carga });
+const mRegMusc = (id, data, exs) => ({ id, data, concluidoEm: data + 'T10:00:00.000Z', treinoId: 'dia-1', treinoNome: 'Dia 1', exercicios: exs });
+const mHistoricoMusc = () => {
+  const seg = (new Date().getDay() + 6) % 7; // dias desde a segunda
+  return [
+    mRegMusc('m1', mDiasAtras(0), [mExReg('Supino na máquina', 'supino-maquina', 3, 45), mExReg('Tríceps na polia com barra W', 'triceps-polia', 3, 20), mExReg('Prancha', 'prancha', 2, null, '30 s')]),
+    mRegMusc('m2', mDiasAtras(seg + 2), [mExReg('Leg press 45°', 'leg-press-45', 4, 120), mExReg('Cadeira extensora', 'cadeira-extensora', 3, 40)]),
+    mRegMusc('m3', mDiasAtras(seg + 5), [mExReg('Supino na máquina', 'supino-maquina', 3, 40), mExReg('Puxada frontal aberta na máquina', 'puxada-frontal', 3, 35)]),
+    mRegMusc('m4', mMesesAtras(1), [mExReg('Supino na máquina', 'supino-maquina', 3, 40)]),
+    mRegMusc('m5', mMesesAtras(1, 20), [mExReg('Leg press 45°', 'leg-press-45', 4, 100), mExReg('Remada curvada com barra', undefined, 3, 30)]),
+  ];
+};
+await passo('Músculos da semana: barras por grupo com traço da semana passada, toque mostra os exercícios', async () => {
+  await alterar(`(e) => { e.historico = ${JSON.stringify(mHistoricoMusc())}; e.sessao = null; }`); await recarregar();
+  await pagina('#/historico'); await ate('document.querySelector("#musculos .musc-linha")', 'barras dos músculos'); await foto('s16-musculos-progresso');
+  const grupos = await js('[...document.querySelectorAll("#musculos .musc-linha")].map((b) => b.dataset.grupo)');
+  for (const g of ['Peito', 'Quadríceps', 'Abdome']) if (!grupos.includes(g)) throw new Error('falta o grupo ' + g + ' em ' + grupos);
+  if (await js('document.querySelectorAll("#musculos .musc-ant").length') < 3) throw new Error('faltam os traços da semana passada');
+  const peito = await js('document.querySelector("#musculos [data-grupo=Peito] .musc-val").textContent');
+  if (peito !== '3') throw new Error('Peito deveria ter 3 séries esta semana, tem ' + peito);
+  const peq = await js('[...document.querySelectorAll("#musculos .musc-nome, #musculos .musc-val, #resumo-mes .mudo, #resumo-mes .rm-dif")].filter((e) => parseFloat(getComputedStyle(e).fontSize) < 13).length');
+  if (peq) throw new Error(peq + ' rótulos com menos de 13 px');
+  const alt = await js('Math.min(...[...document.querySelectorAll("#musculos .musc-linha, #resumo-mes .cal-cab button")].map((b) => b.getBoundingClientRect().height))');
+  if (alt < 43.5) throw new Error('alvo de toque menor que 44 px: ' + alt);
+  await tocar('#musculos [data-grupo=Peito]'); await ate('document.querySelector("#musculos .musc-det")', 'detalhe do grupo');
+  const det = await js('document.querySelector("#musculos .musc-det").innerText');
+  if (!det.includes('Supino na máquina') || !/3 séries/.test(det)) throw new Error('detalhe incompleto: ' + det);
+  if (await js('document.querySelector("#musculos [data-grupo=Peito]").getAttribute("aria-expanded")') !== 'true') throw new Error('aria-expanded');
+  await foto('s16-musculos-detalhe');
+  await tocar('#musculos [data-grupo=Peito]'); await ate('!document.querySelector("#musculos .musc-det")', 'detalhe fecha');
+});
+await passo('Resumo do mês: números, setas SVG, navegar entre meses, mês sem treino', async () => {
+  await pagina('#/historico'); await ate('document.querySelector("#resumo-mes .rm-grade")', 'resumo do mês'); await foto('s16-musculos-resumo-mes');
+  const t = await js('document.querySelector("#resumo-mes").innerText.replace(/\\s+/g, " ")');
+  if (!/treinos?/.test(t) || !/séries/.test(t) || !/volume/.test(t) || !/recordes?/.test(t) || /undefined|NaN|null/.test(t)) throw new Error('resumo incompleto: ' + t);
+  if (await js('document.querySelectorAll("#resumo-mes .rm-dif svg").length') < 1) throw new Error('faltam as setas em SVG');
+  if (!await js('document.querySelector("#mes-prox").disabled')) throw new Error('não deveria avançar além do mês atual');
+  const nome0 = await js('document.querySelector("#resumo-mes .cal-mes").textContent');
+  await tocar('#mes-ant'); await ate(`document.querySelector("#resumo-mes .cal-mes").textContent !== ${JSON.stringify(nome0)}`, 'mês anterior');
+  if (await js('document.querySelector("#mes-prox").disabled')) throw new Error('avançar deveria estar liberado');
+  if (!/2/.test(await js('document.querySelector("#resumo-mes .rm-dado .valor").textContent'))) throw new Error('mês anterior deveria ter 2 treinos');
+  await tocar('#mes-prox'); await ate(`document.querySelector("#resumo-mes .cal-mes").textContent === ${JSON.stringify(nome0)}`, 'volta ao mês atual');
+  // mês sem treino no meio (há treino 3 meses atrás)
+  await alterar(`(e) => { e.historico.push(${JSON.stringify(mRegMusc('m6', mMesesAtras(3), [mExReg('Supino na máquina', 'supino-maquina', 3, 40)]))}); }`); await recarregar();
+  await pagina('#/historico'); await ate('document.querySelector("#mes-ant")', 'resumo'); await tocar('#mes-ant'); await tocar('#mes-ant'); await esperar(200);
+  if (!await js('document.querySelector("#resumo-mes .vazio-mes")')) throw new Error('mês vazio sem texto amigável'); await foto('s16-musculos-mes-vazio');
+});
+await passo('Progresso sem nenhum treino: semana e mês vazios com texto amigável', async () => {
+  await alterar('(e) => { e.historico = []; }'); await recarregar();
+  await pagina('#/historico'); await ate('document.querySelector("#musculos .vazio-musc")', 'semana vazia');
+  if (!await js('document.querySelector("#resumo-mes .vazio-mes") && document.querySelector("#mes-ant").disabled && document.querySelector("#mes-prox").disabled')) throw new Error('mês vazio / setas');
+  await foto('s16-musculos-vazio');
+});
 await passo('Nenhum confirm()/alert() nativo no app', async () => {
   const src = fs.readFileSync(new URL('../app/js/app.js', import.meta.url), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//'));
   const achou = src.filter((l) => /\b(confirm|alert|prompt)\s*\(/.test(l.replace(/\/\/.*$/, '')));
