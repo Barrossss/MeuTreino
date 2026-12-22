@@ -1040,7 +1040,7 @@ await passo('Biblioteca: lista, busca sem acento, filtro por grupo, prévia, adi
   await tocar('#da-biblioteca'); await ate('document.querySelectorAll("#lista-bib .item-bib").length > 20', 'lista da biblioteca');
   if (await js('document.querySelectorAll("#lista-bib .item-bib img[loading=lazy]").length') < 20) throw new Error('miniaturas sem loading=lazy');
   if (!await js('document.querySelector("#lista-bib").innerText.includes("Voador") && !document.querySelector("#lista-bib").innerText.includes("Remada articulada")')) throw new Error('lista fora do esperado');
-  await foto('s16-biblioteca-lista');
+  await js('document.querySelector("#aviso").hidden = true'); await foto('s16-biblioteca-lista');
   await digitar('#busca-bib', 'TRICEPS'); await ate('document.querySelectorAll("#lista-bib .item-bib").length >= 2 && document.querySelectorAll("#lista-bib .item-bib").length < 6', 'busca sem acento/maiúscula');
   if (!await js(tem('#lista-bib b', 'Tríceps francês'))) throw new Error('busca não achou Tríceps');
   await digitar('#busca-bib', ''); await tocar('.pilula', 'Peito'); await ate('document.querySelectorAll("#lista-bib .item-bib").length >= 4 && document.querySelectorAll("#lista-bib .item-bib").length < 10', 'filtro Peito');
@@ -1055,7 +1055,7 @@ await passo('Biblioteca: lista, busca sem acento, filtro por grupo, prévia, adi
   const e = await js('JSON.parse(localStorage.getItem("meutreino:v1")).treinos[0].exercicios.at(-1)');
   if ((await js('JSON.parse(localStorage.getItem("meutreino:v1")).treinos[0].exercicios.length')) !== antes + 1 || e.nome !== 'Voador' || e.series !== 3 || e.reps !== '10-12' || e.anim !== 'masc/voador') throw new Error('exercício mal adicionado: ' + JSON.stringify(e));
   if (await js('JSON.parse(localStorage.getItem("meutreino:v1")).versao ?? JSON.parse(localStorage.getItem("meutreino:v1")).esquema ?? 3') !== 3) throw new Error('esquema mudou');
-  await foto('s16-biblioteca-ficha-depois');
+  await js('document.querySelector("#tela").scrollTo(0, 1e6)'); await foto('s16-biblioteca-ficha-depois');
   await tocar('#da-biblioteca'); await ate('document.querySelector("#busca-bib")', 'biblioteca de novo'); await tocar('#lista-bib .item-bib', 'Voador'); await ate('document.querySelector("#adicionar-bib")', 'prévia 2');
   await tocar('#adicionar-bib'); await ate(tem('#folha h2', 'Já está neste dia'), 'aviso de repetido');
   await tocar('#folha button', 'Cancelar'); await folhaFechada();
