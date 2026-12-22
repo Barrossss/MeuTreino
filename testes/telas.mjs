@@ -100,7 +100,7 @@ const tamanhoTela = async (w, h2) => { tamanho = `${w}x${h2}`; await P('Emulatio
 const ESPACO_MIN = 8, colados = new Map();
 const JS_COLADOS = `(() => {
   const vis = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && !e.closest('[hidden],#abas,[role=tablist]') ? r : null; };
-  const folha = document.querySelector('.folha.aberta'), raiz = folha || document;
+  const folha = [...document.querySelectorAll('.folha')].find((f) => getComputedStyle(f).visibility === 'visible'), raiz = folha || document;
   const els = [...raiz.querySelectorAll('button,a.btn')].map((e) => [e, vis(e)]).filter(([, r]) => r), achou = [];
   const caixa = (e) => { const c = getComputedStyle(e); return (c.backgroundColor !== 'rgba(0, 0, 0, 0)' && c.backgroundColor !== 'transparent') || c.boxShadow !== 'none' || parseFloat(c.borderTopWidth) > 0; };
   const nome = (e) => (e.id ? '#' + e.id + ' ' : '') + '"' + (e.getAttribute('aria-label') || e.textContent).trim().replace(/\\s+/g, ' ').slice(0, 40) + '"';
