@@ -90,15 +90,33 @@ const foto = async (nome) => {
   if (!pastaFotos) return;
   fs.mkdirSync(pastaFotos, { recursive: true });
   await esperar(500);
+  await conferirEspaco('foto ' + nome);
   const { data } = await P('Page.captureScreenshot', { format: 'png' });
   fs.writeFileSync(path.join(pastaFotos, `${nome}-${tamanho}.png`), Buffer.from(data, 'base64'));
 };
 const tamanhoTela = async (w, h2) => { tamanho = `${w}x${h2}`; await P('Emulation.setDeviceMetricsOverride', { width: w, height: h2, deviceScaleFactor: 2, mobile: true }); };
+
+// Espaçamento: dois botões visíveis com caixa (fundo, contorno ou borda) lado a lado ou um embaixo do outro precisam de pelo menos 8 px entre si.
+const ESPACO_MIN = 8, colados = new Map();
+const JS_COLADOS = `(() => {
+  const vis = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && !e.closest('[hidden],#abas,[role=tablist]') ? r : null; };
+  const folha = document.querySelector('.folha.aberta'), raiz = folha || document;
+  const els = [...raiz.querySelectorAll('button,a.btn')].map((e) => [e, vis(e)]).filter(([, r]) => r), achou = [];
+  const caixa = (e) => { const c = getComputedStyle(e); return (c.backgroundColor !== 'rgba(0, 0, 0, 0)' && c.backgroundColor !== 'transparent') || c.boxShadow !== 'none' || parseFloat(c.borderTopWidth) > 0; };
+  const nome = (e) => (e.id ? '#' + e.id + ' ' : '') + '"' + (e.getAttribute('aria-label') || e.textContent).trim().replace(/\\s+/g, ' ').slice(0, 40) + '"';
+  for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
+    const [a, ra] = els[i], [b, rb] = els[j]; if (a.contains(b) || b.contains(a) || !(caixa(a) && caixa(b))) continue;
+    const dx = Math.max(rb.left - ra.right, ra.left - rb.right), dy = Math.max(rb.top - ra.bottom, ra.top - rb.bottom);
+    if (!(dx < 0 && dy < 0) && ((dx < ${ESPACO_MIN} && dy < 0) || (dy < ${ESPACO_MIN} && dx < 0))) achou.push(nome(a) + ' e ' + nome(b) + ' (' + Math.round(Math.max(dx, dy)) + ' px)');
+  }
+  return achou;
+})()`;
+const conferirEspaco = async (onde) => { let l = []; try { l = await js(JS_COLADOS); } catch { return; } for (const t of l || []) if (!colados.has(t)) colados.set(t, onde + ' ' + String(await js('location.hash')).slice(0, 40)); };
 const resultados = [];
 async function passo(nome, fn) {
   if (process.env.SO && !nome.startsWith('1ª abertura') && !process.env.SO.split('|').some((t) => nome.includes(t))) return; // SO=texto1|texto2: roda só os passos que têm algum desses textos (mais o 1º, que cria o nome)
   const antes = erros.length;
-  try { await fn(); if (erros.length > antes) throw new Error(erros.slice(antes).join(' | ')); resultados.push([true, nome]); console.log('  ok   ' + nome); }
+  try { await fn(); await conferirEspaco(nome.slice(0, 50)); if (erros.length > antes) throw new Error(erros.slice(antes).join(' | ')); resultados.push([true, nome]); console.log('  ok   ' + nome); }
   catch (e) { resultados.push([false, nome, e.message]); console.log('  FALHOU ' + nome + '\n         ' + e.message);
     if (process.env.DEPURAR) console.log('         tela: ' + (await js('document.querySelector("#tela").innerText.replace(/\\s+/g, " ").slice(0, 400) + " | folha: " + document.querySelector("#folha").innerText.replace(/\\s+/g, " ").slice(0, 200) + " | " + location.hash').catch(() => '?'))); }
 }
@@ -259,7 +277,7 @@ await passo('Versão nova: faixa só com sw novo esperando; toque recarrega uma 
   await tocar('#nova-versao');
   await ate('window.__marca === undefined', 'recarregou depois do toque', 10000);
   await ate('document.querySelector("#tela").children.length', 'app de volta');
-  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.15.0. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
+  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.15.1. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
   const guardada = await js('JSON.parse(localStorage.getItem("meutreino-copia-atualizacao"))');
   if (!guardada || guardada.conferida !== true || !JSON.parse(guardada.dados).treinos.length || !guardada.versaoOrigem) throw new Error('cópia de antes da atualização não ficou guardada e conferida');
   await esperar(2500);
@@ -949,7 +967,7 @@ await passo('Peso corporal: seletor de 30 a 200 kg (0,5), registros por data, gr
 
 await passo('Atualização 0.12.x → 0.13.0 sem reinstalar: dados do esquema 2 abrem, ficam no esquema 3, e a cópia do esquema 2 restaura', async () => {
   await seed([registro('u1', diasAtras(2))]);
-  await alterar(`(e) => { e.versao = 2; delete e.peso; delete e.config.metaSemanal; }`); await js(`localStorage.removeItem('${COPIA}'); localStorage.removeItem('meutreino:versao-app'); 0`); await P('Page.reload'); await ate(avisoTem('Atualizado para 0.15.0'), 'aviso de atualização', 8000);
+  await alterar(`(e) => { e.versao = 2; delete e.peso; delete e.config.metaSemanal; }`); await js(`localStorage.removeItem('${COPIA}'); localStorage.removeItem('meutreino:versao-app'); 0`); await P('Page.reload'); await ate(avisoTem('Atualizado para 0.15.1'), 'aviso de atualização', 8000);
   let e = await estadoLS(); if (e.versao !== 3 || e.config.metaSemanal !== 3 || !Array.isArray(e.peso) || e.nome !== 'Ana' || e.historico.length !== 1) throw new Error('dados do esquema 2 não migraram: ' + JSON.stringify(e).slice(0, 160));
   const c = await js(`JSON.parse(localStorage.getItem('${COPIA}'))`); if (!c || JSON.parse(c.dados).versao !== 2) throw new Error('a cópia de antes da atualização deveria guardar o esquema 2 original');
   // dados quebrados na atualização: restaura a cópia (esquema 2) já migrada
@@ -1191,6 +1209,10 @@ await passo('Nenhum confirm()/alert() nativo no app', async () => {
   const src = fs.readFileSync(new URL('../app/js/app.js', import.meta.url), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//'));
   const achou = src.filter((l) => /\b(confirm|alert|prompt)\s*\(/.test(l.replace(/\/\/.*$/, '')));
   if (achou.length) throw new Error('ainda há: ' + achou.join(' / ').trim());
+});
+
+await passo('Nenhum botão colado em outro (mínimo de 8 px entre eles, em todas as telas visitadas)', async () => {
+  if (colados.size) throw new Error(colados.size + ' par(es):\n         ' + [...colados].map(([t, onde]) => t + ' — ' + onde).join('\n         '));
 });
 
 const falhas = resultados.filter((r) => !r[0]);

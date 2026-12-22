@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.1 - 2026-12-22
+- Espaço entre botões: o botão de restaurar cópia (Backup) não fica mais colado em Salvar/Importar; as setas de exercício anterior/próximo e as linhas de aquecimento e séries no modo uma mão ganharam folga.
+- Teste de telas novo: falha se dois botões ficarem a menos de 8 px um do outro em qualquer tela visitada.
+
 ## 0.15.0 - 2026-12-22
 - Biblioteca de exercícios: em Fichas, "+ Da biblioteca" com busca, filtro por grupo muscular, prévia com animação e Como fazer?, e adicionar ao dia com um toque.
 - Progresso: músculos da semana (séries por grupo, comparando com a semana anterior) e resumo do mês (treinos, séries, volume, recordes).
