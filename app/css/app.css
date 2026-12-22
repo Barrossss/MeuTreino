@@ -549,3 +549,13 @@ button.musc-linha[aria-expanded="true"]{background:#F7944314}
 .rm-dif .ico svg{width:14px;height:14px;fill:currentColor}
 .dif-igual{display:inline-block;width:14px;text-align:center;font-weight:700}
 #resumo-mes .cal-cab button{min-width:44px;width:44px;min-height:44px}
+
+/* Biblioteca de exercícios (Sprint 16) */
+.dupla-ex{margin-top:14px}.dupla-ex>.btn{margin:0;text-align:center}
+.lista-bib{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+button.item-bib{color:var(--txt);width:100%;justify-content:flex-start;gap:12px;text-align:left;letter-spacing:0;text-transform:none;font-weight:600;min-height:72px;height:auto;padding:10px 12px}
+.item-bib .cresce{display:flex;flex-direction:column;gap:2px;min-width:0}.item-bib small{font-weight:400;color:var(--mudo);font-size:0.824rem}
+.pilulas{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;margin:0 -2px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.pilulas::-webkit-scrollbar{display:none}
+button.pilula{flex:none;min-height:44px;padding:0 16px;border-radius:22px;background:transparent;color:var(--txt);box-shadow:inset 0 0 0 1px var(--borda-neutra);text-transform:none;letter-spacing:0;font-weight:600}
+button.pilula.sel{color:var(--laranja);box-shadow:inset 0 0 0 1.5px var(--laranja)}
+#conta-bib{margin-top:6px}

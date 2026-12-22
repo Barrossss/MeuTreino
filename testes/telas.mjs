@@ -1160,6 +1160,33 @@ await passo('Progresso sem nenhum treino: semana e mês vazios com texto amigáv
   if (!await js('document.querySelector("#resumo-mes .vazio-mes") && document.querySelector("#mes-ant").disabled && document.querySelector("#mes-prox").disabled')) throw new Error('mês vazio / setas');
   await foto('s16-musculos-vazio');
 });
+await passo('Biblioteca: lista, busca sem acento, filtro por grupo, prévia, adicionar e aviso de repetido', async () => {
+  await pagina('#/fichas/masc-dia-1'); await ate(tem('a', '+ Da biblioteca'), 'botão da biblioteca ao lado de Novo exercício');
+  if (!await js(tem('a', '+ Novo exercício'))) throw new Error('sumiu o + Novo exercício');
+  await tocar('#da-biblioteca'); await ate('document.querySelectorAll("#lista-bib .item-bib").length > 20', 'lista da biblioteca');
+  if (await js('document.querySelectorAll("#lista-bib .item-bib img[loading=lazy]").length') < 20) throw new Error('miniaturas sem loading=lazy');
+  if (!await js('document.querySelector("#lista-bib").innerText.includes("Voador") && !document.querySelector("#lista-bib").innerText.includes("Remada articulada")')) throw new Error('lista fora do esperado');
+  await js('document.querySelector("#aviso").hidden = true'); await foto('s16-biblioteca-lista');
+  await digitar('#busca-bib', 'TRICEPS'); await ate('document.querySelectorAll("#lista-bib .item-bib").length >= 2 && document.querySelectorAll("#lista-bib .item-bib").length < 6', 'busca sem acento/maiúscula');
+  if (!await js(tem('#lista-bib b', 'Tríceps francês'))) throw new Error('busca não achou Tríceps');
+  await digitar('#busca-bib', ''); await tocar('.pilula', 'Peito'); await ate('document.querySelectorAll("#lista-bib .item-bib").length >= 4 && document.querySelectorAll("#lista-bib .item-bib").length < 10', 'filtro Peito');
+  if (!await js('[...document.querySelectorAll(".pilula")].find((b) => b.textContent === "Peito").getAttribute("aria-pressed") === "true"')) throw new Error('pílula não marcou');
+  await foto('s16-biblioteca-filtrada');
+  await tocar('#lista-bib .item-bib', 'Voador'); await ate('document.querySelector("#folha.aberta #adicionar-bib")', 'prévia');
+  const prev = await js('document.querySelector("#folha").textContent');
+  if (!prev.includes('Execução') || !prev.includes('Adicionar ao Dia 1') || !await js('!!document.querySelector("#folha .anim img")')) throw new Error('prévia incompleta: ' + prev.slice(0, 200));
+  await foto('s16-biblioteca-previa');
+  const antes = await js('JSON.parse(localStorage.getItem("meutreino:v1")).treinos[0].exercicios.length');
+  await tocar('#adicionar-bib'); await folhaFechada(); await ate('location.hash === "#/fichas/masc-dia-1" && document.querySelector("#aviso") && !document.querySelector("#aviso").hidden', 'volta à ficha com aviso');
+  const e = await js('JSON.parse(localStorage.getItem("meutreino:v1")).treinos[0].exercicios.at(-1)');
+  if ((await js('JSON.parse(localStorage.getItem("meutreino:v1")).treinos[0].exercicios.length')) !== antes + 1 || e.nome !== 'Voador' || e.series !== 3 || e.reps !== '10-12' || e.anim !== 'masc/voador') throw new Error('exercício mal adicionado: ' + JSON.stringify(e));
+  if (await js('JSON.parse(localStorage.getItem("meutreino:v1")).versao ?? JSON.parse(localStorage.getItem("meutreino:v1")).esquema ?? 3') !== 3) throw new Error('esquema mudou');
+  await js('document.querySelector("#tela").scrollTo(0, 1e6)'); await foto('s16-biblioteca-ficha-depois');
+  await tocar('#da-biblioteca'); await ate('document.querySelector("#busca-bib")', 'biblioteca de novo'); await tocar('#lista-bib .item-bib', 'Voador'); await ate('document.querySelector("#adicionar-bib")', 'prévia 2');
+  await tocar('#adicionar-bib'); await ate(tem('#folha h2', 'Já está neste dia'), 'aviso de repetido');
+  await tocar('#folha button', 'Cancelar'); await folhaFechada();
+  if (await js('JSON.parse(localStorage.getItem("meutreino:v1")).treinos[0].exercicios.length') !== antes + 1) throw new Error('adicionou repetido sem confirmar');
+});
 await passo('Nenhum confirm()/alert() nativo no app', async () => {
   const src = fs.readFileSync(new URL('../app/js/app.js', import.meta.url), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//'));
   const achou = src.filter((l) => /\b(confirm|alert|prompt)\s*\(/.test(l.replace(/\/\/.*$/, '')));
