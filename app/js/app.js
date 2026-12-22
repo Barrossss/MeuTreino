@@ -1,4 +1,5 @@
 import * as L from './logica.js';
+import * as CQ from './conquistas.js';
 import { gerarQR, qrParaSvg } from './qr.js';
 
 const CHAVE = 'meutreino:v1';
@@ -41,6 +42,7 @@ const ICONES = {
   perna: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5 12.5 12" stroke-width="6.5"/><path d="M12.5 12 10.5 19" stroke-width="4.8"/><path d="M9.5 21.5h7" stroke-width="3"/></g>',
   braco: '<g transform="rotate(-45 12 12)"><rect x="1.5" y="8" width="3.4" height="8" rx="1.3"/><rect x="5.6" y="5.5" width="3.8" height="13" rx="1.5"/><rect x="14.6" y="5.5" width="3.8" height="13" rx="1.5"/><rect x="19.1" y="8" width="3.4" height="8" rx="1.3"/><rect x="9" y="10.7" width="6" height="2.6" rx="1"/></g>'
 };
+Object.assign(ICONES, CQ.ICONES_CONQUISTA);
 function ico(nome, classe = '') {
   const el = document.createElement('span');
   el.className = 'ico ' + classe; el.setAttribute('aria-hidden', 'true');
@@ -223,12 +225,12 @@ function desenhar(animar = false) {
   if (r[0] === 'backup') { irSemHistorico(['mais']); return; } // a antiga tela de Backup virou a página Mais
   const prog = L.rotaProgresso(r[0], opcaoProgresso);
   if (prog.progresso) opcaoProgresso = prog.opcao; // lembra a última opção usada
-  abaAtual = prog.progresso ? 'progresso' : ({ '': 'hoje', dia: 'hoje', ex: 'hoje', fichas: 'fichas', 'compartilhar-ficha': 'fichas', 'importar-ficha': 'fichas', mais: 'mais', resumo: 'progresso', recordes: 'progresso', calendario: 'progresso', editar: 'progresso', 'treino-passado': 'progresso', peso: 'progresso' }[r[0]] || 'hoje');
+  abaAtual = prog.progresso ? 'progresso' : ({ '': 'hoje', dia: 'hoje', ex: 'hoje', fichas: 'fichas', 'compartilhar-ficha': 'fichas', 'importar-ficha': 'fichas', mais: 'mais', resumo: 'progresso', recordes: 'progresso', calendario: 'progresso', editar: 'progresso', 'treino-passado': 'progresso', peso: 'progresso', conquistas: 'progresso' }[r[0]] || 'hoje');
   marcarAba();
   const semNome = !L.nomeValido(estado.nome); // sem nome o app fica bloqueado na tela do nome
   const semFicha = !semNome && L.precisaEscolherFicha(estado); // depois do nome, na 1ª abertura, a pessoa escolhe a ficha
   document.body.classList.toggle('sem-nome', semNome || semFicha);
-  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, progresso: telaProgresso, historico: telaProgresso, evolucao: telaProgresso, fichas: telaFichas, 'compartilhar-ficha': telaCompartilharFicha, 'importar-ficha': telaImportarFicha, mais: telaMais, resumo: telaResumo, recordes: telaRecordes, calendario: telaProgresso, editar: telaEditar, 'treino-passado': telaTreinoPassado, peso: telaPeso };
+  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, progresso: telaProgresso, historico: telaProgresso, evolucao: telaProgresso, fichas: telaFichas, 'compartilhar-ficha': telaCompartilharFicha, 'importar-ficha': telaImportarFicha, mais: telaMais, resumo: telaResumo, recordes: telaRecordes, calendario: telaProgresso, editar: telaEditar, 'treino-passado': telaTreinoPassado, peso: telaPeso, conquistas: telaConquistas };
   const pedida = dirPedida; dirPedida = null;
   pararTempoTotal();
   rotaVista = r[0]; hashVisto = location.hash;
@@ -382,11 +384,13 @@ function telaInicio() {
 // meta da semana: anel pequeno dentro do fluxo da página (nada fixo no topo)
 function cartaoMeta() {
   const p = L.progressoMeta(estado.historico, L.dataLocal(), estado.config.metaSemanal), c = 2 * Math.PI * 17;
+  const seqMeta = CQ.sequenciaMeta(estado.historico, L.dataLocal(), estado.config.metaSemanal);
   const anel = h('span', { class: 'anel-meta', 'aria-hidden': 'true' });
   anel.innerHTML = `<svg viewBox="0 0 40 40"><circle class="anel-fundo" cx="20" cy="20" r="17"/><circle class="anel-resta" cx="20" cy="20" r="17" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - p.fracao)}"/></svg>`;
   if (p.batida) anel.append(ico('check'));
   return h('div', { class: 'card meta' + (p.batida ? ' batida' : ''), id: 'meta-semana', role: 'img', 'aria-label': L.textoMeta(p) }, anel,
-    h('div', { class: 'cresce' }, h('div', { class: 'nome' }, L.textoMeta(p)), h('div', { class: 'mudo' }, p.batida ? 'Meta da semana batida' : 'Meta da semana')));
+    h('div', { class: 'cresce' }, h('div', { class: 'nome' }, L.textoMeta(p)), h('div', { class: 'mudo' }, p.batida ? 'Meta da semana batida' : 'Meta da semana'),
+      seqMeta ? h('div', { class: 'seq-meta', id: 'seq-meta' }, ico('chama'), CQ.textoSequenciaMeta(seqMeta)) : null));
 }
 // barra de progresso: a largura é um scaleX, então cresce suave (só transform)
 const ultimaBarra = new Map();
@@ -487,6 +491,8 @@ function telaResumo(r) {
   const sf = L.seriesDoRegistro(reg), dur = L.duracaoSegundos(reg), recs = L.recordesDoDia(estado.historico, reg);
   const meta = L.progressoMeta(estado.historico, reg.data, estado.config.metaSemanal), bateu = !veio && L.bateuMetaNoRegistro(estado.historico, reg, estado.config.metaSemanal);
   origemEdicao = veio;
+  const seqNova = bateu ? CQ.sequenciaMeta(estado.historico, reg.data, estado.config.metaSemanal) : 0;
+  const novas = veio ? [] : CQ.conquistasNovas(estado.historico.filter((x) => x.id !== reg.id), estado.historico, CQ.contextoConquistas(estado));
   const dado = (rot, val) => h('div', { class: 'card dado' }, h('div', { class: 'valor' }, val), h('div', { class: 'mudo' }, rot));
   tela.append(...[
     veio ? h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: veio }, ico('voltar'), veio === '#/calendario' ? 'Calendário' : 'Histórico')) : null,
@@ -496,7 +502,8 @@ function telaResumo(r) {
     h('p', { class: 'sub centro' }, veio ? dataBonita(reg.data) : `${reg.treinoNome} · ${dataBonita(reg.data)}`),
     h('div', { class: 'dados' }, dado('Duração', L.formatarDuracao(dur)), dado('Séries feitas', `${sf.feitas}/${sf.total}`),
       dado('Volume total', L.formatarVolume(L.volumeTotal(reg))), dado('Recordes', String(recs.length))),
-    bateu ? h('div', { class: 'meta-batida', id: 'meta-batida', role: 'status' }, ico('check'), h('div', {}, h('b', {}, 'Meta da semana batida'), h('div', { class: 'mudo' }, `${meta.feitos} de ${meta.meta} treinos nesta semana`))) : null,
+    bateu ? h('div', { class: 'meta-batida', id: 'meta-batida', role: 'status' }, ico('check'), h('div', {}, h('b', {}, 'Meta da semana batida'), h('div', { class: 'mudo' }, `${meta.feitos} de ${meta.meta} treinos nesta semana`), seqNova ? h('div', { class: 'seq-meta', id: 'seq-resumo' }, ico('chama'), CQ.textoSequenciaMeta(seqNova)) : null)) : null,
+    ...novas.map(cartaoNovaConquista),
     h('h2', {}, 'Recordes do dia'),
     ...(recs.length ? recs.map((x) => h('div', { class: 'card linha' }, h('div', { class: 'cresce' }, h('div', { class: 'nome' }, x.nome),
         h('div', { class: 'mudo' }, `antes: ${L.formatarValor(x.anterior, x.tipo)}`)), h('span', { class: 'chip' }, L.formatarValor(x.carga, x.tipo))))
@@ -970,8 +977,40 @@ function telaProgresso(r) {
     botoes[op] = h('button', { type: 'button', role: 'tab', onclick: () => { if (op !== opcaoProgresso) mostrar(op, true); } }, rot);
     seg.append(botoes[op]);
   }
-  tela.append(h('h1', {}, 'Progresso'), seg, corpo);
+  const pl = CQ.placarConquistas(CQ.conquistas(estado.historico, CQ.contextoConquistas(estado)));
+  tela.append(h('h1', {}, 'Progresso'), h('a', { class: 'card linha cq-entrada', id: 'abrir-conquistas', href: '#/conquistas' }, h('span', { class: 'musculo' }, ico('trofeu')),
+    h('div', { class: 'cresce' }, h('div', { class: 'nome' }, 'Conquistas'), h('div', { class: 'mudo' }, `${pl.ganhas} de ${pl.total} conquistadas`)), ico('seta')), seg, corpo);
   mostrar(L.rotaProgresso(r[0], opcaoProgresso).opcao, false);
+}
+
+// ---------- Conquistas ----------
+function cartaoNovaConquista(c) {
+  return h('a', { class: 'card nova-conquista', href: '#/conquistas/' + encodeURIComponent(c.id), role: 'status' },
+    h('span', { class: 'cq-badge ganha' }, ico(c.icone)),
+    h('div', { class: 'cresce' }, h('div', { class: 'etiqueta' }, 'Nova conquista'), h('div', { class: 'nome' }, c.titulo), h('div', { class: 'mudo' }, c.descricao)), ico('seta'));
+}
+function telaConquistas(r) {
+  const lista = CQ.conquistas(estado.historico, CQ.contextoConquistas(estado));
+  const topo = h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: r[1] ? '#/conquistas' : '#/progresso' }, ico('voltar'), r[1] ? 'Conquistas' : 'Progresso'));
+  if (r[1]) {
+    const c = lista.find((x) => x.id === r[1]);
+    if (!c) { irSemHistorico(['conquistas']); return; }
+    tela.append(topo, h('div', { class: 'cq-detalhe' + (c.conquistada ? ' ganha' : ''), id: 'cq-detalhe' },
+      h('span', { class: 'cq-badge grande' + (c.conquistada ? ' ganha' : '') }, ico(c.conquistada ? c.icone : 'cadeado')),
+      h('h1', { class: 'centro' }, c.titulo), h('p', { class: 'sub centro' }, c.grupo),
+      h('p', { class: 'centro' }, c.descricao),
+      c.conquistada ? h('div', { class: 'chip', style: 'align-self:center' }, 'Conquistada em ' + CQ.textoDataConquista(c))
+        : h('div', { class: 'card cq-prog' }, barra(Math.round(c.fracao * 100), 100, 'cq-' + c.id), h('div', { class: 'mudo', style: 'margin-top:8px' }, c.faltam[0].toUpperCase() + c.faltam.slice(1)))));
+    return;
+  }
+  const pl = CQ.placarConquistas(lista);
+  tela.append(topo, h('h1', {}, 'Conquistas'), h('p', { class: 'sub', id: 'cq-placar' }, `${pl.ganhas} de ${pl.total} conquistadas`));
+  for (const g of [...new Set(lista.map((c) => c.grupo))]) {
+    tela.append(h('h2', { class: 'mais-sec' }, g), h('div', { class: 'cq-grade' }, lista.filter((c) => c.grupo === g).map((c) =>
+      h('a', { class: 'cq-item' + (c.conquistada ? ' ganha' : ''), href: '#/conquistas/' + encodeURIComponent(c.id), 'aria-label': `${c.titulo}, ${c.conquistada ? 'conquistada' : 'bloqueada, ' + c.faltam}` },
+        h('span', { class: 'cq-badge' + (c.conquistada ? ' ganha' : '') }, ico(c.icone)),
+        h('b', {}, c.titulo), h('span', { class: 'mudo' }, c.conquistada ? L.dataCurta(c.data) : c.faltam)))));
+  }
 }
 
 // ---------- Fichas ----------

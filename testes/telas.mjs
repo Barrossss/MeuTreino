@@ -1034,6 +1034,47 @@ await passo('Trocar de ficha: confirmação clara, cópia automática, históric
   await tocar('button', 'Restaurar a ficha de antes de trocar'); await ate('document.querySelector("#folha.aberta")', 'confirma restaurar'); await tocar('#folha button', 'Restaurar'); await folhaFechada();
   if (await js('JSON.parse(localStorage.getItem("meutreino:v1")).config.ficha') !== 'masculina') throw new Error('restaurar não voltou a ficha masculina');
 });
+await passo('Sequência de semanas e conquistas (Sprint 16): linha em Hoje, resumo com sequência e "Nova conquista", lista, detalhe bloqueado e conquistado', async () => {
+  const antes = [-28, -21, -20, -14, -13, -7, -6].map((n, i) => registro('q' + i, diaDaSemana(n)));
+  const meta2 = 'e.config.metaSemanal = 2;';
+  await seed(antes, meta2); await recarregar();
+  await pagina('#/'); await ate('document.querySelector("#seq-meta")', 'sequência em Hoje');
+  const t = await js('document.querySelector("#seq-meta").innerText'); if (!t.includes('3 semanas seguidas batendo a meta')) throw new Error('texto da sequência: ' + t);
+  await foto('s16-hoje-sequencia');
+  await seed([registro('z0', diaDaSemana(-7))], meta2); await recarregar(); await pagina('#/'); await ate('document.querySelector("#meta-semana")', 'meta');
+  if (await js('!!document.querySelector("#seq-meta")')) throw new Error('sequência zero não deve mostrar nada');
+  // resumo: o 2º dia da semana bate a meta (sequência 4); o 3º treino é o 10º e o 3º dia da semana (duas conquistas novas)
+  await seed([...antes, registro('m1', diaDaSemana(0)), registro('m2', diaDaSemana(1))], meta2); await recarregar();
+  await pagina('#/resumo/m2'); await ate('document.querySelector("#meta-batida")', 'meta batida');
+  const r = await js('document.querySelector("#seq-resumo")?.innerText || ""'); if (!r.includes('4 semanas seguidas batendo a meta')) throw new Error('sequência no resumo: ' + r);
+  if (!(await js('document.querySelector(".nova-conquista")?.innerText || ""')).includes('4 semanas seguidas') || await js('document.querySelectorAll(".nova-conquista").length') !== 1) throw new Error('o 9º treino ganha só a de 4 semanas seguidas');
+  await alterar(`(e) => { e.historico = [${registro('m3', diaDaSemana(2))}, ...e.historico]; }`); await recarregar();
+  await pagina('#/resumo/m3'); await ate('document.querySelector(".nova-conquista")', 'cartão Nova conquista');
+  const nc = await js('[...document.querySelectorAll(".nova-conquista")].map((e) => e.innerText).join(" | ")'); if (!/nova conquista/i.test(nc) || !nc.includes('10 treinos') || !nc.includes('3 dias na mesma semana')) throw new Error('cartão: ' + nc);
+  await esperar(1800); await foto('s16-resumo-nova-conquista');
+  
+  await pagina('#/historico'); await ate('document.querySelector("a.reg-link")', 'histórico'); await tocar('a.reg-link'); await ate('document.querySelector("#editar-treino")', 'detalhe pelo histórico');
+  if (await js('!!document.querySelector(".nova-conquista")')) throw new Error('consultar o histórico não deve avisar conquista de novo');
+  // lista e detalhes
+  await pagina('#/progresso'); await ate('document.querySelector("#abrir-conquistas")', 'entrada em Progresso');
+  await tocar('#abrir-conquistas'); await ate('document.querySelector(".cq-grade")', 'lista de conquistas');
+  const placar = await js('document.querySelector("#cq-placar").innerText'); if (!/^\d+ de 23 conquistadas$/.test(placar)) throw new Error('placar: ' + placar);
+  if (await js('document.querySelectorAll(".cq-item.ganha").length') < 3 || await js('document.querySelectorAll(".cq-item:not(.ganha)").length') < 10) throw new Error('ganhas e bloqueadas esperadas');
+  const pequeno = await js('[...document.querySelectorAll(".cq-item, #abrir-conquistas")].filter((e) => e.getBoundingClientRect().height < 44 && e.getBoundingClientRect().height > 0).length'); if (pequeno) throw new Error('alvo de toque menor que 44 px');
+  if (await js('document.documentElement.scrollWidth > innerWidth')) throw new Error('lista vaza na largura');
+  if (/\p{Extended_Pictographic}/u.test(await js('document.querySelector("#tela").innerText'))) throw new Error('emoji na tela');
+  await foto('s16-conquistas-lista');
+  await tocar('.cq-item:not(.ganha)'); await ate('document.querySelector("#cq-detalhe")', 'detalhe bloqueado');
+  const b = await js('document.querySelector("#cq-detalhe").innerText'); if (!/Faltam|Treine|Faça|Dobre/.test(b)) throw new Error('detalhe bloqueado sem o que falta: ' + b);
+  await foto('s16-conquista-bloqueada');
+  await pagina('#/conquistas/treinos-1'); await ate('document.querySelector("#cq-detalhe.ganha")', 'detalhe conquistado');
+  if (!(await js('document.querySelector("#cq-detalhe").innerText')).includes('Conquistada em')) throw new Error('sem a data');
+  await foto('s16-conquista-detalhe');
+  await pagina('#/conquistas/nao-existe'); await ate('document.querySelector(".cq-grade")', 'id inválido volta para a lista');
+  // apagar treinos: a conquista deixa de valer sem erro
+  await alterar('(e) => { e.historico = []; }'); await recarregar(); await pagina('#/conquistas'); await ate('document.querySelector(".cq-grade")', 'lista sem histórico');
+  if (await js('document.querySelectorAll(".cq-item.ganha").length') !== 0) throw new Error('sem histórico não há conquista');
+});
 await passo('Nenhum confirm()/alert() nativo no app', async () => {
   const src = fs.readFileSync(new URL('../app/js/app.js', import.meta.url), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//'));
   const achou = src.filter((l) => /\b(confirm|alert|prompt)\s*\(/.test(l.replace(/\/\/.*$/, '')));

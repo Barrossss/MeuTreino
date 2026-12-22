@@ -485,3 +485,28 @@ button.ficha-op{align-items:center;height:auto;padding:14px}
 .ficha-op .cresce{display:flex;flex-direction:column;gap:4px;min-width:0}
 .ficha-op b{font-size:1.059rem}
 .ficha-op small{font-weight:400;color:var(--mudo);font-size:0.824rem;line-height:1.3}
+
+/* Sprint 16: conquistas e sequência */
+.seq-meta{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:0.794rem;color:var(--laranja)}
+.seq-meta .ico svg{width:14px;height:14px}
+.meta-batida .seq-meta .ico{width:auto;height:auto;border-radius:0;background:none;color:var(--laranja)}
+.meta-batida .seq-meta .ico svg{width:14px;height:14px}
+.cq-entrada{margin:0 0 12px;align-items:center;gap:12px;min-height:44px}
+.cq-badge{flex:none;display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:#1f1f1f;box-shadow:inset 0 0 0 1.5px #3a3a3a;color:#6a6a6a}
+.cq-badge .ico svg{width:26px;height:26px}
+.cq-badge.ganha{background:#F794431f;box-shadow:inset 0 0 0 1.5px var(--laranja);color:var(--laranja)}
+.cq-badge.grande{width:96px;height:96px;margin:8px auto 14px}
+.cq-badge.grande .ico svg{width:48px;height:48px}
+.cq-grade{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.cq-item{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:44px;padding:14px 8px;text-align:center;text-decoration:none;color:var(--mudo);background:var(--card);border:1px solid var(--linha);border-radius:var(--r)}
+.cq-item b{font-size:0.882rem;color:var(--mudo)}
+.cq-item .mudo{font-size:0.735rem}
+.cq-item.ganha{border-color:var(--borda);background:#F794430f}
+.cq-item.ganha b{color:var(--txt)}
+.cq-detalhe{display:flex;flex-direction:column;align-items:stretch}
+.cq-detalhe .chip{width:max-content;margin:6px auto 0}
+.cq-prog{margin-top:10px}
+.nova-conquista{align-items:center;gap:12px;border-color:var(--borda);background:#F794431a;animation:surge .5s var(--curva) 1.1s backwards}
+.nova-conquista .cq-badge{animation:brilho 1.4s ease-out 1.3s 1 backwards}
+@keyframes brilho{0%{box-shadow:inset 0 0 0 1.5px var(--laranja),0 0 0 0 #F7944399}100%{box-shadow:inset 0 0 0 1.5px var(--laranja),0 0 0 14px #F7944300}}
+@media (prefers-reduced-motion:reduce){.nova-conquista,.nova-conquista .cq-badge{animation:none}}
