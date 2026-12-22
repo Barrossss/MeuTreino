@@ -485,3 +485,29 @@ button.ficha-op{align-items:center;height:auto;padding:14px}
 .ficha-op .cresce{display:flex;flex-direction:column;gap:4px;min-width:0}
 .ficha-op b{font-size:1.059rem}
 .ficha-op small{font-weight:400;color:var(--mudo);font-size:0.824rem;line-height:1.3}
+
+/* Sprint 16: músculos da semana e resumo do mês */
+.musc,.resumo-mes{margin-bottom:8px}
+.pequeno-ok{font-size:0.824rem}
+.musc-lista{padding:6px 8px}
+button.musc-linha{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 6px;margin:0;border-radius:12px;background:transparent;box-shadow:none;color:var(--txt);font-weight:600;letter-spacing:0;text-transform:none;font-size:0.824rem;justify-content:flex-start}
+button.musc-linha[aria-expanded="true"]{background:#F7944314}
+.musc-nome{flex:none;width:92px;text-align:left;font-size:0.824rem}
+.musc-trilho{position:relative;flex:1;height:14px;border-radius:7px;background:var(--card2);box-shadow:inset 0 0 0 1px var(--linha)}
+.musc-fatia{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:var(--laranja)}
+.musc-ant{position:absolute;top:-3px;bottom:-3px;width:2px;border-radius:1px;background:#fff}
+.musc-val{flex:none;width:34px;text-align:right;font-size:0.941rem}
+.musc-det{margin:2px 6px 8px;padding:8px 10px;border-radius:12px;background:var(--card2);font-size:0.824rem}
+.musc-det .linha{padding:3px 0;gap:8px}
+.musc-nota{font-size:0.824rem;margin-top:6px}
+.musc-leg{display:flex;align-items:center;gap:8px;font-size:0.824rem;margin:8px 4px 4px}
+.musc-ant-leg{position:static;flex:none;display:inline-block;height:14px}
+.vazio-musc,.vazio-mes{text-align:center;color:var(--mudo);padding:18px 10px}
+.rm-grade{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;padding:6px 6px 4px}
+.rm-dado .valor{font-size:1.294rem;font-weight:700}
+.rm-dado .mudo{font-size:0.824rem}
+.rm-dif{display:flex;align-items:center;gap:4px;font-size:0.824rem;color:var(--mudo);margin-top:2px}
+.rm-dif.subiu{color:var(--laranja)}
+.rm-dif .ico svg{width:14px;height:14px;fill:currentColor}
+.dif-igual{display:inline-block;width:14px;text-align:center;font-weight:700}
+#resumo-mes .cal-cab button{min-width:44px;width:44px;min-height:44px}

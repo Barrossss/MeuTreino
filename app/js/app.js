@@ -1,4 +1,5 @@
 import * as L from './logica.js';
+import * as MU from './musculos.js';
 import { gerarQR, qrParaSvg } from './qr.js';
 
 const CHAVE = 'meutreino:v1';
@@ -706,8 +707,72 @@ function abrirNota(e) {
     fecharFolha(); salvar(); redesenhar(); } }, 'Salvar'));
 }
 
+// ---------- Músculos da semana e Resumo do mês (Sprint 16) ----------
+let grupoAberto = null; // grupo cujo detalhe está aberto
+let mesResumo = null; // { ano, mes } do resumo mostrado; começa no mês de hoje
+function blocoMusculos(alvo) {
+  const caixa = h('div', { class: 'musc', id: 'musculos' });
+  const desenhar = () => {
+    const s = MU.musculosDaSemana(estado.historico, L.dataLocal(), gruposMusc || { grupos: [], exercicios: {}, palavras: [] });
+    caixa.replaceChildren(h('div', { class: 'rec-cab' }, h('h2', {}, 'Músculos da semana'), h('span', { class: 'mudo pequeno-ok' }, `${L.dataCurta(s.ini)} a ${L.dataCurta(s.fim)}`)));
+    if (s.vazia) { caixa.append(h('div', { class: 'card vazio-musc' }, 'Nenhuma série nesta semana ainda. Conclua um treino e os músculos trabalhados aparecem aqui.')); return; }
+    const lista = h('div', { class: 'card musc-lista' });
+    for (const g of s.grupos) {
+      const aberto = grupoAberto === g.grupo, pct = (v) => (s.maximo ? Math.min(100, (v / s.maximo) * 100) : 0);
+      const barra = h('span', { class: 'musc-trilho' }, h('i', { class: 'musc-fatia', style: `width:${pct(g.series)}%` }),
+        g.anterior > 0 ? h('i', { class: 'musc-ant', style: `left:calc(${pct(g.anterior)}% - 1px)` }) : null);
+      lista.append(h('button', { type: 'button', class: 'musc-linha sec', 'data-grupo': g.grupo, 'aria-expanded': String(aberto),
+        'aria-label': `${g.grupo}: ${MU.formatarSeriesGrupo(g.series)} séries esta semana, ${MU.formatarSeriesGrupo(g.anterior)} na semana passada. Toque para ver os exercícios.`,
+        onclick: () => { grupoAberto = aberto ? null : g.grupo; desenhar(); } },
+      h('span', { class: 'musc-nome' }, g.grupo), barra, h('b', { class: 'musc-val' }, MU.formatarSeriesGrupo(g.series))));
+      if (aberto) lista.append(h('div', { class: 'musc-det', role: 'region', 'aria-label': 'Exercícios de ' + g.grupo },
+        g.exercicios.length ? g.exercicios.map((x) => h('div', { class: 'linha' }, h('span', { class: 'cresce' }, x.nome), h('b', {}, `${MU.formatarSeriesGrupo(x.series)} ${x.series === 1 ? 'série' : 'séries'}`)))
+          : h('div', { class: 'mudo' }, 'Nenhuma série esta semana.'),
+        h('div', { class: 'mudo musc-nota' }, `Semana passada: ${MU.formatarSeriesGrupo(g.anterior)} séries. Série de apoio conta meia.`)));
+    }
+    caixa.append(lista, h('div', { class: 'musc-leg mudo' }, h('i', { class: 'musc-ant musc-ant-leg' }), 'Traço branco: semana passada. Toque num músculo para ver os exercícios.'));
+  };
+  desenhar();
+  alvo.append(caixa);
+}
+function setaDif(sentido) {
+  return sentido === 'igual' ? h('span', { class: 'dif-igual', 'aria-hidden': 'true' }, '=') : ico(sentido === 'subiu' ? 'cima' : 'baixo', 'dif-seta');
+}
+function blocoResumoMes(alvo) {
+  const hoje = L.dataLocal(), lim = MU.limitesDeMeses(estado.historico, hoje);
+  if (!mesResumo) mesResumo = { ...lim.max };
+  const idx = (m) => m.ano * 12 + m.mes;
+  if (idx(mesResumo) < idx(lim.min) || idx(mesResumo) > idx(lim.max)) mesResumo = { ...lim.max };
+  const caixa = h('div', { class: 'resumo-mes', id: 'resumo-mes' });
+  const desenhar = () => {
+    const r = MU.resumoDoMes(estado.historico, mesResumo.ano, mesResumo.mes);
+    const mudar = (d) => { mesResumo = L.somarMes(mesResumo.ano, mesResumo.mes, d); desenhar(); };
+    const dado = (rot, m, texto, tipo) => h('div', { class: 'rm-dado' },
+      h('div', { class: 'valor' }, texto),
+      h('div', { class: 'mudo' }, rot),
+      r.temAnterior ? h('div', { class: 'rm-dif ' + m.sentido, 'aria-label': m.sentido === 'igual' ? 'igual ao mês anterior' : `${m.sentido === 'subiu' ? 'a mais' : 'a menos'} que no mês anterior: ${MU.textoDif(Math.abs(m.dif), tipo)}` },
+        setaDif(m.sentido), h('span', {}, m.sentido === 'igual' ? 'igual' : MU.textoDif(Math.abs(m.dif), tipo))) : null);
+    caixa.replaceChildren(h('h2', {}, 'Resumo do mês'),
+      h('div', { class: 'card' },
+        h('div', { class: 'cal-cab' },
+          h('button', { class: 'sec mini so-ico', id: 'mes-ant', 'aria-label': 'Mês anterior', disabled: idx(mesResumo) <= idx(lim.min), onclick: () => mudar(-1) }, ico('voltar')),
+          h('div', { class: 'cal-mes', 'aria-live': 'polite' }, r.nome),
+          h('button', { class: 'sec mini so-ico', id: 'mes-prox', 'aria-label': 'Próximo mês', disabled: idx(mesResumo) >= idx(lim.max), onclick: () => mudar(1) }, ico('seta'))),
+        r.vazio ? h('div', { class: 'vazio-mes mudo' }, 'Nenhum treino neste mês.')
+          : h('div', { class: 'rm-grade' },
+            dado(r.treinos.valor === 1 ? 'treino' : 'treinos', r.treinos, String(r.treinos.valor)),
+            dado('séries', r.series, MU.formatarSeriesGrupo(r.series.valor)),
+            dado('volume', r.volume, MU.formatarVolumeMes(r.volume.valor), 'volume'),
+            dado(r.recordes.valor === 1 ? 'recorde' : 'recordes', r.recordes, String(r.recordes.valor))),
+        !r.vazio && r.temAnterior ? h('div', { class: 'mudo musc-nota' }, 'Comparado com o mês anterior.') : null));
+  };
+  desenhar();
+  alvo.append(caixa);
+}
+
 // ---------- Histórico ----------
 function telaHistorico(alvo = tela) {
+  blocoMusculos(alvo); blocoResumoMes(alvo);
   alvo.append(h('a', { class: 'btn sec grande', id: 'adicionar-passado', style: 'margin-bottom:12px', href: '#/treino-passado' }, '+ Adicionar treino passado'));
   if (!estado.historico.length) { alvo.append(h('div', { class: 'vazio' }, 'Nada por aqui ainda. Conclua um treino para ele aparecer.')); return; }
   for (const reg of L.historicoOrdenado(estado.historico)) {
@@ -1379,6 +1444,7 @@ function aplicarPadNav() {
 for (const ev of ['load', 'resize', 'orientationchange', 'pageshow']) window.addEventListener(ev, aplicarPadNav);
 aplicarPadNav();
 // ---------- Como fazer? (técnica do exercício) ----------
+let gruposMusc = null; // dados/grupos.json (exercício → grupo muscular)
 let tecnicas = null; // dados/como-fazer.json, chave = id da animação
 const SECOES = [['ajuste', 'Ajuste do aparelho'], ['posicao', 'Posição inicial'], ['execucao', 'Execução'], ['cuidados', 'Cuidados']];
 function abrirTecnica(e) {
@@ -1430,6 +1496,7 @@ function mostrarFaixaVersao(reg) {
 
 async function iniciar() {
   await carregar();
+  try { gruposMusc = await (await fetch('dados/grupos.json')).json(); } catch { gruposMusc = null; }
   try { tecnicas = await (await fetch('dados/como-fazer.json')).json(); } catch { tecnicas = null; } // sem o arquivo, o botão não aparece
   if (!location.hash) location.hash = '#/';
   desenhar(true);
