@@ -1,4 +1,12 @@
 # Changelog
+
+## 0.15.0 - 2026-12-22
+- Biblioteca de exercícios: em Fichas, "+ Da biblioteca" com busca, filtro por grupo muscular, prévia com animação e Como fazer?, e adicionar ao dia com um toque.
+- Progresso: músculos da semana (séries por grupo, comparando com a semana anterior) e resumo do mês (treinos, séries, volume, recordes).
+- Conquistas e sequência de semanas batendo a meta, com aviso de nova conquista no resumo do treino.
+- Força estimada (1RM) e detalhe por exercício com gráfico, melhores marcas e últimos treinos.
+- Exportar histórico em planilha (CSV), sem nome nem peso corporal.
+
 ## 0.0.0 - 2026-12-16
 - Projeto criado; decisões de tecnologia, vídeos, fichas, dados e extras registradas.
 
