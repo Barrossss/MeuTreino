@@ -1,4 +1,5 @@
 import * as L from './logica.js';
+import * as B from './biblioteca.js';
 import { gerarQR, qrParaSvg } from './qr.js';
 
 const CHAVE = 'meutreino:v1';
@@ -976,6 +977,7 @@ function telaProgresso(r) {
 
 // ---------- Fichas ----------
 function telaFichas(r) {
+  if (r[1] && r[2] === 'biblioteca') return telaBiblioteca(r);
   if (r[1] && r[2] === 'ex') return telaFormExercicio(r);
   if (r[1]) return telaTreino(r);
   tela.append(h('h1', {}, 'Fichas'), h('p', { class: 'sub' }, 'Seus treinos e a semana'),
@@ -1035,7 +1037,8 @@ function telaTreino(r) {
   lista.append(...cartoes.map((c) => c.cartao));
   tela.append(lista);
   cartoes.forEach((c, i) => arrastavel(c.alca, c.cartao, cartoes.map((x) => x.cartao), i, (para) => { t.exercicios = L.moverPara(t.exercicios, i, para); semSessao(t); redesenhar(); }));
-  tela.append(h('a', { class: 'btn grande', href: `#/fichas/${encodeURIComponent(t.id)}/ex/novo` }, '+ Novo exercício'),
+  tela.append(h('div', { class: 'acoes dupla-ex' }, h('a', { class: 'btn grande', href: `#/fichas/${encodeURIComponent(t.id)}/ex/novo` }, '+ Novo exercício'),
+    h('a', { class: 'btn sec grande', id: 'da-biblioteca', href: `#/fichas/${encodeURIComponent(t.id)}/biblioteca` }, '+ Da biblioteca')),
     h('button', { class: 'sec grande', style: 'margin-top:12px', onclick: () => {
       const r2 = L.duplicarTreino(estado, t.id); estado = r2.estado; salvar(); avisar('Dia duplicado.'); ir(['fichas', r2.treino.id]); } }, ico('copia'), 'Duplicar dia'),
     h('button', { class: 'perigo grande', style: 'margin-top:12px', onclick: () => pedirExclusaoDia(t) }, 'Excluir dia'));
@@ -1163,6 +1166,41 @@ function telaFormExercicio(r) {
       semSessao(t);
       ir(['fichas', t.id]); } }, 'Salvar'));
   pintaTipo();
+}
+// ---------- Biblioteca de exercícios (Sprint 16): #/fichas/<dia>/biblioteca ----------
+function telaBiblioteca(r) {
+  const t = L.acharTreino(estado, r[1]);
+  if (!t) { ir(['fichas']); return; }
+  const ficha = estado.config.ficha;
+  const topo = h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/fichas/' + encodeURIComponent(t.id) }, ico('voltar'), t.nome));
+  if (!biblioteca) { tela.append(topo, h('h1', { class: 'h1-menor' }, 'Biblioteca'), h('div', { class: 'vazio' }, 'Não consegui abrir a biblioteca. Confira a internet e tente de novo.')); return; }
+  let busca = '', grupo = '';
+  const lista = h('div', { class: 'lista-bib', id: 'lista-bib' }), contagem = h('div', { class: 'mudo', id: 'conta-bib' });
+  const pilulas = h('div', { class: 'pilulas', role: 'group', 'aria-label': 'Grupo muscular' });
+  const campo = h('input', { id: 'busca-bib', type: 'search', autocomplete: 'off', placeholder: 'Buscar exercício', 'aria-label': 'Buscar exercício', oninput: (e) => { busca = e.target.value; pintar(); } });
+  const pintaPilulas = () => pilulas.replaceChildren(...['', ...B.gruposUsados(biblioteca)].map((g) => h('button', { type: 'button', class: 'pilula' + (g === grupo ? ' sel' : ''), 'aria-pressed': String(g === grupo), onclick: () => { grupo = g; pintaPilulas(); pintar(); } }, g || 'Todos')));
+  const pintar = () => {
+    const achados = B.filtrarBiblioteca(biblioteca, { busca, grupo });
+    contagem.textContent = achados.length === 1 ? '1 exercício' : achados.length + ' exercícios';
+    lista.replaceChildren(...(achados.length ? achados.map((e) => h('button', { type: 'button', class: 'card item-bib', onclick: () => previaBiblioteca(e, t, ficha) },
+      miniaturaAnim(B.animDaFicha(e, ficha)), h('span', { class: 'cresce' }, h('b', {}, e.nome), h('small', {}, e.grupo.join(' · ') + ' · ' + e.equipamento)), ico('seta'))) : [h('div', { class: 'vazio' }, 'Nenhum exercício encontrado.')]));
+  };
+  pintaPilulas(); pintar();
+  tela.append(topo, h('h1', { class: 'h1-menor' }, 'Biblioteca'), h('p', { class: 'sub' }, 'Escolha um exercício para o ' + t.nome), campo, pilulas, contagem, lista);
+}
+function previaBiblioteca(e, t, ficha) {
+  const anim = B.animDaFicha(e, ficha), guia = tecnicas?.[anim];
+  const adicionar = async () => {
+    if (B.jaNoDia(t, e) && !(await confirmarFolha('Já está neste dia', `"${e.nome}" já está no ${t.nome}. Adicionar de novo?`, 'Adicionar mesmo'))) return;
+    t.exercicios.push(L.normalizarExercicio(B.exercicioDaBiblioteca(e, { ficha, id: L.novoId('ex') }))); semSessao(t);
+    fecharFolha(); avisar(`Adicionado ao ${t.nome}. Ajuste séries e carga em Editar.`, 3500); irSemHistorico(['fichas', t.id]);
+  };
+  const corpo = [quadroAnimacao(anim), h('p', { class: 'mudo' }, e.grupo.join(' · ') + ' · ' + e.equipamento + ' · ' + (e.tipo === 'tempo' ? `${e.series} × ${e.tempo ?? 30} s` : `${e.series} × ${e.reps}`))];
+  if (guia) {
+    for (const [chave, rotulo] of SECOES) corpo.push(h('h3', {}, rotulo), h('ul', { class: 'lista-tec' }, guia[chave].map((x) => h('li', {}, x))));
+    corpo.push(h('h3', {}, 'Respiração'), h('p', { class: 'resp' }, guia.respiracao));
+  }
+  montarFolha(e.nome, corpo, h('button', { class: 'grande', id: 'adicionar-bib', onclick: adicionar }, 'Adicionar ao ' + t.nome));
 }
 function escolherAnimacao(atual, aoEscolher) {
   const opcao = (id, nome) => h('button', { type: 'button', class: 'op-anim' + (id === atual ? ' sel' : ''), 'aria-pressed': String(id === atual), onclick: () => { fecharFolha(); aoEscolher(id); } },
@@ -1380,6 +1418,7 @@ for (const ev of ['load', 'resize', 'orientationchange', 'pageshow']) window.add
 aplicarPadNav();
 // ---------- Como fazer? (técnica do exercício) ----------
 let tecnicas = null; // dados/como-fazer.json, chave = id da animação
+let biblioteca = null; // dados/biblioteca.json (catálogo da Biblioteca de exercícios)
 const SECOES = [['ajuste', 'Ajuste do aparelho'], ['posicao', 'Posição inicial'], ['execucao', 'Execução'], ['cuidados', 'Cuidados']];
 function abrirTecnica(e) {
   const t = tecnicas[e.anim];
@@ -1431,6 +1470,7 @@ function mostrarFaixaVersao(reg) {
 async function iniciar() {
   await carregar();
   try { tecnicas = await (await fetch('dados/como-fazer.json')).json(); } catch { tecnicas = null; } // sem o arquivo, o botão não aparece
+  try { biblioteca = (await (await fetch('dados/biblioteca.json')).json()).exercicios; } catch { biblioteca = null; } // sem o arquivo, a Biblioteca avisa
   if (!location.hash) location.hash = '#/';
   desenhar(true);
   if (avisoInicial) { avisar(avisoInicial.texto, avisoInicial.ms); avisoInicial = null; }
