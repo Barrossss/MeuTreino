@@ -1,5 +1,7 @@
 import * as L from './logica.js';
 import { gerarQR, qrParaSvg } from './qr.js';
+import * as FO from './forca.js';
+import * as EX from './exportar.js';
 
 const CHAVE = 'meutreino:v1';
 const CHAVE_BACKUP = 'meutreino:ultimo-backup'; // AAAA-MM-DD do último backup exportado (fora do estado: o esquema não muda)
@@ -26,6 +28,7 @@ const ICONES = {
   baixo: '<path d="M12 18 4.5 7h15z"/>',
   halter: '<path d="M7 4h2.5v16H7zM14.5 4H17v16h-2.5zM2.5 8H5v8H2.5zM19 8h2.5v8H19zM9.5 10.8h5v2.4h-5z"/>',
   fechar: '<path d="M5.6 4.2 12 10.6l6.4-6.4 1.4 1.4-6.4 6.4 6.4 6.4-1.4 1.4-6.4-6.4-6.4 6.4-1.4-1.4 6.4-6.4-6.4-6.4z"/>',
+  info: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/>',
   seta: '<path d="M8.6 3.6 7 5.2 13.8 12 7 18.8l1.6 1.6L17 12z"/>',
   voltar: '<path d="M15.4 3.6 17 5.2 10.2 12 17 18.8l-1.6 1.6L7 12z"/>',
   ajuda: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 15h2v2h-2zm1-11a3.5 3.5 0 0 1 1.2 6.8c-.5.2-.7.5-.7 1V14h-2v-.3c0-1.3.8-2 1.6-2.3.5-.2.9-.6.9-1.2A1.5 1.5 0 0 0 10.5 9.5H8.6A3.4 3.4 0 0 1 12 6z"/>',
@@ -873,7 +876,48 @@ function grafico(dados) {
   svg.addEventListener('click', fechar);
   return svg;
 }
+// Detalhe com força estimada (Epley): gráfico por período, melhores marcas e últimos treinos. Exercício por tempo ou sem estimativa usa a tela de baixo.
+let periodoForca = 'tudo';
+function graficoForca(d) {
+  const W = 340, H = 240, ml = 46, mr = 16, mt = 22, mb = 38, { escala, pontos, rotulos } = d;
+  const x = (f) => ml + f * (W - ml - mr), y = (v) => mt + (H - mt - mb) * (1 - (v - escala.min) / (escala.max - escala.min));
+  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'graf gf', id: 'graf-forca', role: 'img', 'aria-label': 'Gráfico da força estimada ao longo do tempo' });
+  svg.append(sv('text', { x: 4, y: 14, class: 'gf-eixo' }, 'kg'));
+  for (const v of escala.ticks) svg.append(sv('line', { x1: ml, x2: W - mr, y1: y(v), y2: y(v), class: 'g-grade' }), sv('text', { x: ml - 6, y: y(v) + 5, 'text-anchor': 'end', class: 'gf-eixo' }, L.numeroBR(v)));
+  for (const r of rotulos) svg.append(sv('text', { x: x(r.frac), y: H - 12, 'text-anchor': r.frac === 0 ? 'start' : r.frac === 1 ? 'end' : 'middle', class: 'gf-eixo' }, L.dataCurta(r.data)));
+  const xy = pontos.map((p) => [x(p.x), y(p.forca)]);
+  if (xy.length > 1) svg.append(sv('polyline', { points: xy.map((q) => q.join(',')).join(' '), class: 'g-linha' }));
+  const dica = sv('text', { class: 'gf-dica', 'text-anchor': 'middle', visibility: 'hidden' });
+  pontos.forEach((p, i) => {
+    svg.append(sv('circle', { cx: xy[i][0], cy: xy[i][1], r: 5, class: 'g-ponto' }));
+    const alvo = sv('circle', { cx: xy[i][0], cy: xy[i][1], r: 18, class: 'g-alvo', tabindex: 0, role: 'button', 'aria-label': `${L.dataCompleta(p.data)}: ${FO.formatarKg(p.forca)}` });
+    const abrir = (ev) => { ev.stopPropagation(); dica.textContent = `${L.dataCurta(p.data)} · ${FO.formatarKg(p.forca)}`; dica.setAttribute('x', Math.min(Math.max(xy[i][0], 70), W - 70)); dica.setAttribute('y', Math.max(xy[i][1] - 12, 16)); dica.setAttribute('visibility', 'visible'); };
+    alvo.addEventListener('click', abrir); alvo.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') abrir(ev); });
+    svg.append(alvo);
+  });
+  svg.append(dica); svg.addEventListener('click', () => dica.setAttribute('visibility', 'hidden'));
+  return svg;
+}
+function telaDetalheForca(nome) {
+  const notaDe = () => { for (const t of estado.treinos) for (const e of t.exercicios) if (e.nome === nome && e.nota) return e.nota; return ''; };
+  const d = FO.detalheExercicio(estado.historico, nome, periodoForca, L.dataLocal(), notaDe);
+  const explica = h('p', { class: 'card mudo gf-explica', id: 'explica-forca', hidden: true, role: 'note' }, FO.TEXTO_FORCA);
+  const botInfo = h('button', { class: 'sec gf-info', id: 'info-forca', 'aria-label': 'O que é a força estimada?', 'aria-expanded': 'false', onclick: () => { explica.hidden = !explica.hidden; botInfo.setAttribute('aria-expanded', String(!explica.hidden)); } }, ico('info'));
+  const atual = d.pontos.length ? d.pontos[d.pontos.length - 1].forca : null;
+  tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/evolucao' }, ico('voltar'), 'Evolução')), h('h1', { class: 'h1-menor' }, nome),
+    h('div', { class: 'gf-cab' }, h('div', { class: 'cresce gf-valor', id: 'forca-atual' }, atual !== null ? FO.textoForca(atual) : 'Força estimada: —'), botInfo), explica,
+    h('div', { class: 'gf-periodo', role: 'group', 'aria-label': 'Período do gráfico' }, [['1m', '1 mês'], ['3m', '3 meses'], ['tudo', 'Tudo']].map(([k, r]) =>
+      h('button', { class: 'sec' + (periodoForca === k ? ' on' : ''), 'aria-pressed': String(periodoForca === k), onclick: () => { periodoForca = k; redesenhar(); } }, r))));
+  tela.append(d.pontos.length ? h('div', { class: 'graf-caixa' }, graficoForca(d)) : h('div', { class: 'vazio' }, 'Nenhum treino neste período. Escolha "Tudo".'));
+  if (d.pontos.length) tela.append(h('p', { class: 'mudo centro graf-aviso' }, d.pontos.length === 1 ? 'Treine mais vezes para ver a evolução.' : 'Toque num ponto para ver a data e a força.'));
+  const dado = (rot, m, fmt) => h('div', { class: 'card dado' }, h('div', { class: 'valor' }, m ? fmt(m.valor) : '—'), h('div', { class: 'mudo' }, rot), m ? h('div', { class: 'mudo pequeno' }, L.dataCurta(m.data)) : null);
+  tela.append(h('h2', {}, 'Melhores marcas'), h('div', { class: 'dados tres', id: 'marcas' }, dado('Carga', d.marcas.carga, FO.formatarKg), dado('Força estimada', d.marcas.forca, FO.formatarKg), dado('Volume num treino', d.marcas.volume, L.formatarVolume)));
+  tela.append(h('h2', {}, 'Últimos treinos'), ...d.ultimos.map((t) => h('div', { class: 'card gf-treino' },
+    h('div', { class: 'linha' }, h('div', { class: 'cresce' }, dataBonita(t.data)), t.forca !== null ? h('b', {}, FO.formatarKg(t.forca)) : null),
+    h('div', { class: 'mudo' }, t.texto), t.nota ? h('div', { class: 'mudo pequeno' }, t.nota) : null)));
+}
 function telaEvolucaoExercicio(nome) {
+  if (FO.treinosDoExercicio(estado.historico, nome).some((t) => t.forca !== null)) return telaDetalheForca(nome);
   const d = L.dadosGrafico(estado.historico, nome);
   tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/evolucao' }, ico('voltar'), 'Evolução')), h('h1', { class: 'h1-menor' }, nome));
   if (!d.pontos.length) { tela.append(h('div', { class: 'vazio' }, 'Sem cargas registradas para este exercício.')); return; }
@@ -1248,6 +1292,19 @@ async function salvarBackup() {
   } catch { avisar('Não consegui salvar o backup. Tente de novo.'); return false; }
   registrarBackup(); avisar('Backup baixado.'); return true;
 }
+// "Exportar histórico (planilha)": folha de compartilhar do iPhone; sem suporte, baixa o arquivo. Não mexe na data do backup.
+async function exportarPlanilha() {
+  if (!estado.historico.length) { avisar('Ainda não há treinos no histórico.'); return; }
+  const nome = EX.nomeArquivoCsv(), arq = new File([EX.montarCsv(estado)], nome, { type: 'text/csv' });
+  try {
+    if (navigator.canShare?.({ files: [arq] })) { await navigator.share({ files: [arq], title: 'Histórico MeuTreino' }); avisar('Planilha pronta.'); return; }
+  } catch (e) { if (e.name === 'AbortError') { avisar('Exportação cancelada.'); return; } }
+  try {
+    const url = URL.createObjectURL(arq), a = h('a', { href: url, download: nome });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    avisar('Planilha baixada.');
+  } catch { avisar('Não consegui exportar a planilha. Tente de novo.'); }
+}
 function registrarBackup() {
   gravarLS(CHAVE_BACKUP, L.dataLocal()); gravarLS(CHAVE_BACKUP_EM, new Date().toISOString());
   if (['mais', ''].includes(rota()[0])) redesenhar(); // Mais e Hoje: o aviso some na hora
@@ -1353,6 +1410,8 @@ function telaMais() {
     h('h2', { class: 'mais-sec' }, 'Backup'), h('div', { class: 'card' }, h('div', { class: 'mudo' }, 'Salva um arquivo com fichas, histórico, peso e nome. No iPhone, escolha "Salvar em Arquivos" (iCloud Drive). Importar substitui tudo.'),
       h('div', { class: 'mudo', id: 'ultimo-backup', style: 'margin-top:6px' }, ultimo && /^\d{4}-\d{2}-\d{2}$/.test(ultimo) ? `Último backup: ${L.dataCompleta(ultimo)}` : 'Você ainda não salvou nenhum backup.'),
       h('div', { class: 'acoes' }, h('button', { id: 'salvar-backup', onclick: () => salvarBackup() }, 'Salvar backup'), h('button', { class: 'sec', onclick: () => arq.click() }, 'Importar')), restaurarCopia, arq, msg),
+    h('h2', { class: 'mais-sec' }, 'Seus dados'), h('div', { class: 'card' }, h('div', { class: 'mudo' }, 'Uma planilha com cada série do histórico (abre no Numbers e no Excel). Não leva nome nem peso corporal.'),
+      h('div', { class: 'acoes' }, h('button', { class: 'sec', id: 'exportar-planilha', onclick: () => exportarPlanilha() }, 'Exportar histórico (planilha)'))),
     h('h2', { class: 'mais-sec' }, 'Meta semanal'), h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Treinos por semana (aparece em Hoje)'), meta),
     h('h2', { class: 'mais-sec' }, 'Som e vibração'), h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Avisar o fim do descanso com bipe e vibração'), chave),
     h('h2', { class: 'mais-sec' }, 'Tela'), h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Manter a tela acesa durante o treino'), chaveTela),

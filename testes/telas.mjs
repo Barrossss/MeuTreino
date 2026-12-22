@@ -1034,6 +1034,34 @@ await passo('Trocar de ficha: confirmação clara, cópia automática, históric
   await tocar('button', 'Restaurar a ficha de antes de trocar'); await ate('document.querySelector("#folha.aberta")', 'confirma restaurar'); await tocar('#folha button', 'Restaurar'); await folhaFechada();
   if (await js('JSON.parse(localStorage.getItem("meutreino:v1")).config.ficha') !== 'masculina') throw new Error('restaurar não voltou a ficha masculina');
 });
+await passo('Sprint 16: força estimada, detalhe do exercício (gráfico, marcas, últimos treinos) e exportar planilha', async () => {
+  await seed([registro('f1', diasAtras(80), 30), registro('f2', diasAtras(40), 35), registro('f3', diasAtras(14), 40), registro('f4', diasAtras(3), 42.5)]); await limparChaves(); await recarregar();
+  await pagina('#/evolucao/' + encodeURIComponent('Leg press 45°')); await ate('document.querySelector("#graf-forca")', 'gráfico da força estimada');
+  // 42,5 × (1 + 12/30) = 59,5
+  if (!(await js('document.querySelector("#forca-atual").innerText')).includes('Força estimada: 59,5')) throw new Error('força estimada errada: ' + await js('document.querySelector("#forca-atual").innerText'));
+  const rot = await js('Math.min(...[...document.querySelectorAll("#graf-forca text.gf-eixo")].map((t) => parseFloat(getComputedStyle(t).fontSize) * t.ownerSVGElement.getBoundingClientRect().width / 340))');
+  if (rot < 13) throw new Error('rótulos do gráfico menores que 13 px: ' + rot);
+  if (await js('document.querySelector("#explica-forca").hidden') !== true) throw new Error('a explicação deveria começar fechada');
+  await tocar('#info-forca'); await ate('!document.querySelector("#explica-forca").hidden', 'explicação aberta');
+  if (!(await js('document.querySelector("#explica-forca").innerText')).includes('Não é para testar')) throw new Error('texto da explicação');
+  if (await js('document.querySelectorAll("#graf-forca .g-ponto").length') !== 4) throw new Error('deveria ter 4 pontos em "Tudo"');
+  await foto('s16-forca-detalhe');
+  await tocar('.gf-periodo button', '1 mês'); await ate('document.querySelectorAll("#graf-forca .g-ponto").length === 2', 'só 2 pontos em 1 mês');
+  await tocar('.gf-periodo button', '3 meses'); await ate('document.querySelectorAll("#graf-forca .g-ponto").length === 4', '4 pontos em 3 meses');
+  const txt = await js('document.querySelector("#tela").innerText');
+  if (!txt.includes('Melhores marcas') || !txt.includes('Últimos treinos') || !txt.includes('42,5 × 12, 42,5 × 12, 42,5 × 12')) throw new Error('faltam marcas ou últimos treinos: ' + txt.slice(0, 600));
+  await tocar('#graf-forca .g-alvo'); if (!(await js('document.querySelector("#graf-forca .gf-dica").textContent')).includes('kg')) throw new Error('dica do ponto');
+  // Mais: exportar planilha
+  await pagina('#/mais'); await ate('document.querySelector("#exportar-planilha")', 'botão exportar'); await foto('s16-mais-exportar');
+  await mockCompartilhar('arquivo'); await tocar('#exportar-planilha'); await ate('window.__compart14', 'planilha compartilhada');
+  const nomeCsv = await js('window.__compart14.name'), csv = await js('window.__compart14.arrayBuffer().then((b) => Array.from(new Uint8Array(b.slice(0, 3))).join(","))');
+  if (!/^meutreino-historico-\d{4}-\d{2}-\d{2}\.csv$/.test(nomeCsv) || csv !== '239,187,191') throw new Error('nome ou BOM do CSV: ' + nomeCsv + ' ' + csv);
+  const corpo = await js('window.__compart14.text()');
+  if (!corpo.includes('Leg press 45°;1;42,5;12;;59,5;não') || corpo.includes('Ana')) throw new Error('conteúdo do CSV: ' + corpo.slice(0, 300));
+  if (await chaveBackup()) throw new Error('exportar planilha não pode contar como backup');
+  await mockCompartilhar('sem'); await tocar('#exportar-planilha'); await ate('window.__baixou14', 'download sem folha');
+  if (!/\.csv$/.test(await js('window.__baixou14.nome'))) throw new Error('download sem .csv');
+});
 await passo('Nenhum confirm()/alert() nativo no app', async () => {
   const src = fs.readFileSync(new URL('../app/js/app.js', import.meta.url), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//'));
   const achou = src.filter((l) => /\b(confirm|alert|prompt)\s*\(/.test(l.replace(/\/\/.*$/, '')));
