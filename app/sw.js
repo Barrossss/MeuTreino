@@ -1,6 +1,6 @@
 // Service worker do MeuTreino: guarda o app e as animações para uso offline.
 const VERSAO = 'meutreino-v25';
-const BASE = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/app.js', 'js/logica.js', 'js/forca.js', 'js/exportar.js', 'js/qr.js', 'dados/ficha-inicial.json', 'dados/ficha-masculina.json', 'dados/como-fazer.json',
+const BASE = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/app.js', 'js/logica.js', 'js/forca.js', 'js/exportar.js', 'js/conquistas.js', 'js/qr.js', 'dados/ficha-inicial.json', 'dados/ficha-masculina.json', 'dados/como-fazer.json',
   'icones/icone-192.png', 'icones/icone-512.png', 'icones/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
