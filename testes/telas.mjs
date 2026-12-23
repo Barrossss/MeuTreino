@@ -132,7 +132,9 @@ const JS_SEM_NOME = `(() => { const vis = (e) => { const r = e.getBoundingClient
   const l = [...document.querySelectorAll('button,a[href],input:not([type=file]),select,textarea,summary,[role=button],[role=switch]')].filter((e) => vis(e) && !(e.getAttribute('aria-label') || [...(e.labels || [])].map((x) => x.innerText).join('') || e.textContent.trim() || '').trim());
   return [...l, ...[...document.images].filter((i) => !i.hasAttribute('alt'))].map((e) => e.outerHTML.slice(0, 100)); })()`;
 const conferirNomes = async (onde) => { let l = []; try { l = await js(JS_SEM_NOME); } catch { return; } for (const t of l || []) if (!semNome.has(t)) semNome.set(t, onde + ' ' + String(await js('location.hash')).slice(0, 40)); };
-const conferirEspaco = async (onde) => { await conferirNomes(onde); let l = []; try { l = await js(JS_COLADOS); } catch { return; } for (const t of l || []) if (!colados.has(t)) colados.set(t, onde + ' ' + String(await js('location.hash')).slice(0, 40)); };
+// O painel de descanso sobe deslizando: mede com ele parado, senão a distância é a do meio do caminho.
+const PAINEL_PARADO = '!(document.querySelector("#descanso")?.getAnimations() || []).some((a) => a.transitionProperty === "transform" && a.playState !== "finished")';
+const conferirEspaco = async (onde) => { await conferirNomes(onde); try { await ate(PAINEL_PARADO, 'painel de descanso parado', 2000); } catch { /* mede assim mesmo */ } let l = []; try { l = await js(JS_COLADOS); } catch { return; } for (const t of l || []) if (!colados.has(t)) colados.set(t, onde + ' ' + String(await js('location.hash')).slice(0, 40)); };
 const resultados = [];
 // PARTE=1 a 10: roda só uma parte dos passos (cada parte recria os dados de que precisa). testes/telas-paralelo.mjs roda todas ao mesmo tempo.
 let bloco = 1;
