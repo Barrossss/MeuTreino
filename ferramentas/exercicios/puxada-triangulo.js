@@ -22,7 +22,7 @@ export function criarCena({ masc = false } = {}) {
     titulo: 'Puxada com triângulo',
     musculos: [],
     ...(masc ? { personagem: personagemMasc } : {}),
-    camera: { pos: [3.1, 2.4, -2.05], alvo: [0.0, 1.15, 0.2], fov: 34 },
+    camera: { pos: [3.18, 2.35, -1.9], alvo: [0.08, 1.082, 0.35], fov: 36.5 },
     async montar(b) {
       const { scene, wp, aim, medidas } = b;
       // ponto de baixo, medido a partir dos ombros: pegadas na frente do alto do peito (sem o punho entrar nele)
@@ -55,7 +55,7 @@ export function criarCena({ masc = false } = {}) {
 
       // ---------- máquina ----------
       const ZP1 = 0.28, ZP2 = 0.82, ZS = ZP2 + RP, ZC = ZP2 + 0.14, XC = 0.38, YP = YT - 0.10;
-      scene.add(rbox(0.92, 0.06, ZC - PZ + 0.60, 0.02, M.gray, 0, 0.03, (ZC + PZ) / 2 + 0.06));
+      scene.add(rbox(0.84, 0.06, ZC - PZ + 0.46, 0.02, M.gray, 0, 0.03, (ZC + PZ) / 2 + 0.13));       // base: termina logo atrás do pé do banco
       scene.add(rbox(0.11, SEAT - 0.15, 0.11, 0.02, M.white, 0, (SEAT - 0.15) / 2 + 0.05, PZ));
       const banco = rbox(0.42, 0.09, 0.40, 0.035, M.pad, 0, SEAT - 0.045, PZ + 0.02); banco.name = 'banco'; scene.add(banco);
       for (const s of [-1, 1]) {
