@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.23.0 - 2026-12-23
+- Análises, em Progresso: últimas 12 semanas (séries, volume ou treinos; tocar numa barra mostra os números), equilíbrio dos músculos (média das 4 semanas completas contra as 4 anteriores, e o menos treinado), mapa do ano (cada dia, mais claro quanto maior o volume) e hábitos (dia, duração e horário).
+- "Compartilhar o ano": imagem com treinos, séries, volume, recordes e o que mais subiu. Leva só o nome escolhido no app.
+- Nada novo nos dados guardados.
+
 ## 0.22.0 - 2026-12-23
 - Cópias automáticas neste aparelho, num armazenamento separado (IndexedDB): ao abrir, ao concluir um treino e antes de importar, juntar, restaurar ou trocar a ficha. Ficam as dos últimos 7 dias de uso e uma por mês nos 3 meses anteriores.
 - Se os dados principais sumirem ou não abrirem, o app recupera sozinho a cópia automática mais nova e avisa.

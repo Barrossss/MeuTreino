@@ -103,6 +103,9 @@ Motivo: reinstalar o app na tela de início apaga o armazenamento no iOS; quem n
 ## Sprint 23: dados à prova de perda (0.22.0)
 - **Cópias automáticas** (`js/copias.js`, IndexedDB `meutreino-copias`), **recuperação sozinha** e **juntar backups**. Teste que simula instalação nova precisa de `semCopias()`.
 
+## Sprint 24: análises (0.23.0)
+- **Análises** (`js/analises.js`, `telaAnalises`): semanas, equilíbrio, mapa do ano, hábitos e **imagem do ano**. Um matiz só; escala do mapa validada para fundo escuro.
+
 ## Depois, só quando o usuário pedir ou decidir
 - Efeito Liquid Glass.
 - Versão oficial da academia: nome e logo da PulseOn. É decisão do usuário e do dono.

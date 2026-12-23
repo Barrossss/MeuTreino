@@ -1036,17 +1036,17 @@ function telaAnalises() {
 }
 /** Barras verticais em SVG. itens: [{ rotulo, valor, texto, destaque }]; aoTocar(i). O rótulo do eixo aparece só onde vem preenchido. */
 function graficoBarras(itens, { nome, formato, sel = null, aoTocar = null, H = 170 }) {
-  const W = 340, mt = 20, mb = 24, topo = AN.topoRedondo(Math.max(...itens.map((x) => x.valor))), passo = W / itens.length, larg = Math.min(28, passo - 4), base = H - mb;
+  const W = 340, mx = 12, mt = 20, mb = 24, topo = AN.topoRedondo(Math.max(...itens.map((x) => x.valor))), passo = (W - 2 * mx) / itens.length, larg = Math.min(28, passo - 4), base = H - mb;
   const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'graf barras-graf', role: 'group', 'aria-label': nome });
   svg.append(sv('line', { x1: 0, x2: W, y1: base, y2: base, class: 'g-grade' }));
   const maior = itens.reduce((m, x, i) => (x.valor > itens[m].valor ? i : m), 0);
   itens.forEach((x, i) => {
-    const cx = passo * (i + 0.5), alt = (base - mt) * (x.valor / topo), y = base - alt, r = Math.min(4, alt), e = cx - larg / 2;
+    const cx = mx + passo * (i + 0.5), alt = (base - mt) * (x.valor / topo), y = base - alt, r = Math.min(4, alt), e = cx - larg / 2;
     const g = sv('g', { class: 'b-item' + (x.destaque ? ' atual' : '') + (sel === i ? ' sel' : ''), ...(aoTocar ? { role: 'button', tabindex: 0 } : { role: 'img' }), 'aria-label': x.texto });
     if (alt > 0) g.append(sv('path', { d: `M${e} ${base}V${y + r}Q${e} ${y} ${e + r} ${y}H${e + larg - r}Q${e + larg} ${y} ${e + larg} ${y + r}V${base}z`, class: 'b-barra-v' }));
     if (x.valor > 0 && (i === maior || i === sel)) g.append(sv('text', { x: Math.min(W - 14, Math.max(14, cx)), y: y - 6, 'text-anchor': 'middle', class: 'b-valor' }, formato(x.valor)));
     if (x.rotulo) g.append(sv('text', { x: cx, y: H - 7, 'text-anchor': 'middle', class: 'gf-eixo' }, x.rotulo));
-    if (aoTocar) { g.append(sv('rect', { x: passo * i, y: 0, width: passo, height: H, fill: 'transparent' })); const t = () => aoTocar(i); g.addEventListener('click', t); g.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); t(); } }); }
+    if (aoTocar) { g.append(sv('rect', { x: mx + passo * i, y: 0, width: passo, height: H, fill: 'transparent' })); const t = () => aoTocar(i); g.addEventListener('click', t); g.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); t(); } }); }
     svg.append(g);
   });
   return svg;

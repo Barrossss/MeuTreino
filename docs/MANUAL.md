@@ -1,6 +1,6 @@
 # Manual do MeuTreino
 
-Vale para a versão 0.22.0. O número da sua versão aparece em **Mais → Sobre o app**.
+Vale para a versão 0.23.0. O número da sua versão aparece em **Mais → Sobre o app**.
 
 ## Seus dados
 Tudo fica **só no seu iPhone**: fichas, histórico, peso, notas e nome. Nada vai para a internet. O app guarda sozinho uma cópia por dia, mas ela também fica no aparelho. A única proteção contra perder o iPhone ou apagar o app é o **backup em arquivo** (veja em *Mais*). Salve um de vez em quando.
@@ -48,6 +48,7 @@ Duração, séries, volume (carga × repetições somadas), recordes, conquistas
 - **Editar treino**: data, séries e carga. Em **Série por série** você corrige cada uma. **+ Adicionar treino passado** registra um treino esquecido.
 - **Evolução**: gráfico de cada exercício, melhores marcas, últimos treinos e o peso corporal (opcional). A **força estimada** é a carga que você levantaria uma vez, calculada pela sua melhor série de até 12 repetições. Não é para testar. Ali mesmo você pode **Definir meta de carga** e ver quanto falta.
 - **Calendário**: os dias treinados.
+- **Análises**: suas últimas 12 semanas, o equilíbrio entre os músculos, o mapa do ano e os seus hábitos. **Compartilhar o ano** gera uma imagem.
 - **Conquistas**: medalhas por treinos, semanas seguidas, volume, recordes e constância.
 
 ## Fichas

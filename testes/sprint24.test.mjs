@@ -27,6 +27,7 @@ test('mapa do ano: cada dia do ano uma vez, níveis pelo volume e dias futuros m
 test('hábitos: dia preferido, duração comum e horário; treino passado sem horário só conta no dia', () => {
   const hora = (id, data, h, min) => reg(id, data, undefined, { iniciadoEm: new Date(`${data}T${h}:00:00`).toISOString(), concluidoEm: new Date(Date.parse(`${data}T${h}:00:00`) + min * 60000).toISOString() });
   const x = AN.habitos([hora('a', '2026-12-21', '19', 50), hora('b', '2026-12-14', '20', 60), hora('c', '2026-12-16', '07', 55), reg('d', '2026-12-07')]); assert.deepEqual(x.porDia, [0, 3, 0, 1, 0, 0, 0]); assert.equal(x.preferido, 'Segunda'); assert.equal(x.duracao, 3300); assert.equal(x.turno, 'Noite');
+  assert.equal(AN.habitos([reg('a', '2026-12-21'), reg('b', '2026-12-22')]).preferido, null, 'empate');
   assert.deepEqual(AN.habitos([]), { porDia: [0, 0, 0, 0, 0, 0, 0], preferido: null, duracao: null, turno: null });
 });
 test('imagem do ano: números só daquele ano, sem nota', () => {

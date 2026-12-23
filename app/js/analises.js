@@ -59,7 +59,7 @@ export function habitos(historico) {
     if (r.iniciadoEm && Number.isFinite(Date.parse(r.iniciadoEm))) { const h = new Date(r.iniciadoEm).getHours(), t = TURNOS.find(([, a, b]) => h >= a && h < b)[0]; turnos.set(t, (turnos.get(t) || 0) + 1); }
   }
   dur.sort((a, b) => a - b); const max = Math.max(...porDia);
-  return { porDia, preferido: max > 0 ? DIAS[porDia.indexOf(max)] : null, duracao: dur.length ? dur[Math.floor(dur.length / 2)] : null, turno: turnos.size ? [...turnos.entries()].reduce((m, x) => (x[1] > m[1] ? x : m))[0] : null };
+  return { porDia, preferido: max > 0 && porDia.filter((n) => n === max).length === 1 ? DIAS[porDia.indexOf(max)] : null, // empate: nenhum duracao: dur.length ? dur[Math.floor(dur.length / 2)] : null, turno: turnos.size ? [...turnos.entries()].reduce((m, x) => (x[1] > m[1] ? x : m))[0] : null };
 }
 
 /** Textos e números da imagem do ano (mesmo desenho da imagem do treino). Só leva o nome escolhido no app. */
