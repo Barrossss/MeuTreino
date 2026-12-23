@@ -17,7 +17,7 @@ function dados() {
   let e = L.estadoDaFichaInicial(ficha); e.nome = 'Ana'; e.config.ficha = 'feminina'; e.peso = []; const hoje = new Date(); hoje.setHours(18, 0, 0, 0);
   const x = e.treinos[0].exercicios; x[1].aquecimento = 2; x[1].carga = 60;
   for (let i = 27; i >= 0; i--) {
-    const t = e.treinos[(27 - i) % 3], d = new Date(+hoje - (i * 2.5 + 1) * 86400000), passo = Math.floor((27 - i) / 6); let s = L.iniciarSessao(t, d);
+    const t = e.treinos[(27 - i) % 3], d = new Date(+hoje - (i * 2.5 + 1) * 86400000), passo = Math.floor((27 - i) / 3); let s = L.iniciarSessao(t, d);
     t.exercicios.forEach((q, k) => { const tempo = q.tipo === 'tempo', carga = q.nome.includes('Abdominal') || tempo ? null : 20 + ((k * 7) % 25) + passo * 2; if (!tempo) s = L.definirCarga(s, q.id, carga); for (let n = 0; n < s.feitas[q.id].length; n++) s = L.alternarSerie(s, q.id, n, tempo ? 30 : null, tempo ? null : Math.max(8, L.repsDeCima(q.reps) - (n > 1 ? n - 1 : 0))).sessao; });
     e = L.concluirSessao({ ...e, sessao: s }, new Date(+d + (46 + (i % 4) * 4) * 60000));
   }

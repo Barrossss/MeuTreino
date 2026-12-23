@@ -41,4 +41,11 @@ export const FOTOS = [
   { nome: 'calendario', rota: '#/fichas', faz: `q('#por-calendario')?.click();` },
   { nome: 'sem-carga', rota: '#/evolucao/' + encodeURIComponent('Abdominal no solo') },
   { nome: 'ajuda', rota: '#/ajuda' },
+  { nome: 'cor-aparencia', rota: '#/aparencia', guardar: { 'meutreino:conforto': '{"cor":"azul"}' } },
+  { nome: 'cor-hoje', rota: '#/', guardar: { 'meutreino:conforto': '{"cor":"verde"}' } },
+  { nome: 'letra-hoje', rota: '#/', guardar: { 'meutreino:conforto': '{"letra":"maior"}' } },
+  { nome: 'sons', rota: '#/aparencia', ver: '#ouvir-som' },
+  { nome: 'cabecalho', rota: '#/analises', ver: '#an-habitos', bloco: 'start' },
+  { nome: 'claro-hoje', rota: '#/', guardar: { 'meutreino:conforto': '{"tema":"claro"}' } },
+  { nome: 'claro-analises', rota: '#/analises', guardar: { 'meutreino:conforto': '{"tema":"claro"}' } },
 ];
