@@ -7,3 +7,7 @@ test('preferências: o padrão é o app de sempre; valor estranho volta ao padr�
   assert.equal(C.lerConforto(null).tema, 'escuro'); assert.equal(C.lerConforto('{lixo').tema, 'escuro'); assert.equal(C.lerConforto('{"tema":"claro"}').tema, 'claro'); assert.equal(C.lerConforto('{"tema":"roxo","outro":1}').tema, 'escuro'); assert.equal('outro' in C.lerConforto('{"outro":1}'), false);
 });
 test('tema efetivo: automático segue o celular', () => { assert.equal(C.temaEfetivo('auto', true), 'claro'); assert.equal(C.temaEfetivo('auto', false), 'escuro'); assert.equal(C.temaEfetivo('escuro', true), 'escuro'); assert.equal(C.temaEfetivo('claro', false), 'claro'); });
+test('cores de destaque: legíveis como texto no fundo e nos cartões, e com o texto do botão em cima, nos dois temas', () => {
+  for (const [v, , escura, clara] of C.CORES) { for (const f of ['#000000', '#151515', '#1A1A1A']) assert.ok(C.contraste(escura, f) >= 4.5, v + ' no escuro ' + f); assert.ok(C.contraste(escura, '#000000') >= 4.5); for (const f of ['#F6F4F1', '#FFFFFF']) assert.ok(C.contraste(clara, f) >= 4.5, v + ' no claro ' + C.contraste(clara, f)); }
+  assert.equal(C.corDoTema('azul', 'claro'), '#1B5AAE'); assert.equal(C.corDoTema('nada', 'escuro'), '#F79443'); assert.equal(C.tripla('#F79443'), '247 148 67'); assert.equal(C.lerConforto('{"cor":"rosa"}').cor, 'rosa');
+});

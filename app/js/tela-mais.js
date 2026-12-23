@@ -160,7 +160,7 @@ export function telaMais() {
       h('div', { class: 'mudo', id: 'estado-copias', style: 'margin-top:14px' }, 'Cópias automáticas: verificando…'), h('button', { class: 'sec', id: 'ver-copias', style: 'width:100%;margin-top:10px', onclick: abrirCopias }, 'Ver cópias automáticas')),
     h('h2', { class: 'mais-sec' }, 'Meta semanal'), h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Treinos por semana (aparece em Hoje)'), meta),
     h('h2', { class: 'mais-sec' }, 'Som e vibração'), h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Avisar o fim do descanso com bipe e vibração'), chave),
-    h('h2', { class: 'mais-sec' }, 'Tela'), h('a', { class: 'card linha', id: 'abrir-aparencia', href: '#/aparencia' }, h('div', { class: 'cresce' }, h('div', { class: 'nome' }, 'Aparência e conforto'), h('div', { class: 'mudo' }, 'Tema claro ou escuro')), ico('seta')),
+    h('h2', { class: 'mais-sec' }, 'Tela'), h('a', { class: 'card linha', id: 'abrir-aparencia', href: '#/aparencia' }, h('div', { class: 'cresce' }, h('div', { class: 'nome' }, 'Aparência e conforto'), h('div', { class: 'mudo' }, 'Tema, cor e outros ajustes')), ico('seta')),
     h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Manter a tela acesa durante o treino'), chaveTela),
     h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Modo uma mão', h('div', { class: 'pequeno' }, 'Na tela do exercício, as séries, o descanso e o anterior/próximo ficam na metade de baixo.')), chaveMao),
     h('h2', { class: 'mais-sec' }, 'Sobre o app'), h('div', { class: 'card' },

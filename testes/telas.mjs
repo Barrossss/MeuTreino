@@ -1540,6 +1540,12 @@ await passo('Tema claro: troca na hora, continua ao reabrir, segue o celular no 
   for (const r of TELAS_CONFORTO) { await pagina(r); await esperar(200); await parado(); const x = await js(JS_CONTRASTE); if (x.length) throw new Error('texto difícil de ler no escuro em ' + r + ': ' + x.join('; ')); }
 });
 
+await passo('Cor de destaque: muda botões e barras na hora, lembra ao reabrir, legível nos dois temas, e volta ao laranja', async () => {
+  const cor = () => js('getComputedStyle(document.querySelector("#abas .ativa")).color'); await pagina('#/aparencia'); await ate("document.querySelector('[data-opcao=\"cor:azul\"]')", 'cores'); await tocar('[data-opcao="cor:azul"]'); if (await cor() !== 'rgb(111, 177, 255)') throw new Error('não mudou: ' + await cor()); await parado(); await foto('c-cores'); await recarregar(); if (await cor() !== 'rgb(111, 177, 255)') throw new Error('não lembrou');
+  for (const o of [{ cor: 'azul' }, { cor: 'dourado', tema: 'claro' }, { cor: 'rosa', tema: 'claro' }, { cor: 'roxo' }]) { await conforto(o); await recarregar(); for (const r of ['#/', '#/analises', '#/aparencia']) { await pagina(r); await esperar(150); await parado(); const x = await js(JS_CONTRASTE); if (x.length) throw new Error(JSON.stringify(o) + ' em ' + r + ': ' + x.join('; ')); } }
+  await pagina('#/aparencia'); await tocar('[data-opcao="cor:laranja"]'); await tocar('[data-opcao="tema:escuro"]'); if (await cor() !== 'rgb(247, 148, 67)') throw new Error('não voltou ao laranja');
+});
+
 await passo('Nenhum confirm()/alert() nativo no app', async () => {
   const src = fs.readdirSync(new URL('../app/js/', import.meta.url)).map((f) => fs.readFileSync(new URL('../app/js/' + f, import.meta.url), 'utf8')).join('\n').split('\n').filter((l) => !l.trim().startsWith('//'));
   const achou = src.filter((l) => /(^|[^.\w])(confirm|alert|prompt)\s*\(|window\.(confirm|alert|prompt)\b/.test(l.replace(/\/\/.*$/, '')));

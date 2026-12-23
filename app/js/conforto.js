@@ -1,8 +1,13 @@
 // Preferências de conforto: ficam só neste aparelho, numa chave separada. Não fazem parte dos treinos, da ficha nem do backup.
 export const CHAVE_CONFORTO = 'meutreino:conforto';
 export const TEMAS = [['escuro', 'Escuro'], ['claro', 'Claro'], ['auto', 'Igual ao celular']];
+/** Cor de destaque: no escuro, clara com texto preto em cima; no claro, escura com texto branco. A primeira é a do app. */
+export const CORES = [['laranja', 'Laranja', '#F79443', '#B0520C'], ['azul', 'Azul', '#6FB1FF', '#1B5AAE'], ['verde', 'Verde', '#5FD08A', '#1B6E3E'], ['rosa', 'Rosa', '#FF8FB8', '#AD2860'], ['roxo', 'Roxo', '#B79BFF', '#6440BF'], ['dourado', 'Dourado', '#F0C64A', '#7A5A00']];
+export const corDoTema = (cor, tema) => (CORES.find(([v]) => v === cor) || CORES[0])[tema === 'claro' ? 3 : 2];
+/** "#F79443" → "247 148 67", como o CSS usa nos tons transparentes. */
+export const tripla = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(' ');
 /** Campos e valores aceitos; o primeiro é o padrão (o app como sempre foi). */
-const CAMPOS = { tema: TEMAS.map(([v]) => v) };
+const CAMPOS = { tema: TEMAS.map(([v]) => v), cor: CORES.map(([v]) => v) };
 
 /** Lê as preferências guardadas; valor estranho ou ausente vira o padrão. */
 export function lerConforto(texto) {

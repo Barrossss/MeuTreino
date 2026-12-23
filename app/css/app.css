@@ -700,3 +700,4 @@ button.g-voltar{width:100%;min-height:72px;text-align:left;color:var(--txt);back
 :root[data-tema=claro] .toast,:root[data-tema=claro] .descanso{box-shadow:inset 0 0 0 1px var(--borda),0 6px 20px #0003}
 :root[data-tema=claro] .anim,:root[data-tema=claro] .mini-anim{box-shadow:inset 0 0 0 1px var(--linha)}
 :root[data-tema=claro] .etiqueta,:root[data-tema=claro] .nova-conquista .etiqueta{color:#7A3606}
+.amostra-cor{display:inline-block;width:16px;height:16px;border-radius:50%}
