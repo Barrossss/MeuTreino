@@ -2023,6 +2023,14 @@ await passo('Prancha: cronômetro em tela cheia, conta até o fim e marca a sér
   await pagina('#/guiado/dia-1'); await ate('document.querySelector("#g-feito")', 'guiado'); await tocar('.cron-ampliar'); await tocar('#cron-botao', 'Iniciar'); await ate('document.querySelector(".cron.fim.grande")', 'terminou no guiado', 8000); await tocar('.cron-feito'); await ate('document.querySelector("#g-descanso")', 'foi para o descanso'); await tocar('#g-pular');
 });
 
+await passo('Exercício terminado: o botão principal leva ao próximo que falta e, no fim, à tela do dia; o descanso fica ao lado', async () => {
+  await comecarDia1("e.treinos[0].exercicios.length = 2; e.treinos[0].exercicios.forEach((x) => { x.series = 1; x.aquecimento = 0; });"); await tocar('.ex-link'); await ate('document.querySelector(".ex-descanso")', 'exercício'); if (await js('!!document.querySelector("#proximo-ex")')) throw new Error('antes de terminar não aparece');
+  const nomes = (await estadoLS()).treinos[0].exercicios.map((x) => x.nome); await tocar('.series:not(.aquec) .serie'); await ate(tem('#proximo-ex', 'Próximo: ' + nomes[1]), 'próximo'); await foto('c30-proximo');
+  await tamanhoTela(375, 667); await esperar(200); await semVazar('#tela', 'exercício terminado'); if (await js('(() => { const b = document.querySelector(".ex-acabou").getBoundingClientRect().top; return [...document.querySelectorAll("#tela .serie")].some((e) => e.getBoundingClientRect().bottom > b + 0.5 && document.querySelector("#tela").scrollHeight <= document.querySelector("#tela").clientHeight + 1); })()')) throw new Error('o rodapé cobre as séries'); await foto('c30-proximo'); await tamanhoTela(430, 932);
+  await tocar('.ex-acabou button', 'Descanso'); await ate('document.querySelector("#descanso.aberto")', 'descanso manual'); await tocar('#descanso .pular'); await tocar('#descanso .pular'); await ate('!document.querySelector("#descanso.aberto")', 'fechou');
+  await tocar('#proximo-ex'); await ate(`document.querySelector(".ex-titulo")?.textContent === ${JSON.stringify(nomes[1])}`, 'segundo exercício'); await tocar('.series:not(.aquec) .serie'); await ate(tem('#proximo-ex', 'ir concluir'), 'tudo feito'); await tocar('#proximo-ex'); await ate(tem('button.grande', 'Concluir treino'), 'tela do dia');
+});
+
 await passo('Nenhum botão ou cartão colado em outro (mínimo de 8 px entre eles, em todas as telas visitadas)', async () => {
   if (colados.size) throw new Error(colados.size + ' par(es):\n         ' + [...colados].map(([t, onde]) => t + ' — ' + onde).join('\n         '));
 });

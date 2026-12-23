@@ -415,9 +415,16 @@ export function telaExercicio(r) {
           const n = parseInt(ev.target.value, 10);
           if (!(n > 0 && n < 1800)) { ev.target.value = eFicha.descanso; return; }
           eFicha.descanso = n; salvar(); avisar('Descanso salvo para este exercício.'); } }))),
-    ...(umaMao ? [dock] : [grupoSeries, iniciarBtn]));
+    ...(umaMao ? [dock] : [grupoSeries, marcas.length && marcas.every(Boolean) ? rodapeAcabou(t, e, iniciarBtn) : iniciarBtn]));
 }
 
+/** Exercício terminado: o botão principal passa a ser o próximo que falta (ou a tela do dia, para concluir). O descanso continua ao lado. */
+function rodapeAcabou(t, e, descanso) {
+  const p = G.proximaSerie(t.exercicios, estado.sessao, e.id);
+  descanso.className = 'sec'; descanso.textContent = 'Descanso'; descanso.setAttribute('aria-label', 'Iniciar descanso');
+  return h('div', { class: 'ex-descanso ex-acabou' }, descanso, h('a', { class: 'btn', id: 'proximo-ex', href: p.ex ? '#/ex/' + encodeURIComponent(p.ex.id) : '#/dia/' + encodeURIComponent(t.id), onclick: () => { definirDirPedida(p.ex ? 'frente' : 'volta'); } },
+    h('span', { class: 'corta' }, p.ex ? `Próximo: ${p.ex.nome}` : 'Tudo feito: ir concluir'), ico('seta')));
+}
 /** Lista dos exercícios de hoje, para ir direto a qualquer um sem sair do treino. */
 function abrirListaDoTreino(t, idAberto) {
   const rotulos = L.rotulosSuperserie(t.exercicios), aqui = t.exercicios.findIndex((x) => x.id === idAberto);
