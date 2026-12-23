@@ -14,13 +14,13 @@ import { telaGuiado, tickGuiado } from './tela-guiado.js';
 import { cartaoInstalar, telaAjuda } from './tela-inicio.js';
 import { abrirNovidades, confirmarFolha, definirBiblioteca, definirGruposMusc, definirTecnicas, fecharFolha, gruposMusc, importarArquivo, lembreteAtual, salvarBackup, telaMais } from './tela-mais.js';
 import { PAGINA_HISTORICO, definirBuscaHistorico, definirQuantosHistorico, telaConquistas, telaProgresso, telaRecordes } from './tela-progresso.js';
-import { pararTempoTotal, telaDia, telaExercicio, telaResumo } from './tela-treino.js';
+import { aSeguirDoDescanso, pararTempoTotal, telaDia, telaExercicio, telaResumo } from './tela-treino.js';
 import { CHAVE_CONFORTO, corDoTema, fatorDaLetra, ganhoDoVolume, lerConforto, notasDoSom, temaEfetivo, tripla } from './conforto.js';
 import { telaAparencia } from './tela-conforto.js';
 
 // para os outros módulos trocarem o valor (eles só enxergam a variável)
 export function definirEstado(v) { estado = v; }
-export function definirDesc(v) { desc = v; }
+export function definirDesc(v) { desc = v; cobrirTela(); }
 export function definirDirPedida(v) { dirPedida = v; }
 export function definirDetalheDoHistorico(v) { detalheDoHistorico = v; }
 export function definirOpcaoProgresso(v) { opcaoProgresso = v; }
@@ -45,6 +45,7 @@ tela.append = (...nos) => anexarOriginal(...nos.filter((n) => n !== null && n !=
 
 // ---------- ícones (SVG chapado, desenhado aqui) ----------
 const ICONES = {
+  ampliar: '<path d="M4 4h6.4v2.3H7.9l3.3 3.3-1.6 1.6-3.3-3.3v2.5H4zM20 20h-6.4v-2.3h2.5l-3.3-3.3 1.6-1.6 3.3 3.3v-2.5H20z"/>',
   barras: '<path d="M4 20V11h3.6v9zM10.2 20V4h3.6v16zM16.4 20v-6H20v6z"/>',
   lua: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
   check: '<path d="M9.2 16.6 5 12.4l-1.9 1.9 6.1 6.1L21 8.6l-1.9-1.9z"/>',
@@ -250,10 +251,17 @@ function pedirPular(ev) {
   pularTimer = setTimeout(redefinirPular, 3000);
 }
 export function ajustarDescanso(ms) { if (!desc) return; desc.fim += ms; desc.total = Math.max(desc.total, Math.ceil((desc.fim - Date.now()) / 1000)); tickDescanso(); }
+/** Contagem em tela cheia: para ler de longe, com o celular no chão ou no banco. Vale para os próximos descansos até a pessoa diminuir. */
+let descGrande = false;
+function mudarTamanhoDoDescanso(grande) { descGrande = grande; tickDescanso(); }
+/** Com a contagem cobrindo a tela, o que está atrás não recebe toque nem foco. */
+function cobrirTela() { const cobre = !!desc && descGrande && !document.body.classList.contains('guiado'); tela.inert = cobre; $('#abas').inert = cobre; return cobre; }
+function pintarSeguir(el) { const b = el.querySelector('.desc-seguir b'), r = rota(); if (!b) return; const t = aSeguirDoDescanso(r[0] === 'ex' ? r[1] : null); if (b.textContent !== t) b.textContent = t; }
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && descGrande && desc && !folha.classList.contains('aberta')) mudarTamanhoDoDescanso(false); });
 export const textoTempo = (s) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : String(s));
 // O tempo vem sempre da hora de término (Date.now), nunca de contagem de ticks: não atrasa com a tela apagada.
 export function tickDescanso() {
-  const el = $('#descanso');
+  const el = $('#descanso'), grande = cobrirTela(), seguir = () => h('div', { class: 'desc-seguir' }, h('small', {}, 'A seguir'), h('b'));
   if (desc && document.body.classList.contains('guiado')) { tickGuiado(); return; }
   if (!desc) { el.classList.remove('aberto'); el.dataset.modo = ''; return; }
   const resta = Math.ceil((desc.fim - Date.now()) / 1000);
@@ -262,8 +270,9 @@ export function tickDescanso() {
     if (!desc.avisou) { desc.avisou = true; if (estado.config.som) navigator.vibrate?.([300, 150, 300, 150, 300]); bip(); }
     if (el.dataset.modo !== 'fim') {
       el.dataset.modo = 'fim'; el.className = 'descanso fim aberto'; redefinirPular();
-      el.replaceChildren(h('div', { class: 'tempo-fim' }, 'Hora da próxima série!'), h('button', { onclick: fecharDescanso }, 'OK'));
+      el.replaceChildren(h('div', { class: 'tempo-fim' }, 'Hora da próxima série!'), seguir(), h('button', { onclick: fecharDescanso }, 'OK'));
     }
+    el.classList.toggle('grande', grande); if (grande) pintarSeguir(el);
     return;
   }
   const frac = Math.max(0, Math.min(1, (desc.fim - Date.now()) / (desc.total * 1000)));
@@ -273,12 +282,17 @@ export function tickDescanso() {
     anel.setAttribute('viewBox', '0 0 100 100'); anel.setAttribute('aria-hidden', 'true');
     anel.innerHTML = `<circle class="anel-fundo" cx="50" cy="50" r="${RAIO_ANEL}"/><circle class="anel-resta" cx="50" cy="50" r="${RAIO_ANEL}" stroke-dasharray="${CIRC_ANEL}"/>`;
     el.replaceChildren(
-      h('div', { class: 'relogio', role: 'timer', 'aria-label': 'Tempo de descanso' }, anel, h('div', { class: 'tempo' }, h('b'), h('small', {}, 'segundos'))),
+      h('button', { class: 'desc-diminuir', type: 'button', onclick: () => mudarTamanhoDoDescanso(false) }, ico('baixo'), 'Diminuir'),
+      h('div', { class: 'relogio' }, anel, h('div', { class: 'tempo', role: 'timer', 'aria-label': 'Tempo de descanso' }, h('b'), h('small', {}, 'segundos')),
+        h('button', { class: 'desc-ampliar', type: 'button', onclick: () => mudarTamanhoDoDescanso(!descGrande) }, ico('ampliar'))),
+      seguir(),
       h('div', { class: 'desc-botoes' },
         h('div', { class: 'acoes' }, h('button', { class: 'mini', 'aria-label': 'Menos 15 segundos', onclick: () => ajustarDescanso(-15000) }, '−15\u00a0s'),
           h('button', { class: 'mini', 'aria-label': 'Mais 15 segundos', onclick: () => ajustarDescanso(15000) }, '+15\u00a0s')),
         h('button', { class: 'pular', onclick: pedirPular }, 'Pular'), h('span', { class: 'so-leitor', role: 'status' })));
   }
+  el.classList.toggle('grande', grande); el.querySelector('.desc-ampliar').setAttribute('aria-label', grande ? 'Diminuir a contagem' : 'Ver a contagem em tela cheia');
+  if (grande) pintarSeguir(el);
   el.querySelector('.tempo b').textContent = textoTempo(resta);
   el.querySelector('.anel-resta').style.strokeDashoffset = String(CIRC_ANEL * (1 - frac));
 }

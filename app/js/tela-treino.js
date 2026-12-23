@@ -1,9 +1,11 @@
 // Telas do MeuTreino: o dia de treino, o exercício e o resumo. Usa a base que fica em app.js (estado, desenho, navegação).
 import * as CQ from './conquistas.js';
 import * as CP from './copias.js';
+import * as G from './guiado.js';
 import * as L from './logica.js';
 import * as ME from './metas.js';
 import * as MU from './musculos.js';
+import { repetirAoSegurar } from './segurar.js';
 import * as T from './treino.js';
 import { blocoCardioResumo } from './tela-cardio.js';
 import { CHAVE_BACKUP, abrirSessao, audio, avisar, avisarDesfazer, barra, bip, dataBonita, definirDirPedida, definirEstado, desfazerTreino, estado, fecharDescanso, guardarAgora, h, ico, iniciarDescanso, ir, irSemHistorico, lerLS, limparSessaoVelha, pedirTrocaDeTreino, redesenhar, resumoDoDia, salvar, tela, ultimaBarra } from './app.js';
@@ -335,8 +337,8 @@ export function telaExercicio(r) {
   const campoCarga = h('select', { id: 'carga', 'aria-label': 'Carga em kg', onchange: (ev) => { estado.sessao = L.definirCarga(estado.sessao, e.id, ev.target.value); salvar(); pintarFeitas(); pintarAquec(); } },
     h('option', { value: '' }, '— kg'), L.opcoesCarga(cargaSalva).map((v) => h('option', { value: String(v) }, `${L.numeroParaCampo(v)} kg`)));
   campoCarga.value = cargaSalva === null ? '' : String(Math.round(cargaSalva * 100) / 100);
-  // − e +: 1 kg por toque, a partir da carga escolhida ou, sem ela, da última vez
-  const passoCarga = (d) => h('button', { class: 'sec', type: 'button', 'aria-label': d < 0 ? '1 kg a menos' : '1 kg a mais', onclick: () => { const v = L.lerCarga(campoCarga.value) ?? ((ultima?.carga ?? 0) - (ultima?.carga ? d : 0)); usarCarga(campoCarga, Math.max(0, Math.min(L.CARGA_MAX, Math.round((v + d) * 100) / 100))); } }, d < 0 ? '−' : '+');
+  // − e +: 1 kg por toque (segurar continua), a partir da carga escolhida ou, sem ela, da última vez
+  const passoCarga = (d) => repetirAoSegurar(h('button', { class: 'sec', type: 'button', 'aria-label': d < 0 ? '1 kg a menos' : '1 kg a mais' }, d < 0 ? '−' : '+'), () => { const v = L.lerCarga(campoCarga.value) ?? ((ultima?.carga ?? 0) - (ultima?.carga ? d : 0)); usarCarga(campoCarga, Math.max(0, Math.min(L.CARGA_MAX, Math.round((v + d) * 100) / 100))); });
   const vizinho = (d, icone, rotuloBtn) => {
     const o = t.exercicios[idx + d];
     return o ? h('a', { class: 'btn sec mini', 'aria-label': rotuloBtn, href: '#/ex/' + encodeURIComponent(o.id), onclick: () => { definirDirPedida(d > 0 ? 'frente' : 'volta'); } }, ico(icone))
@@ -349,7 +351,7 @@ export function telaExercicio(r) {
     return h('button', { class: 'ultima-vez', type: 'button', 'aria-label': `${texto}. Tocar repete a carga de ${L.formatarCarga(ultima.carga)}`, onclick: () => { if (L.lerCarga(campoCarga.value) !== ultima.carga) usarCarga(campoCarga, ultima.carga); } },
       h('span', { class: 'mudo' }, texto));
   };
-  const contador = h('span', { class: 'mudo cresce contador', 'aria-label': `Exercício ${idx + 1} de ${t.exercicios.length}` }, `${idx + 1}/${t.exercicios.length}`);
+  const contador = h('button', { class: 'mudo cresce contador', id: 'ver-lista', type: 'button', 'aria-label': `Exercício ${idx + 1} de ${t.exercicios.length}. Ver a lista`, onclick: () => abrirListaDoTreino(t, e.id) }, `${idx + 1}/${t.exercicios.length}`, ico('baixo'));
   const marcarSerie = (i) => {
     const c = tempo ? cronDoExercicio(e) : null;
     const ss = tempo ? estado.sessao : L.definirCarga(estado.sessao, e.id, campoCarga.value);
@@ -409,6 +411,24 @@ export function telaExercicio(r) {
           if (!(n > 0 && n < 1800)) { ev.target.value = eFicha.descanso; return; }
           eFicha.descanso = n; salvar(); avisar('Descanso salvo para este exercício.'); } }))),
     ...(umaMao ? [dock] : [grupoSeries, iniciarBtn]));
+}
+
+/** Lista dos exercícios de hoje, para ir direto a qualquer um sem sair do treino. */
+function abrirListaDoTreino(t, idAberto) {
+  const rotulos = L.rotulosSuperserie(t.exercicios), aqui = t.exercicios.findIndex((x) => x.id === idAberto);
+  const linhas = t.exercicios.map((x, i) => {
+    const marcas = estado.sessao.feitas[x.id] || [], feitas = marcas.filter(Boolean).length, rot = rotulos.get(x.id);
+    return h('button', { class: 'card linha g-voltar ir-ex' + (i === aqui ? ' aqui' : ''), type: 'button', 'aria-current': i === aqui ? 'true' : null, onclick: () => { fecharFolha(); if (i === aqui) return; definirDirPedida(i > aqui ? 'frente' : 'volta'); ir(['ex', x.id]); } },
+      miniaturaAnim(x.anim), h('span', { class: 'cresce' }, h('span', { class: 'nome' }, rot ? `${rot} · ${x.nome}` : x.nome), i === aqui ? h('small', { class: 'mudo' }, 'Você está aqui') : null),
+      h('span', { class: 'chip' }, feitas === marcas.length ? [ico('check'), 'feito'] : `${feitas}/${marcas.length}`));
+  });
+  montarFolha('Exercícios de hoje', h('div', { class: 'lista-treino' }, linhas), h('button', { class: 'sec grande', onclick: fecharFolha }, 'Fechar'));
+}
+/** "A seguir" da contagem em tela cheia. */
+export function aSeguirDoDescanso(idAberto) {
+  const s = estado.sessao, t0 = s && L.acharTreino(estado, s.treinoId); if (!t0) return '';
+  const p = G.proximaSerie(L.treinoEfetivo(t0, s).exercicios, s, idAberto);
+  return G.textoASeguir(p, p.ex ? s.cargas[p.ex.id] : null);
 }
 
 // Põe um valor no seletor de carga (cria a opção se ela não existir, ex.: 42,5) e avisa a tela.

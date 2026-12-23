@@ -51,6 +51,15 @@ export function alvoDoPasso(p, carga) {
   if (p.tipo === 'aquecimento') { const c = cargasAquecimento(carga, p.total)[p.i]; return c ? `${formatarCarga(c)}, leve` : 'Carga leve'; }
   return ehTempo(p.ex) ? `${p.ex.tempo} s` : /^[\d\s-–]+$/.test(p.ex.reps) ? `${p.ex.reps} repetições` : p.ex.reps;
 }
+/** A série que vem depois do descanso fora do modo guiado: a próxima do exercício aberto ou, se ele acabou, do seguinte que ainda falta. */
+export function proximaSerie(exercicios, sessao, idAberto) {
+  const i0 = Math.max(0, exercicios.findIndex((e) => e.id === idAberto));
+  for (const ex of [...exercicios.slice(i0), ...exercicios.slice(0, i0)]) {
+    const marcas = sessao.feitas[ex.id] || [], i = marcas.findIndex((f) => !f);
+    if (i >= 0) return { tipo: 'serie', ex, i, n: i + 1, total: marcas.length };
+  }
+  return { tipo: 'fim' };
+}
 /** Linha do "A seguir": "Leg press 45° · Série 2 de 4 · 40 kg". */
 export const textoASeguir = (p, carga) => (p.ex ? [p.ex.nome, tituloDoPasso(p), p.tipo === 'serie' && !ehTempo(p.ex) && carga ? formatarCarga(carga) : null].filter(Boolean).join(' · ') : p.tipo === 'pulados' ? 'O que ficou para depois' : 'Fim do treino');
 

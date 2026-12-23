@@ -1,6 +1,7 @@
 // Telas do MeuTreino: treino guiado. Usa a base que fica em app.js (estado, desenho, navegação).
 import * as G from './guiado.js';
 import * as L from './logica.js';
+import { repetirAoSegurar } from './segurar.js';
 import { CIRC_ANEL, RAIO_ANEL, abrirSessao, ajustarDescanso, audio, avisar, barra, bip, contarFim, definirDesc, desc, desenhar, estado, folha, h, ico, irSemHistorico, salvar, tela, textoTempo } from './app.js';
 import { seletorCarga } from './tela-editar.js';
 import { miniaturaAnim } from './tela-fichas.js';
@@ -53,7 +54,7 @@ export function telaGuiado(r) {
     tempo && !aquec ? painelCronometro(e) : null,
     tempo || aquec ? (sel ? h('div', { class: 'ex-campos so-descanso' }, h('div', {}, h('label', { for: 'carga' }, 'Carga do treino (kg)'), sel)) : null)
       : h('div', { class: 'ex-campos' }, h('div', {}, h('label', { for: 'carga' }, 'Carga (kg)'), sel),
-        h('div', {}, h('label', {}, 'Repetições'), h('div', { class: 'g-passos' }, h('button', { class: 'sec', type: 'button', 'aria-label': 'Uma repetição a menos', onclick: () => muda(-1) }, '−'), valor, h('button', { class: 'sec', type: 'button', 'aria-label': 'Uma repetição a mais', onclick: () => muda(1) }, '+')))),
+        h('div', {}, h('label', {}, 'Repetições'), h('div', { class: 'g-passos' }, repetirAoSegurar(h('button', { class: 'sec', type: 'button', 'aria-label': 'Uma repetição a menos' }, '−'), () => muda(-1)), valor, repetirAoSegurar(h('button', { class: 'sec', type: 'button', 'aria-label': 'Uma repetição a mais' }, '+'), () => muda(1))))),
     h('button', { class: 'grande', id: 'g-feito', onclick: feito }, ico('check'), aquec ? 'Aquecimento feito' : 'Série feita'),
     h('div', { class: 'g-extras' }, h('button', { class: 'sec', id: 'g-depois', onclick: () => { guia.pulados.add(e.id); desenhar(true); } }, 'Fazer depois'),
       podeTrocar ? h('button', { class: 'sec', id: 'g-trocar', onclick: () => abrirTroca(t0, e) }, 'Trocar') : null,

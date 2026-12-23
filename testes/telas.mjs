@@ -1909,6 +1909,46 @@ await passo('Abertura: um arquivo que não responde não prende o app; quando el
   await P('Page.navigate', { url: base }); await ate('document.documentElement.dataset.app === "ok"', 'app normal');
 });
 
+const comecarDia1 = async (extra = '') => { await seed([registro('e1', diasAtras(3), 40)], extra); await recarregar(); await pagina('#/dia/dia-1'); await ate('document.querySelector(".ex-link")', 'dia 1'); };
+await passo('Exercício: tocar em "1/6" abre a lista de hoje e leva direto a qualquer exercício', async () => {
+  await comecarDia1(); await tocar('.ex-link'); await ate('document.querySelector("#ver-lista")', 'contador');
+  if (await js('document.querySelector("#ver-lista").getBoundingClientRect().height') < 44) throw new Error('contador pequeno para o dedo');
+  await tocar('.series:not(.aquec) .serie'); await tocar('#descanso .pular'); await tocar('#descanso .pular'); await ate('!document.querySelector("#descanso.aberto")', 'sem descanso'); await foto('c29-exercicio');
+  await tocar('#ver-lista'); await ate('document.querySelectorAll("#folha.aberta .ir-ex").length > 3', 'lista'); await esperar(500); await foto('c29-lista');
+  const t = await js('[...document.querySelectorAll(".ir-ex")].map((x) => x.innerText.replace(/\\s+/g, " ").trim()).join("|")'), n = await js('document.querySelectorAll(".ir-ex").length');
+  if (!/Você está aqui 1\/\d/.test(t.split('|')[0]) || (t.match(/Você está aqui/g) || []).length !== 1) throw new Error('lista: ' + t);
+  await semVazar('#folha', 'lista de hoje');
+  const nome = await js('document.querySelectorAll(".ir-ex .nome")[3].textContent'); await tocar('.ir-ex', nome); await folhaFechada();
+  await ate(`document.querySelector(".ex-titulo")?.textContent === ${JSON.stringify(nome)} && document.querySelector("#ver-lista").textContent === "4/${n}"`, 'foi ao quarto');
+  await tocar('#ver-lista'); await ate('document.querySelector(".ir-ex.aqui")', 'lista de novo'); await tocar('.ir-ex.aqui'); await folhaFechada();
+  if (await js('document.querySelector("#ver-lista").textContent') !== '4/' + n) throw new Error('tocar no atual deveria só fechar');
+});
+await passo('Carga: segurar + continua somando; um toque soma 1', async () => {
+  await comecarDia1(); await tocar('.ex-link'); await ate('document.querySelector(".carga-passos")', 'carga');
+  const kg = () => js('Number(document.querySelector("#carga").value)'); await tocar('.carga-passos button', '+'); const c0 = await kg(); if (c0 !== 40) throw new Error('sem carga escolhida, o + começa na da última vez: ' + c0); await tocar('.carga-passos button', '+'); if (await kg() !== c0 + 1) throw new Error('um toque: ' + c0 + ' → ' + await kg());
+  const segurar = async (texto, ms) => { await parado(); const p = await js(POS('.carga-passos button', texto)); for (const type of ['mousePressed', 'mouseReleased']) { await P('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', clickCount: 1 }); if (type === 'mousePressed') await esperar(ms); } await esperar(120); };
+  await segurar('+', 1100); const c1 = await kg(); if (c1 < c0 + 4) throw new Error('segurar somou só ' + (c1 - c0 - 1)); await esperar(400); if (await kg() !== c1) throw new Error('continuou depois de soltar');
+  await segurar('−', 1100); const c2 = await kg(); if (c2 > c1 - 3) throw new Error('segurar − tirou só ' + (c1 - c2));
+  if ((await estadoLS()).sessao.cargas[await js('decodeURIComponent(location.hash.split("/")[2])')] !== c2) throw new Error('a carga não ficou guardada');
+});
+await passo('Descanso em tela cheia: abre, mostra o que vem a seguir, trava o que está atrás, vale para o próximo e diminui', async () => {
+  for (const tema of ['claro', 'escuro']) {
+    await conforto({ tema }); await comecarDia1(); await tocar('.ex-link'); await ate('document.querySelector(".series")', 'exercício');
+    await tocar('.series:not(.aquec) .serie'); await ate('document.querySelector("#descanso.aberto .desc-ampliar")', 'descanso'); await esperar(400); await foto('c29-descanso-pequeno-' + tema);
+    await tocar('.desc-ampliar'); await ate('document.querySelector("#descanso.grande")', 'tela cheia'); await esperar(300);
+    const m = await js('(() => { const r = document.querySelector("#descanso").getBoundingClientRect(); return { cobre: r.top <= 0 && r.left <= 0 && r.right >= innerWidth && r.bottom >= innerHeight, alto: document.querySelector("#descanso .tempo b").getBoundingClientRect().height, inerte: document.querySelector("#tela").inert && document.querySelector("#abas").inert, seguir: document.querySelector(".desc-seguir b").textContent }; })()');
+    if (!m.cobre || !m.inerte || m.alto < 70 || !/· Série 2 de \d/.test(m.seguir)) throw new Error('tela cheia: ' + JSON.stringify(m));
+    const ruins = await contrasteDe('#descanso'); if (ruins.length) throw new Error('texto difícil de ler (' + tema + '): ' + ruins.join('; '));
+    for (const [w, h2] of [[375, 667], [430, 932]]) { await tamanhoTela(w, h2); await esperar(250); await semVazar('#descanso', 'descanso ' + w); if (await js('document.querySelector("#descanso .pular").getBoundingClientRect().bottom > innerHeight')) throw new Error('Pular fora da tela em ' + w); await foto('c29-descanso-grande-' + tema); }
+    await tocar('#descanso .pular'); await tocar('#descanso .pular'); await ate('!document.querySelector("#descanso.aberto")', 'pulou'); if (await js('document.querySelector("#tela").inert')) throw new Error('a tela ficou travada depois do descanso');
+  }
+  await tocar('.series:not(.aquec) .serie:not(.feita)'); await ate('document.querySelector("#descanso.aberto.grande")', 'o próximo já vem grande');
+  for (let i = 0; i < 12 && !await js('document.querySelector("#descanso.fim")'); i++) await tocar('#descanso .mini', '−15'); await ate('document.querySelector("#descanso.fim.grande")', 'fim em tela cheia'); await esperar(300); await foto('c29-descanso-fim'); await tocar('#descanso button', 'OK');
+  await tocar('.series:not(.aquec) .serie:not(.feita)'); await ate('document.querySelector("#descanso.grande")', 'grande'); await tocar('.desc-diminuir'); await ate('!document.querySelector("#descanso.grande") && document.querySelector("#descanso.aberto")', 'voltou ao pequeno');
+  if (await js('document.querySelector("#tela").inert || document.querySelector("#abas").inert')) throw new Error('a tela ficou travada ao diminuir');
+  await tocar('#descanso .pular'); await tocar('#descanso .pular'); await js("localStorage.removeItem('meutreino:conforto'); 0");
+});
+
 await passo('Nenhum botão ou cartão colado em outro (mínimo de 8 px entre eles, em todas as telas visitadas)', async () => {
   if (colados.size) throw new Error(colados.size + ' par(es):\n         ' + [...colados].map(([t, onde]) => t + ' — ' + onde).join('\n         '));
 });

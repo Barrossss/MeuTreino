@@ -43,3 +43,13 @@ test('textos: título, alvo, a seguir e repetições sugeridas', () => {
   assert.deepEqual(G.resumoGuiado([a, p], s, L.seriesDaSessao), [{ nome: 'Ex a', completo: false, texto: '1 série · 40\u00a0kg × 9' }, { nome: 'Ex p', completo: false, texto: 'não feito' }]);
 });
 test('treino vazio termina na hora', () => { assert.equal(G.proximoPasso([], comecar([])).tipo, 'fim'); });
+
+test('proximaSerie: segue no exercício aberto; acabou, vai ao seguinte que falta e dá a volta', () => {
+  const ex = [{ id: 'a', nome: 'A' }, { id: 'b', nome: 'B' }, { id: 'c', nome: 'C' }];
+  const s = { feitas: { a: [true, false], b: [true, true], c: [false, false, false] } };
+  assert.deepEqual(G.proximaSerie(ex, s, 'a'), { tipo: 'serie', ex: ex[0], i: 1, n: 2, total: 2 });
+  assert.equal(G.proximaSerie(ex, s, 'b').ex.id, 'c');
+  assert.equal(G.proximaSerie(ex, { feitas: { ...s.feitas, c: [true] } }, 'c').ex.id, 'a');
+  assert.equal(G.proximaSerie(ex, s, null).ex.id, 'a');
+  assert.deepEqual(G.proximaSerie(ex, { feitas: { a: [true], b: [true], c: [true] } }, 'a'), { tipo: 'fim' });
+});
