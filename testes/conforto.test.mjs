@@ -29,3 +29,7 @@ test('menos movimento: guardado à parte, desligado por padrão', () => {
 test('começo da prancha: na hora por padrão; 5 ou 10 segundos se a pessoa escolher', () => {
   assert.equal(C.lerConforto(null).preparo, '0'); assert.equal(C.lerConforto('{"preparo":"5"}').preparo, '5'); assert.equal(C.lerConforto('{"preparo":5}').preparo, '0'); assert.equal(C.lerConforto('{"preparo":"99"}').preparo, '0');
 });
+
+test('sair do treino: pergunta por padrão; "direto" só se a pessoa escolher', () => {
+  assert.equal(C.lerConforto(null).saida, 'perguntar'); assert.equal(C.lerConforto('{"saida":"direto"}').saida, 'direto'); assert.equal(C.lerConforto('{"saida":true}').saida, 'perguntar');
+});

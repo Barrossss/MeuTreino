@@ -365,7 +365,7 @@ const mudarDeTela = criarTrilha();
 const liberarSaida = (destino) => { saidaLiberada = true; setTimeout(() => { saidaLiberada = false; }, 600); location.hash = destino; };
 window.addEventListener('hashchange', () => {
   if (saidaLiberada) saidaLiberada = false;
-  else if (estado && !folha.classList.contains('aberta') && L.precisaConfirmarSaida(rotaVista, rota()[0], estado.sessao)) {
+  else if (estado && !folha.classList.contains('aberta') && conforto.saida !== 'direto' && L.precisaConfirmarSaida(rotaVista, rota()[0], estado.sessao)) {
     // voltar do sistema: o endereço já mudou, mas a tela fica; põe a tela atual de volta no histórico (o próximo voltar pergunta de novo) e pergunta
     const destino = location.hash, p = L.progresso(estado.sessao);
     history.pushState(null, '', hashVisto);
@@ -390,7 +390,7 @@ document.addEventListener('click', (ev) => {
   const a = ev.target.closest?.('a[href^="#/"]');
   if (!a || ev.defaultPrevented || !estado || folha.classList.contains('aberta')) return;
   const destino = a.getAttribute('href').replace(/^#\/?/, '').split('/')[0];
-  if (!L.precisaConfirmarSaida(rota()[0], destino, estado.sessao)) return;
+  if (conforto.saida === 'direto' || !L.precisaConfirmarSaida(rota()[0], destino, estado.sessao)) return;
   ev.preventDefault();
   const p = L.progresso(estado.sessao), href = a.getAttribute('href');
   confirmarFolha('Sair do treino?', `Você marcou ${p.feitas} de ${p.total} séries e ainda não concluiu. As marcações ficam guardadas e você continua depois pela tela inicial.`, 'Sair').then((ok) => { if (ok) liberarSaida(href); });

@@ -1,5 +1,5 @@
 // Telas do MeuTreino: aparência e conforto (#/aparencia). As preferências não mexem nos treinos.
-import { CONTAGEM, CORES, DIA_CLARO, LETRAS, MOVIMENTO, PREPARO, SONS, TEMAS, VOLUMES, corDoTema } from './conforto.js';
+import { CONTAGEM, CORES, DIA_CLARO, LETRAS, MOVIMENTO, PREPARO, SAIDA, SONS, TEMAS, VOLUMES, corDoTema } from './conforto.js';
 import { audio, bip, conforto, estado, h, ico, mudarConforto, redesenhar, tela } from './app.js';
 
 /** Um grupo de opções em pílulas: toca e já vale. */
@@ -14,6 +14,7 @@ export function telaAparencia() {
     ...opcoes('Tamanho do texto', 'letra', LETRAS, 'Se você já aumentou a letra no celular, o app soma os dois.'),
     ...opcoes('Movimento das telas', 'movimento', MOVIMENTO, 'Tira os deslizes e efeitos ao trocar de tela. As animações dos exercícios continuam.'),
     ...opcoes('Começo da prancha', 'preparo', PREPARO, 'Tempo para se posicionar depois de tocar em Iniciar. Um bipe avisa quando começa.'),
+    ...opcoes('Sair no meio do treino', 'saida', SAIDA, 'As séries marcadas ficam guardadas nos dois casos.'),
     ...opcoes('Som do fim do descanso', 'som', SONS), ...opcoes('Volume', 'volume', VOLUMES), ...opcoes('Fim do descanso', 'contagem', CONTAGEM, estado.config.som ? null : 'O som está desligado em Mais.'),
     h('button', { class: 'sec grande', id: 'ouvir-som', onclick: () => { audio(); bip(); } }, 'Ouvir'));
 }

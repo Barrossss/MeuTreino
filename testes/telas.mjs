@@ -2063,6 +2063,12 @@ await passo('A nota da última vez aparece na tela do dia; o resumo diz qual é 
   await pagina('#/historico'); await tocar('a.reg-link'); await ate('document.querySelector("#editar-treino")', 'resumo pelo Histórico'); if (await js('!!document.querySelector("#proximo-treino")')) throw new Error('no Histórico não aparece');
 });
 
+await passo('Sair no meio do treino: pergunta por padrão; com "Sair direto" não pergunta e as marcas continuam', async () => {
+  await comecarDia1(); await pagina('#/aparencia'); await tocar('[data-opcao="saida:direto"]'); await foto('c31-sair'); await pagina('#/dia/dia-1'); await tocar('.ex-link'); await tocar('.series:not(.aquec) .serie'); await tocar('#descanso .pular'); await tocar('#descanso .pular');
+  await tocar('#abas a[data-aba=progresso]'); await ate('location.hash.includes("progresso") || location.hash.includes("historico")', 'saiu sem perguntar'); if (await js('document.querySelector("#folha").classList.contains("aberta")')) throw new Error('perguntou mesmo assim'); if (!Object.values((await estadoLS()).sessao.feitas).flat().some(Boolean)) throw new Error('perdeu a série marcada');
+  await tocar('#abas a[data-aba=hoje]'); await ate(tem('.continuar', 'Continuar treino'), 'dá para continuar'); await js("localStorage.removeItem('meutreino:conforto'); 0"); await recarregar(); await pagina('#/dia/dia-1'); await ate('document.querySelector(".ex-link")', 'dia'); await tocar('#abas a[data-aba=mais]'); await ate(tem('#folha.aberta', 'Sair do treino?'), 'por padrão pergunta'); await tocar('#folha .fechar'); await folhaFechada();
+});
+
 await passo('Nenhum botão ou cartão colado em outro (mínimo de 8 px entre eles, em todas as telas visitadas)', async () => {
   if (colados.size) throw new Error(colados.size + ' par(es):\n         ' + [...colados].map(([t, onde]) => t + ' — ' + onde).join('\n         '));
 });

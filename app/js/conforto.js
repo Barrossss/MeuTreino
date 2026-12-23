@@ -21,8 +21,10 @@ export const ganhoDoVolume = (v) => (VOLUMES.find(([x]) => x === v) || VOLUMES[0
 export const MOVIMENTO = [['normal', 'Normal'], ['menos', 'Menos movimento']];
 /** Prancha: segundos para se posicionar entre tocar em Iniciar e o tempo começar. */
 export const PREPARO = [['0', 'Na hora'], ['5', '5 segundos'], ['10', '10 segundos']];
+/** Sair da tela do treino com séries marcadas: perguntar antes ou sair direto (as marcas ficam guardadas nos dois casos). */
+export const SAIDA = [['perguntar', 'Perguntar antes'], ['direto', 'Sair direto']];
 /** Campos e valores aceitos; o primeiro é o padrão (o app como sempre foi). */
-const CAMPOS = { tema: TEMAS.map(([v]) => v), cor: CORES.map(([v]) => v), letra: LETRAS.map(([v]) => v), som: SONS.map(([v]) => v), volume: VOLUMES.map(([v]) => v), contagem: CONTAGEM.map(([v]) => v), movimento: MOVIMENTO.map(([v]) => v), preparo: PREPARO.map(([v]) => v) };
+const CAMPOS = { tema: TEMAS.map(([v]) => v), cor: CORES.map(([v]) => v), letra: LETRAS.map(([v]) => v), som: SONS.map(([v]) => v), volume: VOLUMES.map(([v]) => v), contagem: CONTAGEM.map(([v]) => v), movimento: MOVIMENTO.map(([v]) => v), preparo: PREPARO.map(([v]) => v), saida: SAIDA.map(([v]) => v) };
 
 /** Lê as preferências guardadas; valor estranho ou ausente vira o padrão. */
 export function lerConforto(texto) {
