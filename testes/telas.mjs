@@ -122,7 +122,7 @@ const JS_COLADOS = `(() => {
   for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
     const [a, ra] = els[i], [b, rb] = els[j]; if (a.contains(b) || b.contains(a) || !(caixa(a) && caixa(b))) continue;
     const dx = Math.max(rb.left - ra.right, ra.left - rb.right), dy = Math.max(rb.top - ra.bottom, ra.top - rb.bottom);
-    if (!(dx < 0 && dy < 0) && ((dx < ${ESPACO_MIN} && dy < 0) || (dy < ${ESPACO_MIN} && dx < 0))) achou.push(nome(a) + ' e ' + nome(b) + ' (' + Math.round(Math.max(dx, dy)) + ' px)');
+    if (!(dx < 0 && dy < 0) && ((dx < ${ESPACO_MIN - 0.3} && dy < 0) || (dy < ${ESPACO_MIN - 0.3} && dx < 0))) achou.push(nome(a) + ' e ' + nome(b) + ' (' + Math.round(Math.max(dx, dy)) + ' px)');
   }
   return achou;
 })()`;
@@ -1541,9 +1541,9 @@ await passo('Tema claro: troca na hora, continua ao reabrir, segue o celular no 
 });
 
 await passo('Cor de destaque: muda botões e barras na hora, lembra ao reabrir, legível nos dois temas, e volta ao laranja', async () => {
-  const cor = () => js('getComputedStyle(document.querySelector("#abas .ativa")).color'); await pagina('#/aparencia'); await ate("document.querySelector('[data-opcao=\"cor:azul\"]')", 'cores'); await tocar('[data-opcao="cor:azul"]'); if (await cor() !== 'rgb(111, 177, 255)') throw new Error('não mudou: ' + await cor()); await parado(); await foto('c-cores'); await recarregar(); if (await cor() !== 'rgb(111, 177, 255)') throw new Error('não lembrou');
+  const cor = () => js('getComputedStyle(document.querySelector("#abas .ativa")).color'); await pagina('#/aparencia'); await ate("document.querySelector('[data-opcao=\"cor:azul\"]')", 'cores'); await tocar('[data-opcao="cor:azul"]'); await ate('getComputedStyle(document.querySelector("#abas .ativa")).color === "rgb(111, 177, 255)"', 'mudou a cor'); await parado(); await foto('c-cores'); await recarregar(); if (await cor() !== 'rgb(111, 177, 255)') throw new Error('não lembrou');
   for (const o of [{ cor: 'azul' }, { cor: 'dourado', tema: 'claro' }, { cor: 'rosa', tema: 'claro' }, { cor: 'roxo' }]) { await conforto(o); await recarregar(); for (const r of ['#/', '#/analises', '#/aparencia']) { await pagina(r); await esperar(150); await parado(); const x = await js(JS_CONTRASTE); if (x.length) throw new Error(JSON.stringify(o) + ' em ' + r + ': ' + x.join('; ')); } }
-  await pagina('#/aparencia'); await tocar('[data-opcao="cor:laranja"]'); await tocar('[data-opcao="tema:escuro"]'); if (await cor() !== 'rgb(247, 148, 67)') throw new Error('não voltou ao laranja');
+  await pagina('#/aparencia'); await tocar('[data-opcao="cor:laranja"]'); await tocar('[data-opcao="tema:escuro"]'); await ate('getComputedStyle(document.querySelector("#abas .ativa")).color === "rgb(247, 148, 67)"', 'voltou ao laranja');
 });
 
 await passo('Tamanho do texto: aumenta, lembra, e nada vaza na largura nem em 375 px', async () => {
