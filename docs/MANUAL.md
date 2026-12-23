@@ -1,45 +1,64 @@
 # Manual do MeuTreino
 
+Vale para a versão 0.16.0. O número da sua versão aparece em **Mais → Sobre o app**.
+
+## Seus dados
+Tudo fica **só no seu iPhone**: fichas, histórico, peso, notas e nome. Nada vai para a internet. Por isso, a única proteção contra perder o aparelho ou apagar o app é o **backup** (veja em *Mais*). Salve um de vez em quando.
+
 ## Instalar no iPhone
-1. Abra o endereço do app no **Safari** (precisa ser o Safari, não outro navegador). O endereço definitivo depende da decisão Q-01.
-2. Toque no botão **Compartilhar** (quadrado com seta para cima).
-3. Role e toque em **Adicionar à Tela de Início** → **Adicionar**.
-4. Abra pelo ícone novo (um halter verde). Na primeira abertura, deixe carregar com internet; depois o app funciona **sem internet**, inclusive na academia.
+1. Abra https://barrossss.github.io/MeuTreino/ no **Safari**.
+2. Toque em **Compartilhar** (quadrado com seta para cima).
+3. Toque em **Adicionar à Tela de Início** e depois em **Adicionar**.
+4. Abra pelo ícone novo, com internet na primeira vez. Depois o app funciona **sem internet**.
 
-Seus dados ficam só no seu iPhone. Se apagar o app ou limpar os dados do Safari, eles somem — por isso faça backup de vez em quando (tela **Backup**).
+Na primeira abertura você informa como quer ser chamada e escolhe a ficha feminina ou a masculina. Quem já usava o app em outro aparelho toca em **Já usava o app? Restaurar um backup**.
 
-## Telas (barra de baixo)
+## Atualizar
+Quando houver novidade, aparece no topo a faixa **Nova versão disponível — toque para atualizar**. O app guarda uma cópia dos seus dados antes. **Não apague o app da tela de início para atualizar**: isso apaga os dados.
 
-### Hoje
-- Mostra o treino do dia da semana, com cada exercício (séries × repetições e carga).
-- Toque num exercício para abrir o detalhe: animação do movimento, carga usada, botões de série e descanso.
-- Se a animação ainda não existir, aparece "Animação em breve".
-- Em dia de descanso, aparece um aviso; você pode escolher um treino mesmo assim.
-- **Outro treino**: escolha na lista para treinar outro treino hoje (apaga as séries já marcadas, com confirmação).
-- **Concluir treino**: grava no histórico o que você fez. A carga usada fica guardada como a carga atual do exercício.
+## Hoje
+- Mostra os dias da sua ficha, com o recomendado em destaque, e o anel da **meta da semana**. Batendo a meta várias semanas seguidas, aparece a sequência.
+- Toque num dia para ver os exercícios e comece a treinar.
+- Aparelho ocupado? O botão de troca ao lado do exercício abre **Trocar hoje**: vale só para aquele treino, a ficha não muda.
+- **Concluir treino** grava no histórico e mostra o resumo.
 
-### Detalhe do exercício
-- Digite a **carga** em kg (aceita vírgula, ex.: 22,5).
-- Toque no **número da série** quando terminar cada uma; ela fica verde com ✓. Toque de novo para desmarcar.
-- Ao marcar uma série, o **descanso** começa (padrão 60 s) numa barra verde embaixo. Botões: **+15 s** e **Pular**. Ao zerar, a barra fica laranja, toca um bip e vibra se o aparelho permitir (o iPhone costuma não vibrar pelo Safari; o aviso visual e o som funcionam).
-- O tempo de descanso de cada exercício pode ser mudado ali mesmo.
-- Setas **Anterior / Próximo** passam de exercício.
+## Durante o exercício
+- Escolha a **carga** na lista e toque no **número da série** ao terminar. O descanso começa sozinho; dá para somar ou tirar 15 segundos, ou **Pular**.
+- Acima dos números aparece o que você fez, por exemplo **40 × 12 · 40 × 10 · 35 × 8** (carga × repetições). O app anota a carga escolhida e as repetições da ficha. **Fez diferente? Toque nessa linha** e corrija a carga ou as repetições de cada série. Dá para fazer isso durante o descanso.
+- Mudou a carga no meio? As séries já marcadas ficam como foram.
+- **Última vez** mostra o que você fez no treino anterior. Se cumpriu todas as séries com a mesma carga, o app sugere um pouco mais.
+- **Como fazer?** explica o movimento. O lápis guarda uma anotação do exercício (ex.: "banco na posição 4").
+- **Aquecimento**: as séries marcadas com A não contam em volume nem em recorde.
+- **Supersérie**: dois exercícios alternados (A1 e A2), com um descanso só no fim da volta.
+- **Exercício por tempo** (prancha): use o cronômetro e toque na série no fim.
 
-### Histórico
-Lista dos treinos concluídos, do mais novo ao mais antigo, com séries feitas e carga. A lixeira exclui um registro.
+## Resumo do treino
+Duração, séries, volume (carga × repetições somadas), recordes e conquistas novas. **Anotar como foi o treino** guarda uma nota daquele dia. **Compartilhar** gera uma imagem com os números; a nota **não** vai na imagem.
 
-### Evolução
-Escolha um exercício para ver o gráfico da carga ao longo do tempo, a maior carga e a variação, e a lista de registros. Só aparecem exercícios que você concluiu com carga preenchida.
+## Progresso
+- **Histórico**: músculos da semana (séries por grupo; o traço branco é a semana passada), resumo do mês e a lista de treinos. Toque no **nome do dia** para ver, editar ou apagar o treino; toque num **exercício** para ver a evolução dele.
+- **Editar treino**: data, séries e carga. Em **Série por série** você corrige cada uma. **+ Adicionar treino passado** registra um treino esquecido.
+- **Evolução**: gráfico de cada exercício, melhores marcas, últimos treinos e o peso corporal (opcional). A **força estimada** é a carga que você levantaria uma vez, calculada pela sua melhor série de até 12 repetições. Não é para testar.
+- **Calendário**: os dias treinados.
+- **Conquistas**: medalhas por treinos, semanas seguidas, volume, recordes e constância.
 
-### Fichas
-- **Treino de cada dia**: escolha qual treino cai em cada dia da semana (ou Descanso). Padrão: Seg Dia 1, Ter Dia 2, Qua Dia 3, Qui Dia 1, Sex Dia 2, Sáb e Dom descanso.
-- **Treinos**: toque para editar nome e descrição; ▲ ▼ reordenam; **+ Novo treino** cria outro; **Excluir treino** apaga (o histórico é mantido).
-- Dentro do treino: ▲ ▼ reordenam os exercícios, **Editar** muda nome, séries, repetições (texto livre, ex.: "10-12" ou "30 segundos"), carga, descanso e o id da animação; 🗑 exclui; **+ Novo exercício** adiciona.
+## Fichas
+- **Treino de cada dia**: escolha o treino de cada dia da semana.
+- Toque num treino para editar. Segure e arraste para mudar a ordem, ou use as setas.
+- **+ Novo exercício** cria do zero. **+ Da biblioteca** traz exercícios prontos, com animação e explicação; busque pelo nome ou filtre pelo músculo.
+- Em **Editar** você muda séries, repetições, carga, descanso e aquecimento, e pode **Fazer junto com o próximo** (supersérie).
+- **Compartilhar ficha** gera um link e um QR code só com a ficha. Quem abre escolhe entre **Substituir** e **Adicionar como novos dias**.
+- **Trocar para a ficha masculina/feminina** muda os treinos e mantém o histórico. A ficha anterior fica guardada em Mais.
 
-### Backup
-- **Exportar backup**: gera um arquivo `.json` com tudo. No iPhone abre a folha de compartilhar: escolha **Salvar em Arquivos** (ou mande para você mesmo).
-- **Importar backup**: escolha o arquivo. O app confirma antes de **substituir tudo** o que estiver nele. Arquivo que não é do MeuTreino é recusado e nada muda.
+## Mais
+- **Salvar backup**: escolha **Salvar em Arquivos** (iCloud Drive). **Importar** substitui tudo pelo que está no arquivo e pede confirmação.
+- **Restaurar…**: aparece quando o app guardou uma cópia antes de atualizar, trocar a ficha ou importar.
+- **Exportar histórico (planilha)**: abre no Numbers ou no Excel, com uma linha por série. Leva as suas notas; não leva nome nem peso corporal. Não serve como backup.
+- **Meta semanal**, **som e vibração**, **manter a tela acesa** e **modo uma mão** (botões na metade de baixo da tela).
+- **Zona de risco**: apaga tudo, com duas confirmações.
 
 ## Problemas comuns
-- **O app mostra versão antiga**: feche-o por completo e abra de novo (ele se atualiza sozinho com internet).
-- **Perdi os dados**: importe o último backup.
+- **Versão antiga**: feche o app por completo, abra com internet e toque na faixa de nova versão.
+- **O iPhone não vibra no fim do descanso**: é um limite do iPhone. O som e o aviso na tela funcionam.
+- **Perdi os dados**: em Mais, toque em **Importar** e escolha o último backup.
+- **Treinos antigos com todas as séries iguais**: até a 0.15.1 o app guardava uma carga por exercício. A partir da 0.16.0, guarda cada série.

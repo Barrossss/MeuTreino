@@ -66,11 +66,22 @@ Motivo: reinstalar o app na tela de início apaga o armazenamento no iOS; quem n
 - **Metas e peso**: meta semanal de treinos (anel em Hoje e comemoração discreta); peso corporal opcional com gráfico.
 - Esquema de dados 3, com migração dos esquemas 1 e 2.
 
-## Sprint 15: ficha masculina no app (0.14.0), pronta e não publicada
+## Sprint 15: ficha masculina no app (0.14.0 e 0.14.1), publicada
 - **Ficha masculina** de 3 dias com as 21 animações aprovadas (`animacoes/masc/`) e "Como fazer?" próprio.
 - **Escolha da ficha** na 1ª abertura (depois do nome), guardando só `config.ficha`, nunca o sexo.
 - **Trocar de ficha** em Fichas, com confirmação e cópia de segurança; histórico, peso e configurações ficam.
 - Mudança visual (tela de escolha e botão de troca) só sai depois de a usuária aprovar as telas.
+
+## Sprint 16: evolução e motivação (0.15.0 e 0.15.1), publicada
+- **Biblioteca** de exercícios em Fichas, com busca, filtro e prévia.
+- **Músculos da semana** e **resumo do mês** em Progresso.
+- **Conquistas** e **sequência de semanas** batendo a meta, calculadas pelo histórico.
+- **Força estimada**, detalhe por exercício e **planilha** do histórico.
+
+## Sprint 17: série por série (0.16.0)
+- **Série por série**: carga e repetições reais de cada série, com ajuste durante o descanso e na edição. Campos opcionais `porSerie`, `aquecFeitas` e `nota`; o esquema continua 3 e registros antigos não são reescritos.
+- **Nota do treino** e **exercício tocável** no Histórico.
+- **Arrumação**: lista única de músculos, manual em dia, testes de tela em paralelo.
 
 ## Depois, só quando o usuário pedir ou decidir
 - Efeito Liquid Glass.

@@ -22,6 +22,8 @@ const nav = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-d
   '--disable-gpu', '--window-size=430,932', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 
 function encerrar(cod) { try { nav.kill(); } catch {} srv.close(); setTimeout(() => { try { fs.rmSync(perfil, { recursive: true, force: true }); } catch {} process.exit(cod); }, 400); }
+// erro fora de um passo (ex.: o app não abriu): mostra e fecha o navegador, para não sobrar processo aberto
+for (const ev of ['uncaughtException', 'unhandledRejection']) process.on(ev, (e) => { console.log('  FALHOU antes dos passos: ' + (e?.message || e)); encerrar(1); });
 const ws = await new Promise((ok, falha) => {
   let buf = ''; const t = setTimeout(() => falha(new Error('o navegador não abriu a porta de depuração')), 20000);
   nav.stderr.on('data', (d) => { buf += d; const m = buf.match(/ws:\/\/[^\s]+/); if (m) { clearTimeout(t); ok(m[0]); } });
@@ -129,7 +131,7 @@ const tem = (sel, txt = '') => `[...document.querySelectorAll(${JSON.stringify(s
 
 console.log(`Testes de tela (${path.basename(exe)}) em ${base}`);
 await P('Page.navigate', { url: base });
-await ate('document.querySelector("#nome")', 'tela do nome');
+await ate('document.querySelector("#nome")', 'tela do nome', 30000); // com várias partes ao mesmo tempo, a 1ª abertura demora mais
 
 await passo('1ª abertura: pede o nome e bloqueia as abas', async () => {
   if (await js('getComputedStyle(document.querySelector("#abas")).display') !== 'none') throw new Error('abas visíveis sem nome');
@@ -280,7 +282,7 @@ await passo('Versão nova: faixa só com sw novo esperando; toque recarrega uma 
   await tocar('#nova-versao');
   await ate('window.__marca === undefined', 'recarregou depois do toque', 10000);
   await ate('document.querySelector("#tela").children.length', 'app de volta');
-  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.15.1. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
+  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.16.0. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
   const guardada = await js('JSON.parse(localStorage.getItem("meutreino-copia-atualizacao"))');
   if (!guardada || guardada.conferida !== true || !JSON.parse(guardada.dados).treinos.length || !guardada.versaoOrigem) throw new Error('cópia de antes da atualização não ficou guardada e conferida');
   await esperar(2500);
@@ -974,7 +976,7 @@ await passo('Peso corporal: seletor de 30 a 200 kg (0,5), registros por data, gr
 
 await passo('Atualização 0.12.x → 0.13.0 sem reinstalar: dados do esquema 2 abrem, ficam no esquema 3, e a cópia do esquema 2 restaura', async () => {
   await seed([registro('u1', diasAtras(2))]);
-  await alterar(`(e) => { e.versao = 2; delete e.peso; delete e.config.metaSemanal; }`); await js(`localStorage.removeItem('${COPIA}'); localStorage.removeItem('meutreino:versao-app'); 0`); await P('Page.reload'); await ate(avisoTem('Atualizado para 0.15.1'), 'aviso de atualização', 8000);
+  await alterar(`(e) => { e.versao = 2; delete e.peso; delete e.config.metaSemanal; }`); await js(`localStorage.removeItem('${COPIA}'); localStorage.removeItem('meutreino:versao-app'); 0`); await P('Page.reload'); await ate(avisoTem('Atualizado para 0.16.0'), 'aviso de atualização', 8000);
   let e = await estadoLS(); if (e.versao !== 3 || e.config.metaSemanal !== 3 || !Array.isArray(e.peso) || e.nome !== 'Ana' || e.historico.length !== 1) throw new Error('dados do esquema 2 não migraram: ' + JSON.stringify(e).slice(0, 160));
   const c = await js(`JSON.parse(localStorage.getItem('${COPIA}'))`); if (!c || JSON.parse(c.dados).versao !== 2) throw new Error('a cópia de antes da atualização deveria guardar o esquema 2 original');
   // dados quebrados na atualização: restaura a cópia (esquema 2) já migrada

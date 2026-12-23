@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.16.0 - 2026-12-22
+- Série por série: o histórico guarda a carga e as repetições de cada série e quantas de aquecimento foram feitas. Marcar continua com um toque; a linha acima dos círculos mostra o que foi feito e corrige.
+- Volume, força estimada (melhor série), recordes (maior carga), "Última vez" e planilha usam as séries reais. A sugestão de mais carga só aparece se a carga foi a mesma em todas e nenhuma ficou abaixo do mínimo da ficha.
+- Editar treino e treino passado: "Série por série", recolhido.
+- Nota do treino no resumo e no Histórico (não vai na imagem de compartilhar). A anotação do exercício fica gravada com o treino do dia; treinos antigos deixam de repetir a anotação atual.
+- Histórico: tocar num exercício abre a evolução dele, e voltar cai no mesmo ponto da lista.
+- Planilha: linhas de aquecimento e coluna "nota do treino".
+- Correções: cartão da nota e "Nova conquista" encostados no de cima; botão "i" da força estimada torto.
+- Interno: `grupos.json` é a única lista de músculos; manual reescrito; testes de tela em cinco partes ao mesmo tempo; a checagem de 8 px vale também para cartões. Esquema de dados continua 3 (campos opcionais).
+
 ## 0.15.1 - 2026-12-22
 - Espaço entre botões: o botão de restaurar cópia (Backup) não fica mais colado em Salvar/Importar; as setas de exercício anterior/próximo e as linhas de aquecimento e séries no modo uma mão ganharam folga.
 - Teste de telas novo: falha se dois botões ficarem a menos de 8 px um do outro em qualquer tela visitada.
