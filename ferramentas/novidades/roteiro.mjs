@@ -46,6 +46,8 @@ export const FOTOS = [
   { nome: 'letra-hoje', rota: '#/', guardar: { 'meutreino:conforto': '{"letra":"maior"}' } },
   { nome: 'sons', rota: '#/aparencia', ver: '#ouvir-som' },
   { nome: 'cabecalho', rota: '#/analises', ver: '#an-habitos', bloco: 'start' },
+  { nome: 'ampliada', rota: (e) => '#/ex/' + ex(e, 0), passaPelo: 'dia-1', faz: `const c = q('.deslizavel'); const o = { bubbles: true, clientX: 200, clientY: 300 }; c.dispatchEvent(new PointerEvent('pointerdown', o)); c.dispatchEvent(new PointerEvent('pointerup', o));` },
+  { nome: 'termino', rota: (e) => '#/ex/' + ex(e, 0), passaPelo: 'dia-1', faz: `q('.serie').click(); await dorme(300); const p = q('#descanso .pular'); p?.click(); await dorme(100); p?.click(); location.hash = '#/dia/dia-1'; await dorme(900);` },
   { nome: 'claro-hoje', rota: '#/', guardar: { 'meutreino:conforto': '{"tema":"claro"}' } },
   { nome: 'claro-analises', rota: '#/analises', guardar: { 'meutreino:conforto': '{"tema":"claro"}' } },
 ];
