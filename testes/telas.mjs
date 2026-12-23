@@ -66,10 +66,14 @@ const ate = async (expr, rot, ms = 5000) => {
   while (Date.now() - t0 < ms) { if (await js(`!!(${expr})`)) return; await esperar(60); }
   throw new Error('não apareceu: ' + rot);
 };
+// espera acabar a animação de entrada: as linhas de baixo só começam a se mexer depois (até 0,9 s), e o alvo sairia de baixo do toque entre apertar e soltar
+const PARADA = '!document.getAnimations().some((a) => a.playState !== "finished" && a.effect.getComputedTiming().endTime !== Infinity)';
+const parado = () => ate(PARADA, 'fim da animação de entrada');
 // toca no elemento (seletor CSS, com filtro opcional por texto) pelo clique real do mouse no centro dele
 const POS = (sel, texto) => `(() => { const el = [...document.querySelectorAll(${JSON.stringify(sel)})].find((e) => !${JSON.stringify(texto)} || e.textContent.includes(${JSON.stringify(texto)})); if (!el) return null;
     el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`;
 const tocar = async (sel, texto = '') => {
+  await ate(PARADA, 'tela parada', 3000).catch(() => {}); // animação longa não impede o toque
   let pos = null;
   for (let i = 0; i < 40; i++) { // espera o elemento parar de se mexer (animação de entrada)
     const a = await js(POS(sel, texto)); await esperar(60); const b = await js(POS(sel, texto));
@@ -346,7 +350,7 @@ await passo('Fonte maior (iPhone com texto grande): exercício sem cortar e com 
       for (const px of [17, 26]) {
         await js(`document.documentElement.style.fontSize = '${px}px'; 0`);
         await pagina('#/ex/' + await js('JSON.parse(localStorage.getItem("meutreino:v1")).treinos[0].exercicios[0].id')); await ate('document.querySelector("#carga")', 'exercício');
-        await esperar(700);
+        await parado();
         if (n === 4) {
           await js('document.querySelector("#tela").scrollTop = 0; 0');
           const livre = await js('(() => { const b = document.querySelector(".ex-descanso").getBoundingClientRect().top; return [...document.querySelectorAll("#tela .serie")].every((e) => e.getBoundingClientRect().bottom <= b + 1); })()');
@@ -371,8 +375,6 @@ await passo('Fonte maior (iPhone com texto grande): exercício sem cortar e com 
 const LS = 'meutreino:v1';
 const alterar = (corpo) => js(`(() => { const e = JSON.parse(localStorage.getItem('${LS}')); (${corpo})(e); localStorage.setItem('${LS}', JSON.stringify(e)); return 0; })()`);
 const recarregar = async () => { await P('Page.reload'); await ate('document.querySelector("#abas")', 'app'); };
-// espera acabar a animação de entrada (as linhas de baixo só começam a se mexer depois, e o toque erraria o alvo)
-const parado = () => ate('!document.getAnimations().some((a) => a.playState !== "finished" && a.effect.getComputedTiming().endTime !== Infinity)', 'fim da animação de entrada');
 const estadoLS = () => js(`JSON.parse(localStorage.getItem('${LS}'))`);
 const folhaFechada = async () => { await ate('!document.querySelector("#folha.aberta")', 'folha fechou'); await esperar(450); };
 const ID1 = 'dia-1';
