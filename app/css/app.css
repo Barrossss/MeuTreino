@@ -798,3 +798,8 @@ body:has(.cron.grande) #abas{visibility:hidden}
 .ex-acabou .corta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .carga-passos input{text-align:center;padding:0 2px;min-width:0;width:100%}
 .cron.preparando b{color:var(--laranja)}
+
+/* ---------- 0.31.0: conforto ---------- */
+.nota-dia{display:flex;flex-direction:column;gap:2px;margin:0 0 12px;padding:2px 0 2px 12px;border-left:2px solid var(--laranja);overflow-wrap:anywhere}
+.nota-dia small{color:var(--mudo)}
+#proximo-treino{margin-top:10px}

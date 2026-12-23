@@ -57,6 +57,21 @@ export function textoPrevisto(min) {
 }
 
 /** Dias desde a última vez que o dia da ficha foi feito: "feito hoje", "último ontem", "último há 8 dias"; nunca feito: "". */
+const NO_DIA = ['no domingo', 'na segunda', 'na terça', 'na quarta', 'na quinta', 'na sexta', 'no sábado'];
+/** O próximo treino da semana cadastrada, depois de `hojeIso`: { treino, quando: 'amanhã' | 'na sexta' } ou null. Dias de férias não contam. */
+export function proximoTreino({ treinos = [], semana = [] }, hojeIso, emPausa = () => false) {
+  const [a, m, d] = hojeIso.split('-').map(Number);
+  for (let i = 1; i <= 7; i++) {
+    const dia = new Date(a, m - 1, d + i), treino = treinos.find((t) => t.id === semana[dia.getDay()]);
+    if (treino && !emPausa(`${dia.getFullYear()}-${String(dia.getMonth() + 1).padStart(2, '0')}-${String(dia.getDate()).padStart(2, '0')}`)) return { treino, quando: i === 1 ? 'amanhã' : i === 7 ? `${NO_DIA[dia.getDay()]} que vem` : NO_DIA[dia.getDay()] };
+  }
+  return null;
+}
+/** A nota que a pessoa deixou na última vez que fez este dia ('' se não deixou). */
+export function notaDaUltimaVez(historico, treinoId) {
+  const r = (historico || []).filter((x) => x.treinoId === treinoId).sort((x, y) => (y.concluidoEm || y.data).localeCompare(x.concluidoEm || x.data))[0];
+  return typeof r?.nota === 'string' ? r.nota.trim() : '';
+}
 export function textoUltimoDia(historico, treinoId, hojeIso) {
   const datas = (historico || []).filter((r) => r.treinoId === treinoId).map((r) => r.data).sort();
   if (!datas.length) return '';

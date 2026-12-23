@@ -6,6 +6,7 @@ import * as L from './logica.js';
 import * as ME from './metas.js';
 import * as MU from './musculos.js';
 import { repetirAoSegurar } from './segurar.js';
+import * as PA from './pausas.js';
 import * as T from './treino.js';
 import { blocoCardioResumo } from './tela-cardio.js';
 import { CHAVE_BACKUP, abrirSessao, audio, avisar, avisarDesfazer, barra, bip, conforto, dataBonita, definirDirPedida, definirEstado, desfazerTreino, estado, fecharDescanso, guardarAgora, h, ico, iniciarDescanso, ir, irSemHistorico, lerLS, limparSessaoVelha, pedirTrocaDeTreino, redesenhar, resumoDoDia, salvar, tela, ultimaBarra } from './app.js';
@@ -30,6 +31,7 @@ export function telaDia(r) {
       h('div', { class: 'mudo' }, resumoDoDia(t0)),
       barra(p.feitas, p.total, 'dia-' + t.id), h('div', { class: 'mudo', id: 'dia-feitas' }, [`${p.feitas} de ${p.total} séries feitas`, p.feitas && p.feitas < p.total ? T.textoTermino(s.iniciadoEm, T.minutosPrevistos(t0, estado.historico)) : ''].filter(Boolean).join(' · '))));
   iniciarTempoTotal(s.iniciadoEm);
+  const nota = T.notaDaUltimaVez(estado.historico, t0.id); if (nota) tela.append(h('div', { class: 'nota-dia', id: 'nota-dia' }, h('small', {}, 'Da última vez você anotou'), h('span', {}, nota)));
   if (t.exercicios.length && p.feitas < p.total) tela.append(h('a', { class: 'btn sec grande', id: 'ir-guiado', style: 'margin:2px 0 12px', href: '#/guiado/' + encodeURIComponent(t0.id) }, ico('play'), p.feitas ? 'Continuar no modo guiado' : 'Treino guiado'));
   const tudoFeito = p.total > 0 && p.feitas === p.total; // tudo feito: concluir vem para o alto, sem rolar até o fim da lista
   if (tudoFeito) tela.append(h('button', { class: 'grande', id: 'concluir-topo', style: 'margin:2px 0 12px', onclick: concluir }, ico('check'), 'Concluir treino'));
@@ -124,6 +126,7 @@ export function telaResumo(r) {
   origemEdicao = veio;
   const seqNova = bateu ? CQ.sequenciaMeta(estado.historico, reg.data, estado.config.metaSemanal, estado.pausas) : 0;
   const novas = veio ? [] : CQ.conquistasNovas(estado.historico.filter((x) => x.id !== reg.id), estado.historico, CQ.contextoConquistas(estado));
+  const proximo = veio ? null : T.proximoTreino(estado, reg.data, (iso) => !!PA.pausaEm(estado.pausas, iso));
   const dado = (rot, val) => h('div', { class: 'card dado' }, h('div', { class: 'valor' }, val), h('div', { class: 'mudo' }, rot));
   tela.append(...[
     veio ? h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: veio }, ico('voltar'), veio === '#/calendario' ? 'Calendário' : 'Histórico')) : null,
@@ -148,6 +151,7 @@ export function telaResumo(r) {
     // consultando o histórico: Editar é a ação principal; recém-concluído: Voltar ao início é a principal e o backup é secundário
     veio ? h('a', { class: 'btn grande', id: 'editar-treino', style: 'margin-top:10px;width:100%', href: '#/editar/' + encodeURIComponent(reg.id) }, ico('lapis'), 'Editar treino') : null,
     veio ? null : blocoCardioResumo(reg.data),
+    proximo ? h('div', { class: 'card', id: 'proximo-treino' }, h('small', { class: 'mudo' }, 'Próximo treino'), h('div', { class: 'nome' }, `${proximo.treino.nome}, ${proximo.quando}`), proximo.treino.descricao ? h('div', { class: 'mudo' }, proximo.treino.descricao) : null) : null,
     reg.nota ? null : h('button', { class: 'sec grande', id: 'anotar-treino', style: 'margin-top:10px', onclick: () => abrirNotaTreino(reg) }, ico('lapis'), 'Anotar como foi o treino'),
     h('button', { class: 'sec grande', id: 'compartilhar-treino', style: 'margin-top:10px', onclick: () => compartilharTreino(reg) }, ico('compartilhar'), 'Compartilhar'),
     !veio && L.oferecerBackupNoResumo({ ultimoBackup: lerLS(CHAVE_BACKUP) }) ? h('button', { class: 'sec grande', id: 'resumo-backup', style: 'margin-top:10px', onclick: async (ev) => {

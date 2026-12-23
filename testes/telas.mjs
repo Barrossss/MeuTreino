@@ -2056,6 +2056,13 @@ await passo('Tela do dia: com tudo feito, "Concluir treino" fica no alto (um só
   await tocar('#concluir-topo'); await ate(tem('h1', 'Treino concluído!'), 'resumo');
 });
 
+await passo('A nota da última vez aparece na tela do dia; o resumo diz qual é o próximo treino, mas não quando se consulta o Histórico', async () => {
+  await seed([registro('e1', diasAtras(3), 40).replace("{ id: 'e1'", "{ nota: 'Banco na posição 4 e pegada mais aberta', id: 'e1'")], pouco + ' const g = new Date().getDay(); e.semana = Array(7).fill(null); e.semana[(g + 2) % 7] = e.treinos[1].id;'); await recarregar(); await pagina('#/dia/dia-1'); await ate(tem('#nota-dia', 'Banco na posição 4'), 'nota'); await foto('c31-nota'); await semVazar('#tela', 'dia com nota');
+  await tocar('.ex-link'); await tocar('.series:not(.aquec) .serie'); await tocar('.topo a', 'Voltar'); await tocar('button.grande', 'Concluir treino'); await tocar('#folha button', 'Concluir'); await ate('document.querySelector("#proximo-treino")', 'próximo treino');
+  const dia = ['no domingo', 'na segunda', 'na terça', 'na quarta', 'na quinta', 'na sexta', 'no sábado'][(new Date().getDay() + 2) % 7], nome = (await estadoLS()).treinos[1].nome; if (!await js(tem('#proximo-treino', nome + ', ' + dia))) throw new Error('próximo: ' + await js('document.querySelector("#proximo-treino").innerText')); await js('document.querySelector("#proximo-treino").scrollIntoView({ block: "center" }); 0'); await foto('c31-proximo-treino');
+  await pagina('#/historico'); await tocar('a.reg-link'); await ate('document.querySelector("#editar-treino")', 'resumo pelo Histórico'); if (await js('!!document.querySelector("#proximo-treino")')) throw new Error('no Histórico não aparece');
+});
+
 await passo('Nenhum botão ou cartão colado em outro (mínimo de 8 px entre eles, em todas as telas visitadas)', async () => {
   if (colados.size) throw new Error(colados.size + ' par(es):\n         ' + [...colados].map(([t, onde]) => t + ' — ' + onde).join('\n         '));
 });
