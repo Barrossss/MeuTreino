@@ -2069,6 +2069,11 @@ await passo('Sair no meio do treino: pergunta por padrão; com "Sair direto" nã
   await tocar('#abas a[data-aba=hoje]'); await ate(tem('.continuar', 'Continuar treino'), 'dá para continuar'); await js("localStorage.removeItem('meutreino:conforto'); 0"); await recarregar(); await pagina('#/dia/dia-1'); await ate('document.querySelector(".ex-link")', 'dia'); await tocar('#abas a[data-aba=mais]'); await ate(tem('#folha.aberta', 'Sair do treino?'), 'por padrão pergunta'); await tocar('#folha .fechar'); await folhaFechada();
 });
 
+await passo('Ajuda: perguntas sobre descanso, prancha e sair do treino', async () => {
+  await seed([]); await recarregar(); await pagina('#/ajuda'); await ate('document.querySelector("#busca-ajuda")', 'ajuda');
+  for (const [b, p] of [['descanso', 'Como mudo o descanso'], ['prancha', 'tempo para me posicionar'], ['pergunta', 'pergunta toda vez']]) { await digitar('#busca-ajuda', b); await ate(tem('#lista-ajuda summary', p), b); }
+});
+
 await passo('Nenhum botão ou cartão colado em outro (mínimo de 8 px entre eles, em todas as telas visitadas)', async () => {
   if (colados.size) throw new Error(colados.size + ' par(es):\n         ' + [...colados].map(([t, onde]) => t + ' — ' + onde).join('\n         '));
 });
