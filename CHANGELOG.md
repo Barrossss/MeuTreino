@@ -8,7 +8,7 @@
 - Histórico: tocar num exercício abre a evolução dele, e voltar cai no mesmo ponto da lista.
 - Planilha: linhas de aquecimento e coluna "nota do treino".
 - Correções: cartão da nota e "Nova conquista" encostados no de cima; botão "i" da força estimada torto.
-- Interno: `grupos.json` é a única lista de músculos; manual reescrito; testes de tela em cinco partes ao mesmo tempo; a checagem de 8 px vale também para cartões. Esquema de dados continua 3 (campos opcionais).
+- Interno: `grupos.json` é a única lista de músculos; manual reescrito; testes de tela em seis partes ao mesmo tempo; a checagem de 8 px vale também para cartões. Esquema de dados continua 3 (campos opcionais).
 
 ## 0.15.1 - 2026-12-22
 - Espaço entre botões: o botão de restaurar cópia (Backup) não fica mais colado em Salvar/Importar; as setas de exercício anterior/próximo e as linhas de aquecimento e séries no modo uma mão ganharam folga.

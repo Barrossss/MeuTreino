@@ -563,7 +563,7 @@ button.pilula.sel{color:var(--laranja);box-shadow:inset 0 0 0 1.5px var(--laranj
 #restaurar-copia{margin-top:10px;width:100%}
 .ex-dock .series-grupo{gap:10px}
 .topo>[aria-label]+[aria-label]{margin-left:2px}
-.ex-fit .anim{min-height:20dvh} /* tela pequena com fonte grande: sobra os 8 px entre os círculos e o "Iniciar descanso" */
+.ex-fit .anim{min-height:15dvh} /* só no aperto (tela pequena, letra no máximo, com anotação e última vez): a animação encolhe em vez de os círculos irem para trás do "Iniciar descanso" */
 /* Sprint 17: séries feitas na tela do exercício, série por série na edição, nota do treino e exercício tocável no Histórico */
 button.feitas{position:relative;align-self:center;max-width:100%;height:32px;min-height:32px;margin:8px 0 0;padding:0 12px;gap:8px;background:none;color:var(--txt);font-size:0.765rem;font-weight:600;letter-spacing:0;text-transform:none}
 button.feitas>span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

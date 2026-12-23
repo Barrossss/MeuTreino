@@ -67,7 +67,8 @@ const ate = async (expr, rot, ms = 5000) => {
   throw new Error('não apareceu: ' + rot);
 };
 // espera acabar a animação de entrada: as linhas de baixo só começam a se mexer depois (até 0,9 s), e o alvo sairia de baixo do toque entre apertar e soltar
-const PARADA = '!document.getAnimations().some((a) => a.playState !== "finished" && a.effect.getComputedTiming().endTime !== Infinity)';
+// (só a de entrada: o anel do descanso, por exemplo, se mexe o tempo todo)
+const PARADA = '!document.getAnimations().some((a) => a.playState !== "finished" && /^(surge|entra-)/.test(a.animationName || ""))';
 const parado = () => ate(PARADA, 'fim da animação de entrada');
 // toca no elemento (seletor CSS, com filtro opcional por texto) pelo clique real do mouse no centro dele
 const POS = (sel, texto) => `(() => { const el = [...document.querySelectorAll(${JSON.stringify(sel)})].find((e) => !${JSON.stringify(texto)} || e.textContent.includes(${JSON.stringify(texto)})); if (!el) return null;
@@ -119,7 +120,7 @@ const JS_COLADOS = `(() => {
 })()`;
 const conferirEspaco = async (onde) => { let l = []; try { l = await js(JS_COLADOS); } catch { return; } for (const t of l || []) if (!colados.has(t)) colados.set(t, onde + ' ' + String(await js('location.hash')).slice(0, 40)); };
 const resultados = [];
-// PARTE=1 a 5: roda só uma parte dos passos (cada parte recria os dados de que precisa). testes/telas-paralelo.mjs roda todas ao mesmo tempo.
+// PARTE=1 a 6: roda só uma parte dos passos (cada parte recria os dados de que precisa). testes/telas-paralelo.mjs roda todas ao mesmo tempo.
 let bloco = 1;
 async function passo(nome, fn) {
   if (process.env.PARTE && process.env.PARTE !== String(bloco) && !nome.startsWith('1ª abertura: pede') && !nome.startsWith('Nenhum ')) return;
@@ -341,6 +342,8 @@ await passo('Mais: restaurar a cópia de antes da atualização (com confirmaç�
 });
 await passo('Fonte maior (iPhone com texto grande): exercício sem cortar e com todas as séries visíveis', async () => {
   const prepara = (n) => js(`(() => { const e = JSON.parse(localStorage.getItem('meutreino:v1')); const t = e.treinos[0]; t.exercicios[0].series = ${n};
+    // o caso mais apertado: com anotação e com "Última vez" + sugestão
+    const x0 = t.exercicios[0]; x0.nota = 'banco 3'; x0.carga = 40; e.historico = [...e.historico.filter((r) => r.id !== 'apertado'), { id: 'apertado', data: '2026-12-16', concluidoEm: '2099-01-01T10:00:00.000Z', treinoId: t.id, treinoNome: t.nome, exercicios: [{ exId: x0.id, nome: x0.nome, carga: 40, seriesFeitas: 4, seriesTotal: 4, reps: '10-12' }] }];
     e.sessao = { treinoId: t.id, data: '2026-12-17', iniciadoEm: new Date().toISOString(), feitas: Object.fromEntries(t.exercicios.map((x) => [x.id, Array(x.series).fill(false)])), cargas: {} };
     e.sessao.feitas[t.exercicios[0].id][0] = true; localStorage.setItem('meutreino:v1', JSON.stringify(e)); })()`);
   for (const [w, h2] of [[430, 932], [375, 667]]) {
@@ -354,6 +357,7 @@ await passo('Fonte maior (iPhone com texto grande): exercício sem cortar e com 
         if (n === 4) {
           await js('document.querySelector("#tela").scrollTop = 0; 0');
           const livre = await js('(() => { const b = document.querySelector(".ex-descanso").getBoundingClientRect().top; return [...document.querySelectorAll("#tela .serie")].every((e) => e.getBoundingClientRect().bottom <= b + 1); })()');
+          if (!await js('!!document.querySelector(".ex-nota") && !!document.querySelector(".ex-ultima")')) throw new Error('o caso apertado deveria ter anotação e última vez');
           if (!livre) throw new Error(`séries atrás do "Iniciar descanso" sem rolar (${w}x${h2}, fonte ${px}px)`);
         }
         const sobra = await js(`(() => [...document.querySelectorAll('#tela button, #tela input, #tela h1, #tela .serie')].filter((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1; }).map((e) => e.tagName + '.' + e.className + '[' + e.textContent.slice(0, 12) + ']').join(', '))()`);
@@ -369,6 +373,7 @@ await passo('Fonte maior (iPhone com texto grande): exercício sem cortar e com 
     }
     await js("document.documentElement.style.fontSize = ''; 0");
   }
+  await js(`(() => { const e = JSON.parse(localStorage.getItem('meutreino:v1')); delete e.treinos[0].exercicios[0].nota; e.historico = e.historico.filter((r) => r.id !== 'apertado'); localStorage.setItem('meutreino:v1', JSON.stringify(e)); })()`);
   await tamanhoTela(430, 932);
 });
 // ===================== Sprint 12 (0.12.0) =====================
@@ -544,6 +549,7 @@ await passo('Modo uma mão: preferência em Mais; botões principais na metade d
 });
 
 let linkFicha = '';
+bloco = 6;
 await passo('Compartilhar ficha: link com a ficha dentro do endereço, QR em SVG, copiar e compartilhar', async () => {
   await alterar(`(e) => { (${base0})(e); e.historico = [{ id: 'hx', data: '2026-12-01', treinoId: 'dia-1', treinoNome: 'Dia 1', exercicios: [] }]; e.nome = 'Ana Segredo'; e.treinos[0].exercicios[0].superserie = true; e.treinos[0].exercicios[0].aquecimento = 1; }`); await recarregar();
   await js('navigator.share = async (d) => { window.__compart = d; }; Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t) => { window.__copiado = t; } }, configurable: true }); 0');
@@ -568,6 +574,7 @@ await passo('Abrir link no aluno: prévia "Substituir a minha ficha?"; cancelar 
   await alterar(`(e) => { e.treinos[0].nome = 'Meu dia antigo'; e.treinos.pop(); e.semana = e.semana.map((x) => (x === 'dia-3' ? null : x)); }`); await recarregar();
   const antes = await estadoLS();
   await pagina(linkFicha.slice(linkFicha.indexOf('#'))); await ate(tem('h2', 'Substituir a minha ficha?'), 'prévia');
+  await ate('!document.querySelector("#importar-corpo").innerText.includes("Lendo o link")', 'link lido');
   const prev = await js('document.querySelector("#importar-corpo").innerText');
   if (!prev.includes('Dia 1') || !prev.includes('Leg press 45°') || !prev.includes('Dia 3') || !prev.includes('A1')) throw new Error('prévia sem dias/exercícios/supersérie: ' + prev.slice(0, 200));
   if (!['Substituir', 'Adicionar como novos dias', 'Cancelar'].every((t) => prev.includes(t))) throw new Error('faltam as 3 opções');
