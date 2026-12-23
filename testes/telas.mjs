@@ -1913,7 +1913,7 @@ await passo('Abertura: um arquivo que não responde não prende o app; quando el
 const comecarDia1 = async (extra = '') => { await seed([registro('e1', diasAtras(3), 40)], extra); await recarregar(); await pagina('#/dia/dia-1'); await ate('document.querySelector(".ex-link")', 'dia 1'); };
 await passo('Exercício: tocar em "1/6" abre a lista de hoje e leva direto a qualquer exercício', async () => {
   await comecarDia1(); await tocar('.ex-link'); await ate('document.querySelector("#ver-lista")', 'contador');
-  if (await js('document.querySelector("#ver-lista").getBoundingClientRect().height') < 44) throw new Error('contador pequeno para o dedo');
+  if (await js('document.querySelector("#ver-lista").offsetHeight') < 44) throw new Error('contador pequeno para o dedo');
   await tocar('.series:not(.aquec) .serie'); await tocar('#descanso .pular'); await tocar('#descanso .pular'); await ate('!document.querySelector("#descanso.aberto")', 'sem descanso'); await foto('c29-exercicio');
   await tocar('#ver-lista'); await ate('document.querySelectorAll("#folha.aberta .ir-ex").length > 3', 'lista'); await esperar(500); await foto('c29-lista');
   const t = await js('[...document.querySelectorAll(".ir-ex")].map((x) => x.innerText.replace(/\\s+/g, " ").trim()).join("|")'), n = await js('document.querySelectorAll(".ir-ex").length');

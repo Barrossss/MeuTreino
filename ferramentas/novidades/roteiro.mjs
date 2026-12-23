@@ -63,6 +63,11 @@ export const FOTOS = [
   { nome: 'movimento', rota: '#/aparencia', guardar: { 'meutreino:conforto': '{"movimento":"menos"}' }, ver: '[data-opcao="movimento:menos"]' },
   { nome: 'trocar', rota: '#/dia/dia-1', faz: "q('.troca-hoje').click(); await dorme(500);" },
   { nome: 'novos', rota: '#/fichas/dia-1/biblioteca', faz: "const b = q('.pilula', 'Posterior') || q('.pilula', 'Bíceps'); b?.click(); await dorme(500);" },
+  // 0.30.0
+  { nome: 'acabou', rota: (e) => '#/ex/' + ex(e, 0), passaPelo: 'dia-1', faz: "for (let i = 0; i < 9; i++) { const b = q('.series:not(.aquec) .serie:not(.feita)'); if (!b) break; b.click(); await dorme(250); const p = q('#descanso.aberto .pular'); p?.click(); await dorme(60); p?.click(); await dorme(120); }" },
+  { nome: 'exercicio-30', rota: (e) => '#/ex/' + ex(e, 1), passaPelo: 'dia-1' },
+  { nome: 'preparo', ...prancha, guardar: { 'meutreino:conforto': '{"preparo":"5"}' }, faz: "q('#cron-botao').click(); await dorme(900);" },
+  { nome: 'preparo-opcao', rota: '#/aparencia', guardar: { 'meutreino:conforto': '{"preparo":"5"}' }, ver: '[data-opcao="preparo:5"]' },
   { nome: 'claro-hoje', rota: '#/', guardar: { 'meutreino:conforto': '{"tema":"claro"}' } },
   { nome: 'claro-analises', rota: '#/analises', guardar: { 'meutreino:conforto': '{"tema":"claro"}' } },
 ];
