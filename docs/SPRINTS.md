@@ -116,6 +116,11 @@ Motivo: reinstalar o app na tela de início apaga o armazenamento no iOS; quem n
 ## Sprint 27: primeiros passos (0.26.0)
 - **Instalar o app** (`comoInstalar`), **Ajuda** (`js/ajuda.js`: atualizar ao mudar nome de botão) e **resumo completo**.
 
+## Código (desde a 0.26.0)
+- `app.js`: base (dados, navegação, descanso, Hoje e início). Telas em `tela-treino`, `tela-guiado`, `tela-progresso`, `tela-analises`, `tela-editar`, `tela-fichas`, `tela-mais` e `tela-inicio`. Regras de negócio, sem tela, nos outros módulos (`logica`, `treino`, `guiado`, `forca`, `metas`, `musculos`, `analises`, `conquistas`, `copias`, `montador`, `agenda`, `ajuda`).
+- As telas importam `estado` do `app.js` só para ler; para trocar o objeto inteiro, `definirEstado(novo)`. Nada de usar a base ao carregar o módulo, só dentro de funções.
+- Módulo novo: pôr no `BASE` do `sw.js` (um teste cobra). Versão nova: `VERSAO_APP`, `VERSAO` do `sw.js`, `novidades.js`, CHANGELOG, MANUAL e "Atualizado para" em `testes/telas.mjs`.
+
 ## Depois, só quando o usuário pedir ou decidir
 - Efeito Liquid Glass.
 - Versão oficial da academia: nome e logo da PulseOn. É decisão do usuário e do dono.

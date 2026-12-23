@@ -4,6 +4,7 @@
 - Quem usa pelo navegador do celular, sem instalar, vê em Hoje como instalar (iPhone, Android ou navegador de dentro de outro app), com o motivo: o celular pode apagar os dados. Some quando instalado e dá para dispensar por 7 dias.
 - Ajuda dentro do app, em Mais: perguntas por assunto, com busca, sem internet. Um teste confere se os botões citados existem.
 - Resumo do treino: "O que você fez", com cada exercício, as séries e a anotação do dia.
+- Interno: `app.js` dividido em oito módulos de tela (`tela-*.js`), sem mudar comportamento; `testes/nomes.mjs` acusa nome indefinido, importação quebrada e troca de valor importado; os toques dos testes de tela confirmam que chegaram no botão.
 
 ## 0.25.0 - 2026-12-23
 - "Pôr no calendário do celular", em Fichas: cria um arquivo de calendário (.ics) com um evento por semana para cada dia de treino, no horário e com o aviso escolhidos, e os exercícios do dia. Sem servidor, conta ou custo. Não leva nome, carga nem histórico.

@@ -82,8 +82,15 @@ const tocar = async (sel, texto = '') => {
     if (a && b && Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5) { pos = b; break; }
   }
   if (!pos) throw new Error(`não achei para tocar: ${sel} ${texto}`);
-  for (const type of ['mousePressed', 'mouseReleased']) await P('Input.dispatchMouseEvent', { type, x: pos.x, y: pos.y, button: 'left', clickCount: 1 });
-  await esperar(120);
+  // confirma que o clique chegou no alvo; com o computador carregado, a tela pode mudar entre medir e tocar. Se não chegou, mede e toca de novo (até 3 vezes).
+  for (let vez = 0; vez < 3; vez++) {
+    await js(`(() => { const el = [...document.querySelectorAll(${JSON.stringify(sel)})].find((e) => !${JSON.stringify(texto)} || e.textContent.includes(${JSON.stringify(texto)})); window.__chegou = el && !el.disabled ? 0 : 1; if (el) document.addEventListener('click', (e) => { if (el.contains(e.target) || e.target.contains(el)) window.__chegou = 1; }, { capture: true, once: true }); return 0; })()`);
+    for (const type of ['mousePressed', 'mouseReleased']) await P('Input.dispatchMouseEvent', { type, x: pos.x, y: pos.y, button: 'left', clickCount: 1 });
+    await esperar(120);
+    let chegou = 1; try { chegou = await js('window.__chegou ?? 1'); } catch { /* a página recarregou com o toque: chegou */ }
+    if (chegou) return;
+    pos = (await js(POS(sel, texto))) || pos;
+  }
 };
 const digitar = async (sel, valor) => {
   await js(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); e.focus(); e.value = ''; })()`);
@@ -1515,7 +1522,7 @@ await passo('Ajuda com busca; resumo mostra o que foi feito; cartão de instalar
 });
 
 await passo('Nenhum confirm()/alert() nativo no app', async () => {
-  const src = fs.readFileSync(new URL('../app/js/app.js', import.meta.url), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//'));
+  const src = fs.readdirSync(new URL('../app/js/', import.meta.url)).map((f) => fs.readFileSync(new URL('../app/js/' + f, import.meta.url), 'utf8')).join('\n').split('\n').filter((l) => !l.trim().startsWith('//'));
   const achou = src.filter((l) => /(^|[^.\w])(confirm|alert|prompt)\s*\(|window\.(confirm|alert|prompt)\b/.test(l.replace(/\/\/.*$/, '')));
   if (achou.length) throw new Error('ainda há: ' + achou.join(' / ').trim());
 });

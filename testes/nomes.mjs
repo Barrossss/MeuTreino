@@ -23,14 +23,18 @@ function declarar(corpo, escopo) {
     else if (n.type === 'ImportDeclaration') n.specifiers.forEach((s) => escopo.add(s.local.name));
   }
 }
+/** Nomes exportados por um módulo, lidos do texto (não executa: os de tela precisam do navegador). */
+const exportados = (arq) => { const s = new Set(); for (const n of acorn.parse(fs.readFileSync(pasta + arq, 'utf8'), { ecmaVersion: 'latest', sourceType: 'module' }).body) if (n.type === 'ExportNamedDeclaration') { if (n.declaration) declarar([n.declaration], s); n.specifiers.forEach((x) => s.add(x.exported.name)); } return s; };
 const problemas = [];
 for (const arq of fs.readdirSync(pasta).filter((f) => f.endsWith('.js'))) {
   const texto = fs.readFileSync(pasta + arq, 'utf8'), ast = acorn.parse(texto, { ecmaVersion: 'latest', sourceType: 'module', locations: true }), usados = new Set();
+  const importadosAqui = new Set(ast.body.filter((x) => x.type === 'ImportDeclaration').flatMap((x) => x.specifiers.map((s) => s.local.name)));
   const conferir = (n, escopos) => { usados.add(n.name); if (!escopos.some((e) => e.has(n.name)) && !DO_NAVEGADOR.has(n.name)) problemas.push(`${arq}:${n.loc.start.line} usa "${n.name}", que não existe`); };
   const ver = (n, escopos) => {
     if (n.type === 'Identifier') { conferir(n, escopos); return; }
     if (n.type === 'ImportDeclaration') return;
     if (n.type === 'ExportNamedDeclaration' && n.specifiers.length && !n.source) { n.specifiers.forEach((s) => conferir(s.local, escopos)); return; }
+    if (n.type === 'AssignmentExpression' || n.type === 'UpdateExpression') { const t = n.left || n.argument; if (t.type === 'Identifier' && importadosAqui.has(t.name) && !escopos.slice(0, -1).some((e) => e.has(t.name))) problemas.push(`${arq}:${n.loc.start.line} troca o valor de "${t.name}", que é importado`); }
     if (n.type === 'MemberExpression') { ver(n.object, escopos); if (n.computed) ver(n.property, escopos); return; }
     if (n.type === 'Property' || n.type === 'PropertyDefinition' || n.type === 'MethodDefinition') { if (n.computed) ver(n.key, escopos); if (n.value) ver(n.value, escopos); return; }
     if (/^(Labeled|Break|Continue)Statement$/.test(n.type)) { if (n.body) ver(n.body, escopos); return; }
@@ -53,11 +57,11 @@ for (const arq of fs.readdirSync(pasta).filter((f) => f.endsWith('.js'))) {
   ver(ast, []);
   // importações: o que se pede existe no outro módulo? e "L.nome" de um import * as L?
   for (const n of ast.body.filter((x) => x.type === 'ImportDeclaration' && x.source.value.startsWith('./'))) {
-    const m = await import(new URL('../app/js/' + n.source.value, import.meta.url));
+    const m = exportados(n.source.value.slice(2));
     for (const s of n.specifiers) {
       if (!usados.has(s.local.name)) problemas.push(`${arq}:${n.loc.start.line} importa "${s.local.name}" e não usa`);
-      if (s.type === 'ImportSpecifier' && !(s.imported.name in m)) problemas.push(`${arq}:${n.loc.start.line} importa "${s.imported.name}", que não existe em ${n.source.value}`);
-      if (s.type === 'ImportNamespaceSpecifier') for (const x of texto.matchAll(new RegExp(`(?<![\\w$.])${s.local.name}\\.([A-Za-z_$][\\w$]*)`, 'g'))) if (!(x[1] in m) && !/^\s*(\/\/|\*)/.test(texto.slice(texto.lastIndexOf('\n', x.index) + 1, x.index))) problemas.push(`${arq}: usa ${s.local.name}.${x[1]}, que não existe em ${n.source.value}`);
+      if (s.type === 'ImportSpecifier' && !m.has(s.imported.name)) problemas.push(`${arq}:${n.loc.start.line} importa "${s.imported.name}", que não existe em ${n.source.value}`);
+      if (s.type === 'ImportNamespaceSpecifier') for (const x of texto.matchAll(new RegExp(`(?<![\\w$.])${s.local.name}\\.([A-Za-z_$][\\w$]*)`, 'g'))) if (!m.has(x[1]) && !/^\s*(\/\/|\*)/.test(texto.slice(texto.lastIndexOf('\n', x.index) + 1, x.index))) problemas.push(`${arq}: usa ${s.local.name}.${x[1]}, que não existe em ${n.source.value}`);
     }
   }
 }
