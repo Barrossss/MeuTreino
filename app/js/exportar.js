@@ -1,8 +1,8 @@
 // Exportar o histórico como planilha (CSV). Lógica pura. Não leva nome nem peso corporal.
-import { repsDeCima, dataLocal } from './logica.js';
+import { seriesDoExercicio, dataLocal } from './logica.js';
 import { epley } from './forca.js';
 
-export const COLUNAS = ['data', 'dia/treino', 'exercício', 'série', 'carga (kg)', 'repetições', 'tempo (s)', 'força estimada', 'aquecimento', 'nota'];
+export const COLUNAS = ['data', 'dia/treino', 'exercício', 'série', 'carga (kg)', 'repetições', 'tempo (s)', 'força estimada', 'aquecimento', 'nota', 'nota do treino'];
 export const nomeArquivoCsv = (hoje = dataLocal()) => `meutreino-historico-${hoje}.csv`;
 
 const numero = (n) => (typeof n === 'number' && Number.isFinite(n) ? String(Math.round(n * 100) / 100).replace('.', ',') : '');
@@ -14,20 +14,18 @@ export function campoCsv(v) {
   return /[;"\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
 }
 
-/** Linhas (listas de campos) do histórico, uma por série feita, do treino mais antigo para o mais novo. */
+/** Linhas (listas de campos) do histórico, uma por série feita (as de aquecimento antes, sem carga nem repetições), do treino mais antigo para o mais novo. As notas são as gravadas naquele dia. */
 export function linhasHistorico(estado) {
-  const notas = new Map();
-  for (const t of estado.treinos || []) for (const e of t.exercicios || []) if (e.nota) notas.set(e.id, e.nota);
   const ordem = [...(estado.historico || [])].sort((a, b) => (a.concluidoEm || a.data).localeCompare(b.concluidoEm || b.data));
   const linhas = [];
   for (const r of ordem) for (const e of r.exercicios || []) {
-    const n = Math.max(0, e.seriesFeitas || 0), tempo = e.tipo === 'tempo';
-    const reps = repsDeCima(e.reps), forca = tempo ? null : epley(e.carga, reps);
-    const nota = notas.get(e.exId) || '';
+    const tempo = e.tipo === 'tempo', series = seriesDoExercicio(e), n = tempo ? Math.max(0, e.seriesFeitas || 0) : series.length;
+    const inicio = [r.data, r.treinoNome || '', e.nome], fim = [e.nota || '', r.nota || ''];
+    for (let i = 0; i < (e.aquecFeitas || 0); i++) linhas.push([...inicio, i + 1, '', '', '', '', 'sim', ...fim]);
     for (let i = 0; i < n; i++) {
-      linhas.push([r.data, r.treinoNome || '', e.nome, i + 1,
-        tempo ? '' : numero(e.carga), tempo ? '' : (reps ? String(reps) : ''),
-        tempo ? numero(e.tempos?.[i] ?? e.tempo) : '', numero(forca), 'não', nota]);
+      const s = series[i] || { carga: null, reps: 0 };
+      linhas.push([...inicio, i + 1, numero(s.carga), s.reps ? String(s.reps) : '',
+        tempo ? numero(e.tempos?.[i] ?? e.tempo) : '', numero(epley(s.carga, s.reps)), 'não', ...fim]);
     }
   }
   return linhas;

@@ -563,3 +563,30 @@ button.pilula.sel{color:var(--laranja);box-shadow:inset 0 0 0 1.5px var(--laranj
 #restaurar-copia{margin-top:10px;width:100%}
 .ex-dock .series-grupo{gap:10px}
 .topo>[aria-label]+[aria-label]{margin-left:2px}
+/* Sprint 17: séries feitas na tela do exercício, série por série na edição, nota do treino e exercício tocável no Histórico */
+button.feitas{position:relative;align-self:center;max-width:100%;min-height:32px;margin:6px 0 0;padding:0 12px;gap:8px;background:none;color:var(--txt);font-size:0.765rem;font-weight:600;letter-spacing:0;text-transform:none}
+button.feitas>span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button.feitas .ico{flex:none;color:var(--laranja)}
+button.feitas .ico svg{width:15px;height:15px}
+button.feitas::after{content:"";position:absolute;inset:-4px 0 -8px}
+button.feitas:disabled{opacity:1;color:var(--mudo);font-weight:500}
+.ex-dock button.feitas{margin:0}
+.linha-serie{display:grid;grid-template-columns:4.2rem minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;margin:8px 0}
+.por-serie{margin-top:6px}
+.por-serie summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;cursor:pointer;list-style:none;color:var(--laranja);font-weight:600;font-size:0.824rem}
+.por-serie summary::-webkit-details-marker{display:none}
+.por-serie summary .ico svg{width:18px;height:18px;transform:rotate(90deg);transition:transform .15s}
+.por-serie[open] summary .ico svg{transform:rotate(-90deg)}
+.reg-nota{margin:8px 0 0;padding-left:10px;border-left:2px solid var(--laranja);font-size:0.824rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.reg-exs{margin-top:6px}
+.reg-ex{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 0;color:inherit;text-decoration:none}
+.reg-ex+.reg-ex{border-top:1px solid var(--linha)}
+.reg-ex b,.reg-ex small{display:block;overflow-wrap:anywhere}
+.reg-ex small{color:var(--mudo);font-size:0.765rem}
+.reg-ex .ico{flex:none;color:var(--mudo)}
+.reg-ex .ico svg{width:18px;height:18px}
+button.nota-treino{display:flex;align-items:center;gap:12px;width:100%;height:auto;min-height:56px;text-align:left;background:var(--card);color:var(--txt);font-weight:500;letter-spacing:0;text-transform:none;border-radius:var(--r)}
+button.nota-treino .cresce>*{display:block;overflow-wrap:anywhere}
+button.nota-treino small{color:var(--mudo);margin-bottom:2px}
+button.nota-treino .ico{flex:none;color:var(--laranja)}
+button.nota-treino .ico svg{width:18px;height:18px}

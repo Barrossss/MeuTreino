@@ -113,7 +113,10 @@ const JS_COLADOS = `(() => {
 })()`;
 const conferirEspaco = async (onde) => { let l = []; try { l = await js(JS_COLADOS); } catch { return; } for (const t of l || []) if (!colados.has(t)) colados.set(t, onde + ' ' + String(await js('location.hash')).slice(0, 40)); };
 const resultados = [];
+// PARTE=1|2|3: roda só um terço dos passos (cada parte recria os dados de que precisa). testes/telas-paralelo.mjs roda as três ao mesmo tempo.
+let bloco = 1;
 async function passo(nome, fn) {
+  if (process.env.PARTE && process.env.PARTE !== String(bloco) && !nome.startsWith('1ª abertura: pede') && !nome.startsWith('Nenhum ')) return;
   if (process.env.SO && !nome.startsWith('1ª abertura') && !process.env.SO.split('|').some((t) => nome.includes(t))) return; // SO=texto1|texto2: roda só os passos que têm algum desses textos (mais o 1º, que cria o nome)
   const antes = erros.length;
   try { await fn(); await conferirEspaco(nome.slice(0, 50)); if (erros.length > antes) throw new Error(erros.slice(antes).join(' | ')); resultados.push([true, nome]); console.log('  ok   ' + nome); }
@@ -770,6 +773,7 @@ const mockCompartilhar = (modo) => js(`(() => { window.__compart14 = null; windo
   return 0; })()`);
 const chaveBackup = () => js(`localStorage.getItem('meutreino:ultimo-backup')`);
 
+bloco = 2;
 await passo('Mais: "Salvar backup" abre a folha do iPhone com o arquivo datado; cancelar não conta; sem suporte baixa; erro da folha também baixa', async () => {
   await seed([registro('b1', diasAtras(2))]); await limparChaves(); await recarregar();
   await pagina('#/mais'); await ate(tem('h1', 'Mais'), 'mais'); await ate('document.querySelector("#salvar-backup")', 'botão Salvar backup');
@@ -1003,6 +1007,7 @@ await passo('Telas novas com fonte grande em 430×932 e 375×667: sem vazar na l
 });
 
 // ---- 0.14.0: ficha masculina ----
+bloco = 3;
 await passo('1ª abertura escolhendo a ficha masculina: grava só "masculina" (sem sexo), Hoje mostra os 3 dias; quem já usa o app não vê a escolha', async () => {
   await js(`localStorage.clear(); 0`); await P('Page.reload'); await ate('document.querySelector("#nome")', 'tela do nome');
   await digitar('#nome', 'Caio'); await tocar('button', 'Continuar'); await ate('document.querySelector("#ficha-masculina")', 'escolha da ficha');
@@ -1205,6 +1210,63 @@ await passo('Biblioteca: lista, busca sem acento, filtro por grupo, prévia, adi
   await tocar('#folha button', 'Cancelar'); await folhaFechada();
   if (await js('JSON.parse(localStorage.getItem("meutreino:v1")).treinos[0].exercicios.length') !== antes + 1) throw new Error('adicionou repetido sem confirmar');
 });
+// ===================== Sprint 17 (0.16.0): série por série, nota do treino, exercício tocável =====================
+await passo('Série por série: marca com um toque, círculos não saem do lugar, ajustar carga e repetições, histórico e última vez com as séries reais', async () => {
+  await seed([]); await recarregar();
+  const e0 = await estadoLS(), dia = e0.treinos[0].id, ex = e0.treinos[0].exercicios[0];
+  await pagina('#/dia/' + dia); await ate(tem('button', 'Concluir treino'), 'dia'); await tocar('a.ex-link'); await ate('document.querySelector("#ajustar-series")', 'exercício'); await esperar(600);
+  if (!await js('document.querySelector("#ajustar-series").disabled && document.querySelector("#ajustar-series").innerText.includes("Toque na série")')) throw new Error('sem série feita, a linha só orienta');
+  const topo = () => js('document.querySelector("#tela .serie").getBoundingClientRect().top');
+  await definirSelect('#carga', 40); const y0 = await topo();
+  await tocar('#tela .serie:nth-child(1)'); await ate(tem('#ajustar-series', '1 série · 40'), 'primeira série na linha');
+  if (Math.abs(await topo() - y0) > 1) throw new Error('os círculos saíram do lugar ao marcar: ' + y0 + ' → ' + await topo());
+  await tocar('#tela .serie:nth-child(2)'); await ate(tem('#ajustar-series', '2 séries · 40'), 'duas iguais juntas');
+  await definirSelect('#carga', 35); await tocar('#tela .serie:nth-child(3)'); await ate(tem('#ajustar-series', '40 × 12 · 40 × 12 · 35 × 12'), 'terceira com outra carga');
+  await js('fecharDescanso?.()').catch(() => {}); await foto('s17-exercicio');
+  await tocar('#ajustar-series'); await ate('document.querySelectorAll("#folha.aberta .linha-serie").length === 3', 'folha com as 3 séries'); await esperar(400); await foto('s17-ajustar');
+  await definirSelect('#folha .linha-serie:nth-of-type(2) select[aria-label^="Repetições"]', 9); await tocar('#salvar-series'); await folhaFechada();
+  await ate(tem('#ajustar-series', '40 × '), 'linha atualizada');
+  const s = (await estadoLS()).sessao.porSerie[ex.id].filter(Boolean); if (s.length !== 3 || s.filter((x) => x.reps === 9).length !== 1) throw new Error('ajuste não salvou: ' + JSON.stringify(s));
+  await recarregar(); await ate(tem('#ajustar-series', ' × 9'), 'ajuste continua depois de reabrir o app no meio do treino');
+  await pagina('#/dia/' + dia); await tocar('button', 'Concluir treino'); await ate('document.querySelector("#folha.aberta")', 'confirma'); await tocar('#folha button', 'Concluir'); await ate('document.querySelector("#compartilhar-treino")', 'resumo');
+  const reg = (await estadoLS()).historico[0].exercicios[0]; if (reg.porSerie.length !== 3 || reg.carga !== 40) throw new Error('registro sem as séries: ' + JSON.stringify(reg));
+  await pagina('#/dia/' + dia); await tocar('a.ex-link'); await ate(tem('.ex-ultima', ' × 9'), 'última vez mostra as séries reais');
+  if (await js('!!document.querySelector(".sugestao")')) throw new Error('não deveria sugerir mais carga: baixou a carga e fez menos repetições');
+});
+await passo('Série por série na edição: recolhido, muda uma série, a carga geral acompanha; cabe em 375×667', async () => {
+  await seed([registro('v1', diasAtras(1), 40)]); await recarregar(); await tamanhoTela(375, 667);
+  await pagina('#/editar/v1'); await ate('document.querySelector("#por-serie-0")', 'edição');
+  if (await js('document.querySelector("#por-serie-0").open')) throw new Error('deveria começar recolhido');
+  await tocar('#por-serie-0 summary'); await ate('document.querySelector("#por-serie-0").open && document.querySelectorAll("#por-serie-0 .linha-serie").length === 3', 'aberto com 3 séries'); await esperar(200); await foto('s17-editar');
+  const vaza = await js('[...document.querySelectorAll("#por-serie-0 select")].some((s) => s.getBoundingClientRect().right > innerWidth || s.getBoundingClientRect().height < 44)'); if (vaza) throw new Error('série por série vazando ou com toque menor que 44 px');
+  await definirSelect('#por-serie-0 .linha-serie:nth-child(3) select[aria-label^="Carga"]', 50); await definirSelect('#por-serie-0 .linha-serie:nth-child(3) select[aria-label^="Repetições"]', 6);
+  if (await js('document.querySelector("#carga-0").value') !== '50') throw new Error('a carga geral deveria mostrar a maior');
+  await tocar('#salvar-edicao'); await ate('document.querySelector("#editar-treino")', 'salvou');
+  const x = (await estadoLS()).historico[0].exercicios; if (JSON.stringify(x[0].porSerie) !== '[{"carga":40,"reps":12},{"carga":40,"reps":12},{"carga":50,"reps":6}]' || x[0].carga !== 50) throw new Error('edição errada: ' + JSON.stringify(x[0]));
+  if ('porSerie' in x[1]) throw new Error('exercício antigo não mexido ganhou porSerie');
+  await tamanhoTela(430, 932);
+});
+await passo('Nota do treino: anotar no resumo, aparece no Histórico, editar e apagar; exercício do Histórico abre a evolução e volta no mesmo ponto', async () => {
+  await seed(Array.from({ length: 9 }, (_, i) => registro('n' + i, diasAtras(i + 1), 40 + i))); await recarregar();
+  await pagina('#/historico'); await ate('document.querySelector("a.reg-ex")', 'exercícios tocáveis'); await tocar('a.reg-link'); await ate('document.querySelector("#anotar-treino")', 'botão de anotar'); await foto('s17-resumo-sem-nota');
+  await tocar('#anotar-treino'); await ate('document.querySelector("#folha.aberta #nota-dia")', 'folha da nota'); await digitar('#nota-dia', 'Dormi pouco, mas rendeu. Leg press mais leve porque o joelho reclamou no aquecimento; semana que vem volto para a carga normal.'); await esperar(300); await foto('s17-nota-folha');
+  await tocar('#salvar-nota'); await folhaFechada(); await ate('document.querySelector("#nota-treino")', 'nota no resumo'); if (!await js('!!document.querySelector("#editar-treino")')) throw new Error('depois de anotar, perdeu o "Editar treino"'); await foto('s17-resumo-com-nota');
+  if (!await js('document.querySelector("#tela .topo").innerText.includes("Histórico")')) throw new Error('perdeu o voltar para o Histórico');
+  await tocar('#tela .topo a'); await ate(tem('.reg-nota', 'Dormi pouco'), 'nota no Histórico');
+  await js('document.querySelector(".reg-nota").closest(".card").scrollIntoView({ block: "start" }); 0'); await foto('s17-historico');
+  // exercício do 6º treino: abre a evolução com voltar para o Histórico, e a lista volta no mesmo ponto
+  await js('document.querySelectorAll("#tela .card .reg-exs")[5].scrollIntoView({ block: "center" }); 0'); await esperar(150); const y = await js('document.querySelector("#tela").scrollTop'); if (!(y > 300)) throw new Error('a lista deveria estar rolada: ' + y);
+  await js('document.querySelectorAll("#tela .card .reg-exs")[5].querySelector("a").click(); 0'); await ate('document.querySelector("#graf-forca")', 'evolução do exercício'); await foto('s17-detalhe');
+  if (!await js('document.querySelector("#tela .topo").innerText.includes("Histórico")')) throw new Error('voltar deveria dizer Histórico');
+  await tocar('.gf-periodo button', '3 meses'); if (!await js('document.querySelector("#tela .topo").innerText.includes("Histórico")')) throw new Error('trocar o período perdeu a origem');
+  await tocar('#tela .topo a'); await ate('document.querySelector("a.reg-ex")', 'voltou ao Histórico'); const y2 = await js('document.querySelector("#tela").scrollTop'); if (Math.abs(y2 - y) > 2) throw new Error(`a lista não voltou no mesmo ponto: ${y} → ${y2}`);
+  await pagina('#/evolucao'); await ate(tem('a.card', 'Leg press'), 'Evolução'); await tocar('a.card', 'Leg press'); await ate('document.querySelector("#graf-forca")', 'detalhe pela Evolução');
+  if (!await js('document.querySelector("#tela .topo").innerText.includes("Evolução")')) throw new Error('vindo da Evolução, o voltar deveria dizer Evolução');
+  // salvar vazio apaga
+  await pagina('#/resumo/n0'); await ate('document.querySelector("#nota-treino")', 'resumo'); await tocar('#nota-treino'); await ate('document.querySelector("#nota-dia")', 'folha'); await digitar('#nota-dia', ''); await tocar('#salvar-nota'); await folhaFechada();
+  await ate('document.querySelector("#anotar-treino")', 'nota apagada'); if ('nota' in (await estadoLS()).historico.find((r) => r.id === 'n0')) throw new Error('nota vazia ficou gravada');
+});
+
 await passo('Nenhum confirm()/alert() nativo no app', async () => {
   const src = fs.readFileSync(new URL('../app/js/app.js', import.meta.url), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//'));
   const achou = src.filter((l) => /\b(confirm|alert|prompt)\s*\(/.test(l.replace(/\/\/.*$/, '')));

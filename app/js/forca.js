@@ -1,6 +1,6 @@
 // Força estimada (1RM por Epley) e evolução por exercício. Lógica pura, sem tela.
-// O histórico guarda, por exercício: uma carga, as séries feitas e as repetições "de cima" da ficha (ex.: "10-12" vale 12).
-import { repsDeCima, valorDoRegistro, numeroBR, dataLocal, diaNum, isoDeDiaNum } from './logica.js';
+// Usa a carga e as repetições de cada série (seriesDoExercicio, em logica.js); em registro antigo elas são as mesmas em todas as séries.
+import { repsDeCima, seriesDoExercicio, volumeDoExercicio, valorDoRegistro, numeroBR, dataLocal, diaNum, isoDeDiaNum } from './logica.js';
 
 export const MAX_REPS_ESTIMATIVA = 12;
 export const TEXTO_FORCA = 'Estimativa da carga que você levantaria uma vez, calculada pelas suas séries. Não é para testar.';
@@ -16,10 +16,9 @@ export function epley(carga, reps) {
   return arredondarMeio(carga * (1 + r / 30));
 }
 
-/** Força estimada de um exercício do histórico. Exercício por tempo ou sem carga: null. */
+/** Força estimada de um exercício do histórico: a da melhor série. Exercício por tempo, sem carga ou só com séries de mais de 12 reps: null. */
 export function forcaDoExercicio(e) {
-  if (!e || e.tipo === 'tempo' || !(e.seriesFeitas > 0)) return null;
-  return epley(e.carga, repsDeCima(e.reps));
+  return seriesDoExercicio(e).reduce((m, s) => { const f = epley(s.carga, s.reps); return f !== null && (m === null || f > m) ? f : m; }, null);
 }
 
 /** "58 kg" (vírgula pt-BR, espaço sem quebra). */
@@ -36,17 +35,16 @@ export function treinosDoExercicio(historico, nome) {
     if (e.nome !== nome || e.tipo === 'tempo' || valorDoRegistro(e) === null) continue;
     const reps = repsDeCima(e.reps), n = e.seriesFeitas || 0;
     const carga = typeof e.carga === 'number' ? e.carga : 0;
-    lista.push({ id: r.id, data: r.data, quando: quando(r), carga, series: n, reps, forca: forcaDoExercicio(e), volume: Math.round(carga * n * reps * 100) / 100 });
+    lista.push({ id: r.id, data: r.data, quando: quando(r), carga, series: n, reps, itens: seriesDoExercicio(e), forca: forcaDoExercicio(e), volume: volumeDoExercicio(e), nota: e.nota || '' });
   }
   return lista.sort((a, b) => a.quando.localeCompare(b.quando));
 }
 
-/** "40 × 12, 40 × 12, 40 × 12" (até `max` séries; o resto vira "…"). */
-export function textoSeries(t, max = 4) {
-  if (!t.series || !t.reps) return t.carga ? formatarKg(t.carga) : '—';
-  const um = `${numeroBR(t.carga)} × ${t.reps}`;
-  const itens = Array.from({ length: Math.min(t.series, max) }, () => um);
-  return itens.join(', ') + (t.series > max ? '…' : '');
+/** "40 × 12, 40 × 10, 35 × 8": as séries do treino (até `max`; o resto vira "…"). */
+export function textoSeries(t, max = 6) {
+  const itens = t.itens || Array.from({ length: t.series || 0 }, () => ({ carga: t.carga, reps: t.reps }));
+  if (!itens.some((s) => s.reps)) return t.carga ? formatarKg(t.carga) : '—';
+  return itens.slice(0, max).map((s) => `${s.carga === null ? '—' : numeroBR(s.carga)} × ${s.reps || '—'}`).join(', ') + (itens.length > max ? '…' : '');
 }
 
 /** Período: '1m' (30 dias), '3m' (90 dias) ou 'tudo'. */
@@ -74,9 +72,9 @@ export function melhoresMarcas(treinos) {
   return { carga: melhor('carga'), forca: melhor('forca'), volume: melhor('volume') };
 }
 
-/** Últimos treinos do exercício, do mais novo para o mais antigo. A nota vem da função `notaDe` (a ficha atual), se houver. */
-export function ultimosTreinos(treinos, limite = 8, notaDe = null) {
-  return [...treinos].reverse().slice(0, limite).map((t) => ({ ...t, texto: textoSeries(t), nota: notaDe ? notaDe() || '' : '' }));
+/** Últimos treinos do exercício, do mais novo para o mais antigo. A nota é a daquele dia, gravada no histórico (treino antigo não tem). */
+export function ultimosTreinos(treinos, limite = 8) {
+  return [...treinos].reverse().slice(0, limite).map((t) => ({ ...t, texto: textoSeries(t), nota: t.nota || '' }));
 }
 
 /** Escala do eixo Y da força: passos redondos cobrindo os valores, 3 a 4 marcas. */
@@ -94,7 +92,7 @@ export function escalaForca(valores) {
 }
 
 /** Tudo da tela de detalhe de um exercício, para o período escolhido. */
-export function detalheExercicio(historico, nome, periodo = 'tudo', hoje = dataLocal(), notaDe = null) {
+export function detalheExercicio(historico, nome, periodo = 'tudo', hoje = dataLocal()) {
   const todos = treinosDoExercicio(historico, nome);
   const doPeriodo = filtrarPeriodo(todos, periodo, hoje);
   const pontos = pontosForca(doPeriodo);
@@ -105,6 +103,6 @@ export function detalheExercicio(historico, nome, periodo = 'tudo', hoje = dataL
     : [0, 1 / 3, 2 / 3, 1].map((frac) => ({ frac, data: isoDeDiaNum(Math.round(a + (b - a) * frac)) }));
   return {
     pontos: comX, escala: escalaForca(pontos.map((p) => p.forca)), rotulos,
-    marcas: melhoresMarcas(todos), ultimos: ultimosTreinos(todos, 8, notaDe), temForca: todos.some((t) => t.forca !== null), total: todos.length,
+    marcas: melhoresMarcas(todos), ultimos: ultimosTreinos(todos, 8), temForca: todos.some((t) => t.forca !== null), total: todos.length,
   };
 }

@@ -229,7 +229,7 @@ function desenhar(animar = false) {
   const r = rota();
   if (r[0] === 'backup') { irSemHistorico(['mais']); return; } // a antiga tela de Backup virou a página Mais
   const prog = L.rotaProgresso(r[0], opcaoProgresso);
-  if (prog.progresso) opcaoProgresso = prog.opcao; // lembra a última opção usada
+  if (prog.progresso && !detalheDoHistorico) opcaoProgresso = prog.opcao; // lembra a última opção usada (o exercício aberto pelo Histórico não conta: voltar cai no Histórico)
   abaAtual = prog.progresso ? 'progresso' : ({ '': 'hoje', dia: 'hoje', ex: 'hoje', fichas: 'fichas', 'compartilhar-ficha': 'fichas', 'importar-ficha': 'fichas', mais: 'mais', resumo: 'progresso', recordes: 'progresso', calendario: 'progresso', editar: 'progresso', 'treino-passado': 'progresso', peso: 'progresso', conquistas: 'progresso' }[r[0]] || 'hoje');
   marcarAba();
   const semNome = !L.nomeValido(estado.nome); // sem nome o app fica bloqueado na tela do nome
@@ -273,8 +273,14 @@ window.addEventListener('hashchange', () => {
     return;
   }
   if (folha.classList.contains('aberta')) fecharFolha();
-  desenhar(true); tela.scrollTop = 0;
+  const nova = rota();
+  if (nova[0] !== 'evolucao' || !nova[1]) detalheDoHistorico = false;
+  desenhar(true); tela.scrollTop = nova[0] === 'historico' && rolagemHistorico !== null ? rolagemHistorico : 0;
+  if (!['evolucao', 'resumo', 'editar'].includes(nova[0])) rolagemHistorico = null;
 });
+// Histórico → exercício ou resumo → voltar: a lista volta no mesmo ponto; o detalhe do exercício sabe de onde foi aberto.
+let rolagemHistorico = null, detalheDoHistorico = false;
+const guardarRolagem = () => { rolagemHistorico = tela.scrollTop; };
 const redesenhar = () => { const y = tela.scrollTop; desenhar(); tela.scrollTop = y; };
 
 // Sair do treino com séries marcadas (voltar ou trocar de aba): pergunta antes. As marcas ficam guardadas.
@@ -509,18 +515,31 @@ function telaResumo(r) {
       dado('Volume total', L.formatarVolume(L.volumeTotal(reg))), dado('Recordes', String(recs.length))),
     bateu ? h('div', { class: 'meta-batida', id: 'meta-batida', role: 'status' }, ico('check'), h('div', {}, h('b', {}, 'Meta da semana batida'), h('div', { class: 'mudo' }, `${meta.feitos} de ${meta.meta} treinos nesta semana`), seqNova ? h('div', { class: 'seq-meta', id: 'seq-resumo' }, ico('chama'), CQ.textoSequenciaMeta(seqNova)) : null)) : null,
     ...novas.map(cartaoNovaConquista),
+    reg.nota ? h('button', { class: 'card nota-treino', id: 'nota-treino', type: 'button', 'aria-label': 'Editar a nota do treino: ' + reg.nota, onclick: () => abrirNotaTreino(reg) },
+      h('span', { class: 'cresce' }, h('small', {}, 'Nota do treino'), h('span', {}, reg.nota)), ico('lapis')) : null,
     h('h2', {}, 'Recordes do dia'),
     ...(recs.length ? recs.map((x) => h('div', { class: 'card linha' }, h('div', { class: 'cresce' }, h('div', { class: 'nome' }, x.nome),
         h('div', { class: 'mudo' }, `antes: ${L.formatarValor(x.anterior, x.tipo)}`)), h('span', { class: 'chip' }, L.formatarValor(x.carga, x.tipo))))
       : [h('div', { class: 'card mudo' }, 'Nenhum recorde de carga neste treino. Continue firme.')]),
     // consultando o histórico: Editar é a ação principal; recém-concluído: Voltar ao início é a principal e o backup é secundário
     veio ? h('a', { class: 'btn grande', id: 'editar-treino', style: 'margin-top:10px;width:100%', href: '#/editar/' + encodeURIComponent(reg.id) }, ico('lapis'), 'Editar treino') : null,
+    reg.nota ? null : h('button', { class: 'sec grande', id: 'anotar-treino', style: 'margin-top:10px', onclick: () => abrirNotaTreino(reg) }, ico('lapis'), 'Anotar como foi o treino'),
     h('button', { class: 'sec grande', id: 'compartilhar-treino', style: 'margin-top:10px', onclick: () => compartilharTreino(reg) }, ico('compartilhar'), 'Compartilhar'),
     !veio && L.oferecerBackupNoResumo({ ultimoBackup: lerLS(CHAVE_BACKUP) }) ? h('button', { class: 'sec grande', id: 'resumo-backup', style: 'margin-top:10px', onclick: async (ev) => {
       const b = ev.currentTarget; if (await salvarBackup()) b.replaceWith(h('div', { class: 'mudo centro', role: 'status', style: 'margin-top:10px' }, 'Backup salvo.')); } }, 'Salvar backup') : null,
     veio ? h('button', { class: 'perigo grande', id: 'apagar-treino', style: 'margin-top:10px', onclick: () => apagarRegistro(reg) }, ico('lixo'), 'Apagar treino')
       : h('a', { class: 'btn grande', style: 'margin-top:10px;width:100%', href: '#/' }, 'Voltar ao início')].filter(Boolean));
   prepararImagem(reg);
+}
+// Nota livre do treino do dia: fica no histórico e no backup, só neste aparelho. Não vai na imagem de compartilhar. Salvar vazio apaga.
+function abrirNotaTreino(reg) {
+  const campo = h('textarea', { id: 'nota-dia', maxlength: L.NOTA_TREINO_MAX, rows: 4, placeholder: 'ex.: dormi pouco, mas rendeu', 'aria-label': 'Nota do treino' });
+  campo.value = reg.nota || '';
+  const cont = h('div', { class: 'mudo', style: 'text-align:right' }), conta = () => { cont.textContent = `${campo.value.length}/${L.NOTA_TREINO_MAX}`; };
+  campo.addEventListener('input', conta); conta();
+  montarFolha('Como foi o treino?', [campo, cont], h('button', { class: 'grande', id: 'salvar-nota', onclick: () => {
+    estado.historico = L.anotarTreino(estado.historico, reg.id, campo.value); salvar(); fecharFolha();
+    resumoVoltar = origemEdicao; redesenhar(); } }, 'Salvar')); // redesenhar não pode perder de onde o resumo foi aberto
 }
 // Imagem do treino para compartilhar (PNG desenhado em canvas, com a paleta do app). Leva só o dia, os números e o nome escolhido no app.
 let imagemTreino = null; // { id, promessa, blob }
@@ -643,7 +662,7 @@ function telaExercicio(r) {
   const ultima = L.ultimaVez(estado.historico, e.nome), sug = tempo ? null : L.sugestaoCarga(ultima, s.cargas[e.id]);
   // carga: <select> nativo (no iPhone abre a roleta do sistema); 0 a 300 kg de 1 em 1, mais o valor salvo se for quebrado (42,5)
   const cargaSalva = typeof s.cargas[e.id] === 'number' ? s.cargas[e.id] : null;
-  const campoCarga = h('select', { id: 'carga', 'aria-label': 'Carga em kg', onchange: (ev) => { estado.sessao = L.definirCarga(estado.sessao, e.id, ev.target.value); salvar(); } },
+  const campoCarga = h('select', { id: 'carga', 'aria-label': 'Carga em kg', onchange: (ev) => { estado.sessao = L.definirCarga(estado.sessao, e.id, ev.target.value); salvar(); pintarFeitas(); } },
     h('option', { value: '' }, '— kg'), L.opcoesCarga(cargaSalva).map((v) => h('option', { value: String(v) }, `${L.numeroParaCampo(v)} kg`)));
   campoCarga.value = cargaSalva === null ? '' : String(Math.round(cargaSalva * 100) / 100);
   const vizinho = (d, icone, rotuloBtn) => {
@@ -655,7 +674,7 @@ function telaExercicio(r) {
   const marcarSerie = (i) => {
     const c = tempo ? cronDoExercicio(e) : null;
     const ss = tempo ? estado.sessao : L.definirCarga(estado.sessao, e.id, campoCarga.value);
-    const res = L.alternarSerie(ss, e.id, i, tempo ? L.tempoDaSerie(cronDecorrido(c), e.tempo) : null);
+    const res = L.alternarSerie(ss, e.id, i, tempo ? L.tempoDaSerie(cronDecorrido(c), e.tempo) : null, tempo ? null : L.repsDeCima(e.reps));
     estado.sessao = res.sessao; salvar();
     recemMarcada = res.marcada ? e.id + ':' + i : null;
     if (tempo) cron = null;
@@ -670,9 +689,19 @@ function telaExercicio(r) {
     onclick: () => marcarSerie(i) }, f ? ico('check') : i + 1));
   const botoesAquec = aquec.map((f, i) => h('button', { class: 'aq' + (f ? ' feita' : ''), 'aria-pressed': String(f), 'aria-label': `Aquecimento ${i + 1}`, title: 'Série de aquecimento (não conta no treino)',
     onclick: () => { estado.sessao = L.alternarAquecimento(estado.sessao, e.id, i).sessao; salvar(); redesenhar(); } }, f ? ico('check') : 'A'));
+  // o que foi feito em cada série; tocar corrige. A linha tem altura fixa desde o início, para os círculos não saírem do lugar ao marcar a primeira.
+  const linhaFeitas = tempo ? null : h('button', { class: 'feitas', id: 'ajustar-series', type: 'button', onclick: () => abrirAjusteSeries(e) });
+  const pintarFeitas = () => {
+    if (!linhaFeitas) return;
+    const feitas = L.seriesDaSessao(estado.sessao, e), texto = L.resumoSeries(feitas);
+    linhaFeitas.disabled = !feitas.length;
+    if (feitas.length) linhaFeitas.setAttribute('aria-label', `Ajustar séries feitas: ${texto}`); else linhaFeitas.removeAttribute('aria-label');
+    linhaFeitas.replaceChildren(h('span', {}, texto || 'Toque na série ao terminar'), ...(feitas.length ? [ico('lapis')] : []));
+  };
+  pintarFeitas();
   const grupoSeries = h('div', { class: 'series-grupo' },
     aquec.length ? h('div', { class: 'series aquec', role: 'group', 'aria-label': 'Séries de aquecimento (não contam no treino)' }, h('span', { class: 'rot-aquec mudo' }, 'Aquecimento'), botoesAquec) : null,
-    h('div', { class: 'series', role: 'group', 'aria-label': 'Séries (toque ao terminar cada uma)' }, botoesSerie));
+    h('div', { class: 'series', role: 'group', 'aria-label': 'Séries (toque ao terminar cada uma)' }, botoesSerie), linhaFeitas);
   const iniciarBtn = h('button', { class: (tempo ? 'sec ' : '') + 'ex-descanso' + (umaMao ? '-dock' : ''), onclick: () => iniciarDescanso(eFicha.descanso) }, `Iniciar descanso (${eFicha.descanso} s)`);
   let painelCron = null;
   if (tempo) {
@@ -692,7 +721,7 @@ function telaExercicio(r) {
     h('div', { class: 'ex-sub-linha' }, h('p', { class: 'sub ex-sub' }, sub),
       h('span', { class: 'ex-botoes' }, e.trocado ? null : h('button', { class: 'sec como-fazer so-ico', 'aria-label': 'Anotação', onclick: () => abrirNota(eFicha) }, ico('lapis')),
         tecnicas?.[e.anim] ? h('button', { class: 'sec como-fazer', onclick: () => abrirTecnica(e) }, ico('ajuda'), 'Como fazer?') : null)),
-    ultima ? h('div', { class: 'ex-ultima' }, h('span', { class: 'mudo' }, `Última vez: ${L.dataCurta(ultima.data)} · ${ultima.tipo === 'tempo' ? L.formatarValor(ultima.tempo, 'tempo') : L.formatarCarga(ultima.carga)} · ${ultima.seriesFeitas}/${ultima.seriesTotal}`),
+    ultima ? h('div', { class: 'ex-ultima' }, h('span', { class: 'mudo' }, `Última vez: ${L.dataCurta(ultima.data)} · ${ultima.tipo === 'tempo' ? L.formatarValor(ultima.tempo, 'tempo') : ultima.series ? L.resumoSeries(ultima.series) : L.formatarCarga(ultima.carga)} · ${ultima.seriesFeitas}/${ultima.seriesTotal}`),
       sug !== null ? h('button', { class: 'sec sugestao', onclick: (ev) => { campoCarga.value = String(sug); campoCarga.dispatchEvent(new Event('change')); ev.currentTarget.remove(); } }, `Que tal ${L.numeroParaCampo(sug)} kg hoje? (+${L.numeroParaCampo(Math.round((sug - ultima.carga) * 100) / 100)} kg)`) : null) : null,
     quadroAnimacao(e.anim),
     painelCron,
@@ -706,6 +735,16 @@ function telaExercicio(r) {
     ...(umaMao ? [dock] : [grupoSeries, iniciarBtn]));
 }
 
+// Folha "Ajustar séries": carga e repetições de cada série já marcada neste treino.
+function abrirAjusteSeries(e) {
+  const itens = L.seriesDaSessao(estado.sessao, e);
+  if (!itens.length) return;
+  montarFolha('Ajustar séries', [h('p', { class: 'mudo' }, 'A carga e as repetições que você fez em cada série.'),
+    ...itens.map((x) => linhaSerie(`Série ${x.i + 1}`, x, (v) => Object.assign(x, v)))],
+  h('button', { class: 'grande', id: 'salvar-series', onclick: () => {
+    for (const x of itens) estado.sessao = L.ajustarSerie(estado.sessao, e.id, x.i, x);
+    salvar(); fecharFolha(); redesenhar(); avisar('Séries ajustadas.'); } }, 'Salvar'));
+}
 function abrirNota(e) {
   const campo = h('textarea', { id: 'nota', maxlength: 140, rows: 3, placeholder: 'ex.: banco na posição 4', 'aria-label': 'Anotação do exercício' });
   campo.value = e.nota || '';
@@ -788,13 +827,20 @@ function telaHistorico(alvo = tela) {
   if (!estado.historico.length) { alvo.append(h('div', { class: 'vazio' }, 'Nada por aqui ainda. Conclua um treino para ele aparecer.')); return; }
   for (const reg of L.historicoOrdenado(estado.historico)) {
     alvo.append(h('div', { class: 'card' },
-      h('div', { class: 'linha' }, h('a', { class: 'cresce reg-link', href: '#/resumo/' + encodeURIComponent(reg.id), 'aria-label': 'Ver resumo de ' + reg.treinoNome, onclick: () => { resumoVoltar = '#/historico'; } },
+      h('div', { class: 'linha' }, h('a', { class: 'cresce reg-link', href: '#/resumo/' + encodeURIComponent(reg.id), 'aria-label': 'Ver resumo de ' + reg.treinoNome, onclick: () => { resumoVoltar = '#/historico'; guardarRolagem(); } },
           h('div', { class: 'nome' }, reg.treinoNome), h('div', { class: 'mudo' }, dataBonita(reg.data))),
         h('button', { class: 'sec perigo mini', 'aria-label': 'Excluir registro', onclick: async () => {
           if (!(await confirmarFolha('Excluir este treino?', 'Ele sai do histórico. Não dá para desfazer.', 'Excluir', true))) return;
           estado.historico = L.removerRegistro(estado.historico, reg.id); salvar(); redesenhar(); } }, ico('lixo'))),
-      reg.exercicios.map((e) => h('div', { class: 'mudo', style: 'margin-top:6px' }, h('b', { style: 'color:var(--txt)' }, e.nome), ` — ${e.seriesFeitas}/${e.seriesTotal} séries · ${e.tipo === 'tempo' ? L.formatarValor(e.tempo, 'tempo') : L.formatarCarga(e.carga)}`))));
+      reg.nota ? h('p', { class: 'reg-nota' }, reg.nota) : null,
+      h('div', { class: 'reg-exs' }, reg.exercicios.map(linhaDoHistorico))));
   }
+}
+// Um exercício do treino no Histórico: toca e abre a evolução dele. Sem carga nem tempo registrado não há o que mostrar, então fica só o texto.
+function linhaDoHistorico(e) {
+  const corpo = h('span', { class: 'cresce' }, h('b', {}, e.nome), h('small', {}, L.textoDoRegistro(e)));
+  if (L.valorDoRegistro(e) === null) return h('div', { class: 'reg-ex' }, corpo);
+  return h('a', { class: 'reg-ex', href: '#/evolucao/' + encodeURIComponent(e.nome), 'aria-label': `Ver evolução de ${e.nome}`, onclick: () => { guardarRolagem(); detalheDoHistorico = true; } }, corpo, ico('seta'));
 }
 
 // ---------- Editar treino, treino passado e peso (0.13.0) ----------
@@ -807,21 +853,52 @@ const seletorCarga = (atual) => {
   const c = h('select', { class: 'sel-fino' }, h('option', { value: '' }, '— kg'), L.opcoesCarga(typeof atual === 'number' ? atual : null).map((v) => h('option', { value: String(v) }, `${L.numeroParaCampo(v)}\u00a0kg`)));
   c.value = typeof atual === 'number' ? String(Math.round(atual * 100) / 100) : ''; return c;
 };
-// uma linha por exercício: séries feitas e, nos de repetição, a carga
-function linhaExercicioEdicao(nome, total, feitas, carga, tempo, i) {
+const seletorReps = (atual) => {
+  const c = h('select', { class: 'sel-fino' }, h('option', { value: '0' }, '— reps'), L.opcoesReps(atual).map((n) => h('option', { value: String(n) }, n === 1 ? '1 rep' : `${n} reps`)));
+  c.value = String(atual || 0); return c;
+};
+/** Uma série: rótulo, carga × repetições. aoMudar recebe { carga, reps } a cada troca. */
+function linhaSerie(rotulo, s, aoMudar) {
+  const carga = seletorCarga(s.carga), reps = seletorReps(s.reps);
+  carga.setAttribute('aria-label', `Carga em kg: ${rotulo}`); reps.setAttribute('aria-label', `Repetições: ${rotulo}`);
+  const mudou = () => aoMudar({ carga: L.lerCarga(carga.value), reps: Number(reps.value) });
+  carga.addEventListener('change', mudou); reps.addEventListener('change', mudou);
+  return h('div', { class: 'linha-serie' }, h('span', { class: 'mudo' }, rotulo), carga, h('span', { class: 'mudo', 'aria-hidden': 'true' }, '×'), reps);
+}
+// uma linha por exercício: séries feitas e, nos de repetição, a carga e (recolhido) série por série. `detalhe` = { series: [{ carga, reps }], tem: o registro já guarda porSerie }
+function linhaExercicioEdicao(nome, total, feitas, carga, tempo, i, detalhe) {
   const series = opcoesSeries(total, feitas); series.id = 'series-' + i; series.setAttribute('aria-label', `Séries feitas: ${nome}`);
   let cargaEl = null;
   if (!tempo) { cargaEl = seletorCarga(carga); cargaEl.id = 'carga-' + i; cargaEl.setAttribute('aria-label', `Carga em kg: ${nome}`); }
-  return { series, carga: cargaEl, no: h('div', { class: 'card ex-edicao' }, h('div', { class: 'nome' }, nome),
+  let porSerie = null, mexeu = !!detalhe?.tem, lista = detalhe?.series || [];
+  if (cargaEl) {
+    const caixa = h('div', { class: 'linhas-serie' });
+    porSerie = h('details', { class: 'por-serie', id: 'por-serie-' + i }, h('summary', {}, 'Série por série', ico('seta')), caixa);
+    const mostrarMaior = () => { // a carga geral mostra a maior; se ela não estiver na lista (ex.: 42,5), entra
+      const maior = lista.reduce((m, s) => (s.carga !== null && (m === null || s.carga > m) ? s.carga : m), null), v = maior === null ? '' : String(Math.round(maior * 100) / 100);
+      if (![...cargaEl.options].some((o) => o.value === v)) cargaEl.append(h('option', { value: v }, `${L.numeroParaCampo(maior)}\u00a0kg`));
+      cargaEl.value = v;
+    };
+    const pintar = () => {
+      porSerie.hidden = !lista.length;
+      caixa.replaceChildren(...lista.map((s, k) => linhaSerie(`Série ${k + 1}`, s, (v) => { lista[k] = v; mexeu = true; mostrarMaior(); })));
+      caixa.querySelectorAll('select').forEach((s) => s.setAttribute('aria-label', `${s.getAttribute('aria-label')} de ${nome}`));
+    };
+    series.addEventListener('change', () => { lista = L.ajustarTamanho(lista.length ? lista : detalhe?.series || [], Number(series.value)); pintar(); });
+    cargaEl.addEventListener('change', () => { lista = lista.map((s) => ({ ...s, carga: L.lerCarga(cargaEl.value) })); pintar(); });
+    pintar();
+  }
+  const valores = () => ({ seriesFeitas: series.value, ...(cargaEl ? { carga: cargaEl.value } : {}), ...(cargaEl && mexeu && lista.length ? { porSerie: lista } : {}) });
+  return { valores, no: h('div', { class: 'card ex-edicao' }, h('div', { class: 'nome' }, nome),
     h('div', { class: 'grade ex-edicao-campos' }, h('div', {}, h('label', { for: 'series-' + i }, `Séries feitas (de ${total})`), series),
-      cargaEl ? h('div', {}, h('label', { for: 'carga-' + i }, 'Carga (kg)'), cargaEl) : h('div', {}, h('label', {}, 'Tempo'), h('div', { class: 'mudo', style: 'min-height:44px;display:flex;align-items:center' }, `${tempo} s por série`)))) };
+      cargaEl ? h('div', {}, h('label', { for: 'carga-' + i }, 'Carga (kg)'), cargaEl) : h('div', {}, h('label', {}, 'Tempo'), h('div', { class: 'mudo', style: 'min-height:44px;display:flex;align-items:center' }, `${tempo} s por série`))), porSerie) };
 }
 function telaEditar(r) {
   const reg = estado.historico.find((x) => x.id === r[1]);
   if (!reg) { irSemHistorico(['historico']); return; }
   const voltar = () => { resumoVoltar = origemEdicao || '#/historico'; };
   const data = campoData(reg.data, 'data-treino'), erro = h('div', { class: 'erro', role: 'alert', id: 'erro-edicao' });
-  const linhas = reg.exercicios.map((e, i) => linhaExercicioEdicao(e.nome, e.seriesTotal || e.seriesFeitas, e.seriesFeitas, e.carga ?? null, e.tipo === 'tempo' ? (e.tempo ?? L.TEMPO_PADRAO) : null, i));
+  const linhas = reg.exercicios.map((e, i) => linhaExercicioEdicao(e.nome, e.seriesTotal || e.seriesFeitas, e.seriesFeitas, e.carga ?? null, e.tipo === 'tempo' ? (e.tempo ?? L.TEMPO_PADRAO) : null, i, { series: L.seriesDoExercicio(e), tem: Array.isArray(e.porSerie) && e.porSerie.length > 0 }));
   tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/resumo/' + encodeURIComponent(reg.id), onclick: voltar }, ico('voltar'), 'Cancelar')),
     h('h1', { class: 'h1-menor' }, 'Editar treino'), h('p', { class: 'sub' }, reg.treinoNome),
     h('label', { for: 'data-treino' }, 'Data do treino'), data,
@@ -829,7 +906,7 @@ function telaEditar(r) {
     h('div', { class: 'mudo' }, 'Com 0 séries, o exercício sai deste treino. Volume, recordes e gráficos se recalculam.'), erro,
     h('button', { class: 'grande', id: 'salvar-edicao', style: 'margin-top:14px', onclick: () => {
       try {
-        const novo = L.editarRegistro(reg, { data: data.value, exercicios: linhas.map((l) => ({ seriesFeitas: l.series.value, ...(l.carga ? { carga: l.carga.value } : {}) })) });
+        const novo = L.editarRegistro(reg, { data: data.value, exercicios: linhas.map((l) => l.valores()) });
         estado.historico = L.substituirRegistro(estado.historico, reg.id, novo); salvar(); avisar('Treino atualizado.'); voltar(); irSemHistorico(['resumo', reg.id]);
       } catch (e) { erro.textContent = e.message; }
     } }, 'Salvar alterações'),
@@ -844,7 +921,7 @@ function telaTreinoPassado() {
   let linhas = [];
   const montar = () => {
     const t = L.acharTreino(estado, dia.value);
-    linhas = t.exercicios.map((e, i) => { const total = Math.max(1, parseInt(e.series, 10) || 1); return { e, ...linhaExercicioEdicao(e.nome, total, total, e.carga ?? null, L.ehTempo(e) ? (e.tempo ?? L.TEMPO_PADRAO) : null, i) }; });
+    linhas = t.exercicios.map((e, i) => { const total = Math.max(1, parseInt(e.series, 10) || 1); return { e, ...linhaExercicioEdicao(e.nome, total, total, e.carga ?? null, L.ehTempo(e) ? (e.tempo ?? L.TEMPO_PADRAO) : null, i, { series: L.ajustarTamanho([{ carga: e.carga ?? null, reps: L.repsDeCima(e.reps) }], total), tem: false }) }; });
     lista.replaceChildren(...linhas.map((l) => l.no));
   };
   dia.addEventListener('change', montar); montar();
@@ -852,7 +929,7 @@ function telaTreinoPassado() {
     h('h2', {}, 'O que você fez'), lista, h('div', { class: 'mudo' }, 'Já vem com todas as séries marcadas e a carga da ficha. Ajuste o que foi diferente; com 0 séries o exercício fica de fora.'), erro,
     h('button', { class: 'grande', id: 'salvar-passado', style: 'margin-top:14px', onclick: () => {
       try {
-        const reg = L.registroPassado(L.acharTreino(estado, dia.value), { data: data.value, marcas: linhas.map((l) => ({ exId: l.e.id, seriesFeitas: l.series.value, ...(l.carga ? { carga: l.carga.value } : {}) })) });
+        const reg = L.registroPassado(L.acharTreino(estado, dia.value), { data: data.value, marcas: linhas.map((l) => ({ exId: l.e.id, ...l.valores() })) });
         estado.historico = L.historicoOrdenado([reg, ...estado.historico]); salvar(); avisar('Treino adicionado ao histórico.'); resumoVoltar = '#/historico'; irSemHistorico(['resumo', reg.id]);
       } catch (e) { erro.textContent = e.message; }
     } }, 'Adicionar ao histórico'));
@@ -972,12 +1049,11 @@ function graficoForca(d) {
   return svg;
 }
 function telaDetalheForca(nome) {
-  const notaDe = () => { for (const t of estado.treinos) for (const e of t.exercicios) if (e.nome === nome && e.nota) return e.nota; return ''; };
-  const d = FO.detalheExercicio(estado.historico, nome, periodoForca, L.dataLocal(), notaDe);
+  const d = FO.detalheExercicio(estado.historico, nome, periodoForca, L.dataLocal());
   const explica = h('p', { class: 'card mudo gf-explica', id: 'explica-forca', hidden: true, role: 'note' }, FO.TEXTO_FORCA);
   const botInfo = h('button', { class: 'sec gf-info', id: 'info-forca', 'aria-label': 'O que é a força estimada?', 'aria-expanded': 'false', onclick: () => { explica.hidden = !explica.hidden; botInfo.setAttribute('aria-expanded', String(!explica.hidden)); } }, ico('info'));
   const atual = d.pontos.length ? d.pontos[d.pontos.length - 1].forca : null;
-  tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/evolucao' }, ico('voltar'), 'Evolução')), h('h1', { class: 'h1-menor' }, nome),
+  tela.append(h('div', { class: 'topo' }, voltarDoDetalhe()), h('h1', { class: 'h1-menor' }, nome),
     h('div', { class: 'gf-cab' }, h('div', { class: 'cresce gf-valor', id: 'forca-atual' }, atual !== null ? FO.textoForca(atual) : 'Força estimada: —'), botInfo), explica,
     h('div', { class: 'gf-periodo', role: 'group', 'aria-label': 'Período do gráfico' }, [['1m', '1 mês'], ['3m', '3 meses'], ['tudo', 'Tudo']].map(([k, r]) =>
       h('button', { class: 'sec' + (periodoForca === k ? ' on' : ''), 'aria-pressed': String(periodoForca === k), onclick: () => { periodoForca = k; redesenhar(); } }, r))));
@@ -989,10 +1065,11 @@ function telaDetalheForca(nome) {
     h('div', { class: 'linha' }, h('div', { class: 'cresce' }, dataBonita(t.data)), t.forca !== null ? h('b', {}, FO.formatarKg(t.forca)) : null),
     h('div', { class: 'mudo' }, t.texto), t.nota ? h('div', { class: 'mudo pequeno' }, t.nota) : null)));
 }
+const voltarDoDetalhe = () => (detalheDoHistorico ? h('a', { class: 'btn sec mini', href: '#/historico' }, ico('voltar'), 'Histórico') : h('a', { class: 'btn sec mini', href: '#/evolucao' }, ico('voltar'), 'Evolução'));
 function telaEvolucaoExercicio(nome) {
   if (FO.treinosDoExercicio(estado.historico, nome).some((t) => t.forca !== null)) return telaDetalheForca(nome);
   const d = L.dadosGrafico(estado.historico, nome);
-  tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/evolucao' }, ico('voltar'), 'Evolução')), h('h1', { class: 'h1-menor' }, nome));
+  tela.append(h('div', { class: 'topo' }, voltarDoDetalhe()), h('h1', { class: 'h1-menor' }, nome));
   if (!d.pontos.length) { tela.append(h('div', { class: 'vazio' }, 'Sem cargas registradas para este exercício.')); return; }
   tela.append(h('div', { class: 'graf-caixa' }, grafico(d)));
   if (d.pontos.length === 1) tela.append(h('p', { class: 'mudo centro graf-aviso' }, 'Treine mais vezes para ver a evolução'));
@@ -1326,12 +1403,12 @@ function telaBiblioteca(r) {
   const lista = h('div', { class: 'lista-bib', id: 'lista-bib' }), contagem = h('div', { class: 'mudo', id: 'conta-bib' });
   const pilulas = h('div', { class: 'pilulas', role: 'group', 'aria-label': 'Grupo muscular' });
   const campo = h('input', { id: 'busca-bib', type: 'search', autocomplete: 'off', placeholder: 'Buscar exercício', 'aria-label': 'Buscar exercício', oninput: (e) => { busca = e.target.value; pintar(); } });
-  const pintaPilulas = () => pilulas.replaceChildren(...['', ...B.gruposUsados(biblioteca)].map((g) => h('button', { type: 'button', class: 'pilula' + (g === grupo ? ' sel' : ''), 'aria-pressed': String(g === grupo), onclick: () => { grupo = g; pintaPilulas(); pintar(); } }, g || 'Todos')));
+  const pintaPilulas = () => pilulas.replaceChildren(...['', ...B.gruposUsados(biblioteca, gruposMusc?.grupos)].map((g) => h('button', { type: 'button', class: 'pilula' + (g === grupo ? ' sel' : ''), 'aria-pressed': String(g === grupo), onclick: () => { grupo = g; pintaPilulas(); pintar(); } }, g || 'Todos')));
   const pintar = () => {
     const achados = B.filtrarBiblioteca(biblioteca, { busca, grupo });
     contagem.textContent = achados.length === 1 ? '1 exercício' : achados.length + ' exercícios';
     lista.replaceChildren(...(achados.length ? achados.map((e) => h('button', { type: 'button', class: 'card item-bib', onclick: () => previaBiblioteca(e, t, ficha) },
-      miniaturaAnim(B.animDaFicha(e, ficha)), h('span', { class: 'cresce' }, h('b', {}, e.nome), h('small', {}, e.grupo.join(' · ') + ' · ' + e.equipamento)), ico('seta'))) : [h('div', { class: 'vazio' }, 'Nenhum exercício encontrado.')]));
+      miniaturaAnim(B.animDaFicha(e, ficha)), h('span', { class: 'cresce' }, h('b', {}, e.nome), h('small', {}, [...e.grupo, e.equipamento].join(' · '))), ico('seta'))) : [h('div', { class: 'vazio' }, 'Nenhum exercício encontrado.')]));
   };
   pintaPilulas(); pintar();
   tela.append(topo, h('h1', { class: 'h1-menor' }, 'Biblioteca'), h('p', { class: 'sub' }, 'Escolha um exercício para o ' + t.nome), campo, pilulas, contagem, lista);
@@ -1343,7 +1420,7 @@ function previaBiblioteca(e, t, ficha) {
     t.exercicios.push(L.normalizarExercicio(B.exercicioDaBiblioteca(e, { ficha, id: L.novoId('ex') }))); semSessao(t);
     fecharFolha(); avisar(`Adicionado ao ${t.nome}. Ajuste séries e carga em Editar.`, 3500); irSemHistorico(['fichas', t.id]);
   };
-  const corpo = [quadroAnimacao(anim), h('p', { class: 'mudo' }, e.grupo.join(' · ') + ' · ' + e.equipamento + ' · ' + (e.tipo === 'tempo' ? `${e.series} × ${e.tempo ?? 30} s` : `${e.series} × ${e.reps}`))];
+  const corpo = [quadroAnimacao(anim), h('p', { class: 'mudo' }, [...e.grupo, e.equipamento].join(' · ') + ' · ' + (e.tipo === 'tempo' ? `${e.series} × ${e.tempo ?? 30} s` : `${e.series} × ${e.reps}`))];
   if (guia) {
     for (const [chave, rotulo] of SECOES) corpo.push(h('h3', {}, rotulo), h('ul', { class: 'lista-tec' }, guia[chave].map((x) => h('li', {}, x))));
     corpo.push(h('h3', {}, 'Respiração'), h('p', { class: 'resp' }, guia.respiracao));
@@ -1635,7 +1712,7 @@ async function iniciar() {
   await carregar();
   try { gruposMusc = await (await fetch('dados/grupos.json')).json(); } catch { gruposMusc = null; }
   try { tecnicas = await (await fetch('dados/como-fazer.json')).json(); } catch { tecnicas = null; } // sem o arquivo, o botão não aparece
-  try { biblioteca = (await (await fetch('dados/biblioteca.json')).json()).exercicios; } catch { biblioteca = null; } // sem o arquivo, a Biblioteca avisa
+  try { biblioteca = B.comGrupos((await (await fetch('dados/biblioteca.json')).json()).exercicios, gruposMusc); } catch { biblioteca = null; } // sem o arquivo, a Biblioteca avisa
   if (!location.hash) location.hash = '#/';
   desenhar(true);
   if (avisoInicial) { avisar(avisoInicial.texto, avisoInicial.ms); avisoInicial = null; }

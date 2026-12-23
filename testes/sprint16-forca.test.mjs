@@ -43,8 +43,8 @@ test('evolução: um ponto por dia (melhor), períodos, marcas e últimos treino
   assert.deepEqual(m.carga, { valor: 45, data: '2026-12-01' });
   assert.equal(m.forca.valor, 57);
   assert.equal(m.volume.data, '2026-12-01'); // 40×3×12 = 1440 é o maior
-  const u = F.ultimosTreinos(t, 2, () => 'banco 3');
-  assert.equal(u.length, 2); assert.equal(u[0].data, '2026-12-20'); assert.equal(u[0].nota, 'banco 3');
+  const u = F.ultimosTreinos(t, 2);
+  assert.equal(u.length, 2); assert.equal(u[0].data, '2026-12-20'); assert.equal(u[0].nota, '', 'treino sem nota gravada não repete a da ficha (0.16.0)');
   assert.equal(F.textoSeries({ carga: 40, series: 3, reps: 12 }), '40 × 12, 40 × 12, 40 × 12');
   assert.equal(F.textoSeries({ carga: 42.5, series: 5, reps: 10 }, 4), '42,5 × 10, 42,5 × 10, 42,5 × 10, 42,5 × 10…');
   const d = F.detalheExercicio(h, 'Supino', 'tudo', '2026-12-22');
@@ -54,13 +54,13 @@ test('CSV: cabeçalho, acento, vírgula decimal, ; na nota, aspas, BOM, sem nome
   const estado = {
     nome: 'Maria Secreta', peso: [{ data: '2026-12-01', kg: 63.2 }],
     treinos: [{ id: 't1', exercicios: [{ id: 'e1', nota: 'Pegada; aberta "larga"\nbanco 3' }, { id: 'e2' }] }],
-    historico: [reg('a', '2026-12-20', [ex({ carga: 42.5, reps: '10-12', seriesFeitas: 2 }), { exId: 'e2', nome: 'Prancha', tipo: 'tempo', tempo: 45, tempos: [30, 45], seriesFeitas: 2, carga: null }], { treinoNome: 'Dia 1 — Pernas' })],
+    historico: [reg('a', '2026-12-20', [ex({ carga: 42.5, reps: '10-12', seriesFeitas: 2, nota: 'Pegada; aberta "larga"\nbanco 3' }), { exId: 'e2', nome: 'Prancha', tipo: 'tempo', tempo: 45, tempos: [30, 45], seriesFeitas: 2, carga: null }], { treinoNome: 'Dia 1 — Pernas', nota: 'Dormi bem; rendeu' })],
   };
   const csv = X.montarCsv(estado);
   assert.equal(csv.charCodeAt(0), 0xFEFF);
   const linhas = csv.slice(1).split('\r\n');
-  assert.equal(linhas[0], 'data;dia/treino;exercício;série;carga (kg);repetições;tempo (s);força estimada;aquecimento;nota');
-  assert.equal(linhas[1], '2026-12-20;Dia 1 — Pernas;Supino;1;42,5;12;;59,5;não;"Pegada; aberta ""larga""\nbanco 3"'); // 42,5×1,4 = 59,5
+  assert.equal(linhas[0], 'data;dia/treino;exercício;série;carga (kg);repetições;tempo (s);força estimada;aquecimento;nota;nota do treino');
+  assert.equal(linhas[1], '2026-12-20;Dia 1 — Pernas;Supino;1;42,5;12;;59,5;não;"Pegada; aberta ""larga""\nbanco 3";"Dormi bem; rendeu"'); // 42,5×1,4 = 59,5
   assert.ok(linhas[3].startsWith('2026-12-20;Dia 1 — Pernas;Prancha;1;;;30;;não;'));
   assert.ok(linhas[4].includes(';Prancha;2;;;45;;'));
   assert.ok(!csv.includes('Maria') && !csv.includes('63'));

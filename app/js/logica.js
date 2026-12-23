@@ -256,7 +256,8 @@ export function trocarExercicioHoje(sessao, exId, novo) {
   return { trocou: true, sessao: { ...sessao, trocas: { ...(sessao.trocas || {}), [exId]: troca },
     cargas: { ...sessao.cargas, [exId]: lerCarga(novo.carga) },
     aquec: { ...(sessao.aquec || {}), [exId]: (sessao.aquec?.[exId] || []).map(() => false) },
-    tempos: { ...(sessao.tempos || {}), [exId]: (sessao.tempos?.[exId] || sessao.feitas[exId]).map(() => null) } } };
+    tempos: { ...(sessao.tempos || {}), [exId]: (sessao.tempos?.[exId] || sessao.feitas[exId]).map(() => null) },
+    porSerie: { ...(sessao.porSerie || {}), [exId]: sessao.feitas[exId].map(() => null) } } };
 }
 
 /** Volta ao exercício da ficha naquele lugar (carga da ficha de volta). */
@@ -273,12 +274,13 @@ const nSeries = (e) => Math.max(1, parseInt(e.series, 10) || 1);
 export function sessaoComExercicio(sessao, e) {
   if (sessao.feitas[e.id]) return sessao;
   return { ...sessao, feitas: { ...sessao.feitas, [e.id]: vazias(nSeries(e)) }, cargas: { ...sessao.cargas, [e.id]: e.carga ?? null },
-    aquec: { ...(sessao.aquec || {}), [e.id]: vazias(e.aquecimento || 0) }, tempos: { ...(sessao.tempos || {}), [e.id]: Array(nSeries(e)).fill(null) } };
+    aquec: { ...(sessao.aquec || {}), [e.id]: vazias(e.aquecimento || 0) }, tempos: { ...(sessao.tempos || {}), [e.id]: Array(nSeries(e)).fill(null) },
+    porSerie: { ...(sessao.porSerie || {}), [e.id]: Array(nSeries(e)).fill(null) } };
 }
 
 /** Cria uma sessão de treino em andamento. */
 export function iniciarSessao(treino, data = new Date()) {
-  let s = { treinoId: treino.id, data: dataLocal(data), iniciadoEm: data.toISOString(), feitas: {}, cargas: {}, aquec: {}, tempos: {}, trocas: {} };
+  let s = { treinoId: treino.id, data: dataLocal(data), iniciadoEm: data.toISOString(), feitas: {}, cargas: {}, aquec: {}, tempos: {}, trocas: {}, porSerie: {} };
   for (const e of treino.exercicios) s = sessaoComExercicio(s, e);
   return s;
 }
@@ -288,17 +290,22 @@ export function sessaoTemMarcas(sessao) {
   return !!sessao && Object.values(sessao.feitas).some((arr) => arr.some(Boolean));
 }
 
-/** Alterna a série i do exercício; devolve nova sessão e se ficou marcada. tempoFeito (s) é guardado ao marcar um exercício por tempo. */
-export function alternarSerie(sessao, exId, i, tempoFeito = null) {
+/**
+ * Alterna a série i do exercício; devolve nova sessão e se ficou marcada. tempoFeito (s) é guardado ao marcar um exercício por tempo;
+ * reps (número) guarda o que foi feito naquela série, com a carga escolhida no momento (exercício de repetição).
+ */
+export function alternarSerie(sessao, exId, i, tempoFeito = null, reps = null) {
   const arr = [...(sessao.feitas[exId] || [])];
   if (i < 0 || i >= arr.length) return { sessao, marcada: false };
   arr[i] = !arr[i];
   const tempos = [...(sessao.tempos?.[exId] || arr.map(() => null))];
   tempos[i] = arr[i] && Number.isFinite(tempoFeito) && tempoFeito >= 0 ? Math.round(tempoFeito) : null;
-  return { sessao: { ...sessao, feitas: { ...sessao.feitas, [exId]: arr }, tempos: { ...(sessao.tempos || {}), [exId]: tempos } }, marcada: arr[i] };
+  const feito = [...(sessao.porSerie?.[exId] || arr.map(() => null))];
+  feito[i] = arr[i] && reps !== null ? lerSerie({ carga: sessao.cargas[exId], reps }) : null;
+  return { sessao: { ...sessao, feitas: { ...sessao.feitas, [exId]: arr }, tempos: { ...(sessao.tempos || {}), [exId]: tempos }, porSerie: { ...(sessao.porSerie || {}), [exId]: feito } }, marcada: arr[i] };
 }
 
-/** Alterna a série de aquecimento i. Não entra em progresso, volume, recorde nem histórico. */
+/** Alterna a série de aquecimento i. Não entra em progresso, volume nem recorde; o histórico guarda só quantas foram feitas. */
 export function alternarAquecimento(sessao, exId, i) {
   const arr = [...(sessao.aquec?.[exId] || [])];
   if (i < 0 || i >= arr.length) return { sessao, marcada: false };
@@ -311,8 +318,84 @@ export function tempoDaSerie(decorrido, alvo) {
   return Number.isFinite(decorrido) && decorrido >= 1 ? Math.round(decorrido) : (alvo || TEMPO_PADRAO);
 }
 
+/** Carga escolhida para as próximas séries. As já marcadas ficam como foram feitas; só a marcada sem carga nenhuma recebe a escolhida agora. */
 export function definirCarga(sessao, exId, valor) {
-  return { ...sessao, cargas: { ...sessao.cargas, [exId]: lerCarga(valor) } };
+  const carga = lerCarga(valor), feito = sessao.porSerie?.[exId];
+  const falta = carga !== null && feito?.some((x) => x && x.carga === null);
+  return { ...sessao, cargas: { ...sessao.cargas, [exId]: carga },
+    ...(falta ? { porSerie: { ...sessao.porSerie, [exId]: feito.map((x) => (x && x.carga === null ? { ...x, carga } : x)) } } : {}) };
+}
+
+// ---------- Série por série (Sprint 17) ----------
+export const REPS_MAX = 50;
+const lerReps = (v) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n > 0 ? Math.min(999, n) : 0; };
+/** { carga, reps } limpos: carga em kg ou null; reps inteiro (0 = não informado). */
+const lerSerie = (x) => ({ carga: lerCarga(x?.carga), reps: lerReps(x?.reps) });
+const maiorCarga = (series) => series.reduce((m, s) => (s.carga !== null && (m === null || s.carga > m) ? s.carga : m), null);
+/** Corta do fim ou repete a última até ter n séries. */
+export function ajustarTamanho(series, n) {
+  const l = series.slice(0, n).map(lerSerie);
+  while (l.length < n) l.push({ ...(l[l.length - 1] || { carga: null, reps: 0 }) });
+  return l;
+}
+/** Opções do seletor de repetições: 1 a 50, mais o valor atual se for maior. */
+export function opcoesReps(atual = 0) {
+  const l = Array.from({ length: REPS_MAX }, (_, i) => i + 1);
+  return atual > REPS_MAX ? [...l, atual] : l;
+}
+
+/**
+ * Séries feitas de um exercício do histórico: [{ carga, reps }]. As reais, quando o registro tem `porSerie`;
+ * em registro antigo, as derivadas (a mesma carga e as repetições de cima da ficha em todas). Exercício por tempo: lista vazia.
+ */
+export function seriesDoExercicio(e) {
+  if (!e || e.tipo === 'tempo') return [];
+  if (Array.isArray(e.porSerie) && e.porSerie.length) return e.porSerie.map(lerSerie);
+  const carga = typeof e.carga === 'number' ? e.carga : null, reps = repsDeCima(e.reps);
+  return Array.from({ length: Math.max(0, e.seriesFeitas || 0) }, () => ({ carga, reps }));
+}
+
+/** Séries já marcadas no treino em andamento: [{ i, carga, reps }], i = posição. Marca sem detalhe (treino começado numa versão antiga) usa a carga escolhida e as repetições da ficha. */
+export function seriesDaSessao(sessao, e) {
+  if (ehTempo(e)) return [];
+  return (sessao?.feitas?.[e.id] || []).map((f, i) => (f ? { i, ...lerSerie(sessao.porSerie?.[e.id]?.[i] || { carga: sessao.cargas[e.id], reps: repsDeCima(e.reps) }) } : null)).filter(Boolean);
+}
+
+/** Corrige a carga e as repetições de uma série já marcada. Série não marcada não muda. */
+export function ajustarSerie(sessao, exId, i, feito) {
+  if (!sessao.feitas[exId]?.[i]) return sessao;
+  const l = [...(sessao.porSerie?.[exId] || sessao.feitas[exId].map(() => null))];
+  l[i] = lerSerie(feito);
+  return { ...sessao, porSerie: { ...(sessao.porSerie || {}), [exId]: l } };
+}
+
+const seriesIguais = (series) => series.every((s) => s.carga === series[0].carga && s.reps === series[0].reps);
+/** "40 × 12": uma série. Sem repetições: "40 kg"; sem carga: "12 reps". */
+const umaSerie = (s) => (s.reps ? (s.carga === null ? `${s.reps} reps` : `${numeroParaCampo(s.carga)} × ${s.reps}`) : formatarCarga(s.carga));
+/** "3 séries · 40 kg × 12" quando todas são iguais; senão "40 × 12 · 40 × 10 · 35 × 8". Vazia: "". */
+export function resumoSeries(series) {
+  if (!series.length) return '';
+  if (!seriesIguais(series)) return series.map(umaSerie).join(' · ');
+  const { carga, reps } = series[0], n = series.length === 1 ? '1 série' : `${series.length} séries`;
+  return `${n} · ${carga !== null && reps ? `${formatarCarga(carga)} × ${reps}` : umaSerie(series[0])}`;
+}
+/** Uma linha do Histórico: "3/3 séries · 40 kg", ou as séries uma a uma quando não foram iguais. */
+export function textoDoRegistro(e) {
+  const s = seriesDoExercicio(e), feitas = `${e.seriesFeitas}/${e.seriesTotal} séries`;
+  if (e.tipo === 'tempo') return `${feitas} · ${formatarValor(e.tempo, 'tempo')}`;
+  return s.length && !seriesIguais(s) ? `${feitas} · ${resumoSeries(s)}` : `${feitas} · ${formatarCarga(e.carga)}`;
+}
+
+// ---------- Notas (Sprint 17) ----------
+export const NOTA_TREINO_MAX = 280, NOTA_EXERCICIO_MAX = 140;
+/** Texto de nota numa linha só, sem sobra de espaço e no limite. Vazio vira "". */
+export function limparNota(texto, max = NOTA_TREINO_MAX) {
+  return String(texto ?? '').replace(/\s+/g, ' ').trim().slice(0, max).trim();
+}
+/** Histórico com a nota do treino `id` gravada (texto vazio apaga). */
+export function anotarTreino(historico, id, texto) {
+  const nota = limparNota(texto);
+  return historico.map((r) => { if (r.id !== id) return r; const { nota: _n, ...resto } = r; return nota ? { ...resto, nota } : resto; });
 }
 
 /** Progresso do dia: só séries de trabalho (aquecimento fora). */
@@ -325,7 +408,8 @@ export function progresso(sessao) {
 /**
  * Conclui a sessão: grava no histórico (só exercícios com ao menos uma série feita)
  * e atualiza a carga da ficha com a última usada. Não altera o estado original.
- * O registro leva o exercício feito de verdade (troca de hoje) e não leva o aquecimento.
+ * O registro leva o exercício feito de verdade (troca de hoje), a carga e as repetições de cada série (`porSerie`; `carga` é a maior),
+ * quantas séries de aquecimento foram feitas e a anotação que o exercício tinha naquele dia.
  */
 export function concluirSessao(estado, agora = new Date()) {
   const sessao = estado.sessao;
@@ -345,7 +429,13 @@ export function concluirSessao(estado, agora = new Date()) {
     if (ehTempo(e)) {
       const feitos = marcas.map((m, i) => (m ? sessao.tempos?.[e.id]?.[i] ?? e.tempo ?? TEMPO_PADRAO : null)).filter((x) => x !== null);
       reg.tipo = 'tempo'; reg.tempo = Math.max(0, ...feitos); reg.tempos = feitos;
+    } else {
+      reg.porSerie = seriesDaSessao(sessao, e).map(({ carga, reps }) => ({ carga, reps }));
+      reg.carga = maiorCarga(reg.porSerie);
     }
+    const aquecidas = (sessao.aquec?.[e.id] || []).filter(Boolean).length;
+    if (aquecidas) reg.aquecFeitas = aquecidas;
+    if (e.nota && !e.trocado) reg.nota = e.nota;
     if (e.trocado) reg.trocado = true;
     exercicios.push(reg);
   }
@@ -427,11 +517,12 @@ export function migrar(o) {
 /** Sessão em andamento com os campos do esquema 2 (aquec, tempos, trocas). */
 function normalizarSessao(s, treinos) {
   const t = treinos.find((x) => x.id === s.treinoId);
-  const out = { treinoId: s.treinoId, data: s.data, iniciadoEm: s.iniciadoEm, feitas: s.feitas, cargas: s.cargas, aquec: {}, tempos: {}, trocas: {} };
+  const out = { treinoId: s.treinoId, data: s.data, iniciadoEm: s.iniciadoEm, feitas: s.feitas, cargas: s.cargas, aquec: {}, tempos: {}, trocas: {}, porSerie: {} };
   for (const e of t?.exercicios || []) {
     const n = Array.isArray(s.feitas[e.id]) ? s.feitas[e.id].length : 0;
     out.aquec[e.id] = Array.from({ length: e.aquecimento }, (_, i) => s.aquec?.[e.id]?.[i] === true);
     out.tempos[e.id] = Array.from({ length: n }, (_, i) => (typeof s.tempos?.[e.id]?.[i] === 'number' ? s.tempos[e.id][i] : null));
+    out.porSerie[e.id] = Array.from({ length: n }, (_, i) => (s.feitas[e.id][i] && s.porSerie?.[e.id]?.[i] ? lerSerie(s.porSerie[e.id][i]) : null));
     const tr = s.trocas?.[e.id];
     if (tr && typeof tr.nome === 'string') out.trocas[e.id] = { nome: tr.nome, anim: typeof tr.anim === 'string' ? tr.anim : '', tipo: tr.tipo === 'tempo' ? 'tempo' : 'reps', tempo: tr.tipo === 'tempo' ? (tr.tempo || TEMPO_PADRAO) : null, ...(typeof tr.reps === 'string' ? { reps: tr.reps } : {}) };
   }
@@ -581,14 +672,16 @@ export function repsDeCima(reps) {
   return n ? +n[0] : 0;
 }
 
-/** Volume total de um registro: soma de carga × repetições feitas (séries feitas × reps de cima). Sem carga conta 0. */
+/** Volume total de um registro: soma de carga × repetições de cada série (registro antigo: séries feitas × reps de cima). Sem carga conta 0. */
 export function volumeTotal(registro) {
   let v = 0;
-  for (const e of registro.exercicios || []) {
-    if (typeof e.carga !== 'number' || !(e.carga > 0)) continue;
-    v += e.carga * (e.seriesFeitas || 0) * repsDeCima(e.reps);
-  }
+  for (const e of registro.exercicios || []) v += volumeDoExercicio(e);
   return Math.round(v * 100) / 100;
+}
+
+/** Volume de um exercício do registro (kg). */
+export function volumeDoExercicio(e) {
+  return Math.round(seriesDoExercicio(e).reduce((v, s) => v + (s.carga || 0) * s.reps, 0) * 100) / 100;
 }
 
 /** Séries feitas e total de um registro. */
@@ -650,12 +743,21 @@ export function iconeDoTreino(treino) {
 }
 
 // ---------- Sprint 8: treino mais inteligente ----------
+/** Repetições de baixo da faixa: "10-12" vira 10; "12" vira 12; sem número, 0. */
+const repsDeBaixo = (reps) => { const f = String(reps ?? '').match(/^\s*(\d+)\s*[-–]\s*(\d+)/); return f ? Math.min(+f[1], +f[2]) : repsDeCima(reps); };
+/** O que a última vez diz além dos números: séries diferentes entre si (`series`) e alvo não cumprido (`abaixo`: cargas diferentes ou menos repetições que o mínimo da ficha). */
+function detalheDaUltima(e) {
+  if (!Array.isArray(e.porSerie) || !e.porSerie.length || e.tipo === 'tempo') return {};
+  const s = seriesDoExercicio(e), min = repsDeBaixo(e.reps);
+  const cumpriu = s.every((x) => x.carga === s[0].carga && (!x.reps || x.reps >= min));
+  return { ...(seriesIguais(s) ? {} : { series: s }), ...(cumpriu ? {} : { abaixo: true }) };
+}
 /** Última vez que o exercício (por nome, como o histórico e os recordes) apareceu no histórico, ou null. */
 export function ultimaVez(historico, nome) {
   let melhor = null;
   for (const r of historico) for (const e of r.exercicios || []) {
     if (e.nome !== nome) continue;
-    if (!melhor || (r.concluidoEm || r.data) > (melhor.quando)) melhor = { quando: r.concluidoEm || r.data, data: r.data, carga: typeof e.carga === 'number' ? e.carga : null, seriesFeitas: e.seriesFeitas || 0, seriesTotal: e.seriesTotal || 0, ...(e.tipo === 'tempo' ? { tipo: 'tempo', tempo: typeof e.tempo === 'number' ? e.tempo : null } : {}) };
+    if (!melhor || (r.concluidoEm || r.data) > (melhor.quando)) melhor = { quando: r.concluidoEm || r.data, data: r.data, carga: typeof e.carga === 'number' ? e.carga : null, seriesFeitas: e.seriesFeitas || 0, seriesTotal: e.seriesTotal || 0, ...(e.tipo === 'tempo' ? { tipo: 'tempo', tempo: typeof e.tempo === 'number' ? e.tempo : null } : {}), ...detalheDaUltima(e) };
   }
   if (!melhor) return null;
   const { quando, ...res } = melhor;
@@ -668,10 +770,10 @@ export function dataCurta(iso) {
   return `${d}/${m}`;
 }
 
-/** Sugestão de carga em kg inteiros: +1 kg se a última foi até 20 kg, +2 kg acima disso (45 vira 47; 42,5 vira 44), se todas as séries foram feitas com carga registrada e a atual ainda é menor. Senão null. */
+/** Sugestão de carga em kg inteiros: +1 kg se a última foi até 20 kg, +2 kg acima disso (45 vira 47; 42,5 vira 44), se todas as séries foram feitas com a mesma carga, sem ficar abaixo do mínimo de repetições da ficha, e a atual ainda é menor. Senão null. */
 export function sugestaoCarga(ultima, cargaAtual = null) {
   if (!ultima || typeof ultima.carga !== 'number' || !(ultima.carga > 0)) return null;
-  if (!(ultima.seriesTotal > 0) || ultima.seriesFeitas < ultima.seriesTotal) return null;
+  if (!(ultima.seriesTotal > 0) || ultima.seriesFeitas < ultima.seriesTotal || ultima.abaixo) return null;
   const s = Math.floor(ultima.carga + (ultima.carga <= 20 ? 1 : 2));
   if (typeof cargaAtual === 'number' && cargaAtual >= s) return null;
   return s;
@@ -1202,8 +1304,16 @@ export function erroDeData(data, hoje = dataLocal()) {
 }
 const meioDia = (data) => { const [a, m, d] = data.split('-').map(Number); return new Date(a, m - 1, d, 12).toISOString(); };
 
+/** Séries de um exercício editado: as informadas série por série ou, se a carga geral mudou, a carga nova em todas. Registro antigo sem `porSerie` só ganha se for informado. */
+function porSerieEditado(e, m, feitas) {
+  if (Array.isArray(m.porSerie)) return ajustarTamanho(m.porSerie, feitas);
+  if (!Array.isArray(e.porSerie) || !e.porSerie.length) return null;
+  const atual = e.porSerie.map(lerSerie), carga = m.carga === undefined ? maiorCarga(atual) : lerCarga(m.carga);
+  return ajustarTamanho(carga === maiorCarga(atual) ? atual : atual.map((s) => ({ ...s, carga })), feitas);
+}
+
 /**
- * Edita um registro do histórico: data, e por exercício (por posição) séries feitas e carga. Devolve o registro novo (o original não muda).
+ * Edita um registro do histórico: data, e por exercício (por posição) séries feitas, carga e, se vier, `porSerie`. Devolve o registro novo (o original não muda).
  * Exercício que fica com 0 séries sai do registro (como ao concluir um treino); sem nenhum exercício, lança erro. Mudar a data move
  * junto o início e a conclusão (a duração e a ordem se mantêm). Marca `editadoEm`. Lança Error em português se algo estiver errado.
  */
@@ -1218,7 +1328,10 @@ export function editarRegistro(registro, { data, exercicios = [] }, agora = new 
     if (e.tipo === 'tempo') {
       novo.tempos = (Array.isArray(e.tempos) ? e.tempos : []).slice(0, feitas);
       if (novo.tempos.length) novo.tempo = Math.max(...novo.tempos);
-    } else if (m.carga !== undefined) novo.carga = lerCarga(m.carga);
+    } else {
+      const ps = porSerieEditado(e, m, feitas);
+      if (ps) { novo.porSerie = ps; novo.carga = maiorCarga(ps); } else if (m.carga !== undefined) novo.carga = lerCarga(m.carga);
+    }
     lista.push(novo);
   });
   if (!lista.length) throw new Error('Marque ao menos uma série feita.');
@@ -1237,7 +1350,7 @@ export function substituirRegistro(historico, id, novo) { return historicoOrdena
 export function removerRegistro(historico, id) { return historico.filter((r) => r.id !== id); }
 
 /**
- * Treino esquecido: monta o registro de um dia da ficha feito numa data passada. marcas = [{ exId, seriesFeitas, carga }] (um por exercício da ficha).
+ * Treino esquecido: monta o registro de um dia da ficha feito numa data passada. marcas = [{ exId, seriesFeitas, carga, porSerie? }] (um por exercício da ficha).
  * Exercício sem série feita fica de fora; sem nenhum, lança erro. Não mexe na ficha. Sem início (a duração aparece como "—") e marcado `editadoEm`.
  */
 export function registroPassado(treino, { data, marcas = [] }, agora = new Date(), hoje = dataLocal(agora)) {
@@ -1249,6 +1362,7 @@ export function registroPassado(treino, { data, marcas = [] }, agora = new Date(
     if (!feitas) continue;
     const reg = { exId: e.id, nome: e.nome, anim: e.anim, seriesFeitas: feitas, seriesTotal: total, reps: e.reps, carga: ehTempo(e) ? null : lerCarga(m.carga) };
     if (ehTempo(e)) { reg.tipo = 'tempo'; reg.tempo = e.tempo ?? TEMPO_PADRAO; reg.tempos = Array.from({ length: feitas }, () => reg.tempo); }
+    else if (Array.isArray(m.porSerie)) { reg.porSerie = ajustarTamanho(m.porSerie, feitas); reg.carga = maiorCarga(reg.porSerie); }
     exercicios.push(reg);
   }
   if (!exercicios.length) throw new Error('Marque ao menos uma série feita.');

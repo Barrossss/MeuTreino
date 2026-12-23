@@ -73,7 +73,7 @@ test('aquecimento: 0 a 3, aparece na sessão e fica fora de progresso, marcas, v
   const reg = e.historico[0].exercicios[0];
   assert.equal(reg.seriesFeitas, 1); assert.equal(reg.seriesTotal, 3, 'o total só tem séries de trabalho');
   assert.equal(L.volumeTotal(e.historico[0]), 50 * 1 * 10, 'volume sem o aquecimento');
-  assert.equal(JSON.stringify(e.historico[0]).includes('aquec'), false, 'nada de aquecimento no histórico');
+  assert.equal(reg.aquecFeitas, 2, 'o histórico guarda só quantas foram feitas (0.16.0)');
   assert.deepEqual(L.ultimaVez(e.historico, 'Ex a'), { data: e.historico[0].data, carga: 50, seriesFeitas: 1, seriesTotal: 3 });
   assert.equal(L.sugestaoCarga(L.ultimaVez(e.historico, 'Ex a'), 50), null, 'séries incompletas: sem sugestão');
   assert.equal(L.recordesDoDia(e.historico, e.historico[0]).length, 0);

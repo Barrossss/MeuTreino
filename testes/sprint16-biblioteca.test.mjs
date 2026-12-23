@@ -5,7 +5,8 @@ import * as L from '../app/js/logica.js';
 import * as B from '../app/js/biblioteca.js';
 
 const lerJson = (c) => JSON.parse(readFileSync(new URL(c, import.meta.url), 'utf8'));
-const cat = lerJson('../app/dados/biblioteca.json').exercicios;
+const grupos = lerJson('../app/dados/grupos.json');
+const cat = B.comGrupos(lerJson('../app/dados/biblioteca.json').exercicios, grupos); // como o app monta (grupos de grupos.json, 0.16.0)
 const guia = lerJson('../app/dados/como-fazer.json');
 
 test('catálogo: todo anim existe em app/animacoes e tem "Como fazer?"', () => {
@@ -18,7 +19,7 @@ test('catálogo: campos válidos, ids únicos, sem remada-articulada e nenhuma a
   const ids = new Set(), anims = new Set();
   for (const e of cat) {
     assert.ok(e.id && e.nome && e.anim); assert.ok(!ids.has(e.id)); ids.add(e.id);
-    assert.ok(e.grupo.length >= 1 && e.grupo.every((g) => B.GRUPOS.includes(g)), e.id);
+    assert.ok(e.grupo.length >= 1 && e.grupo.every((g) => grupos.grupos.includes(g)), e.id);
     assert.ok(B.EQUIPAMENTOS.includes(e.equipamento), e.id);
     assert.ok(Number.isInteger(e.series) && e.series >= 1 && typeof e.reps === 'string');
     for (const a of [e.anim, e.animMasc].filter(Boolean)) { assert.ok(!a.includes('remada-articulada')); assert.ok(!anims.has(a), 'repetida ' + a); anims.add(a); }
@@ -45,7 +46,7 @@ test('busca: sem acento nem maiúscula; filtro por grupo; combinados', () => {
   const peito = B.filtrarBiblioteca(cat, { grupo: 'Peito' });
   assert.ok(peito.length >= 4 && peito.every((e) => e.grupo.includes('Peito')));
   assert.deepEqual(B.filtrarBiblioteca(cat, { grupo: 'Peito', busca: 'voador' }).map((e) => e.id), ['voador']);
-  assert.deepEqual(B.gruposUsados(cat), B.GRUPOS); // todo grupo tem exercício
+  assert.deepEqual(B.gruposUsados(cat, grupos.grupos), grupos.grupos); // todo grupo tem exercício
 });
 test('exercicioDaBiblioteca: séries/reps padrão, anim pela ficha, prancha por tempo, passa no normalizarExercicio', () => {
   const lp = cat.find((e) => e.id === 'leg-press-45');

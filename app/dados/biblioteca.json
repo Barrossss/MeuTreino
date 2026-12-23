@@ -5,7 +5,6 @@
    "nome": "Leg press 45°",
    "anim": "leg-press-45",
    "animMasc": "masc/leg-press-45",
-   "grupo": [ "Quadríceps", "Glúteo" ],
    "equipamento": "Máquina",
    "series": 3,
    "reps": "10-12"
@@ -14,7 +13,6 @@
    "id": "agachamento-smith",
    "nome": "Agachamento no smith",
    "anim": "agachamento-smith",
-   "grupo": [ "Quadríceps", "Glúteo" ],
    "equipamento": "Smith",
    "series": 3,
    "reps": "10-12"
@@ -23,7 +21,6 @@
    "id": "agachamento-hack",
    "nome": "Agachamento no hack",
    "anim": "masc/agachamento-hack",
-   "grupo": [ "Quadríceps", "Glúteo" ],
    "equipamento": "Máquina",
    "series": 3,
    "reps": "10-12"
@@ -32,7 +29,6 @@
    "id": "agachamento-sumo",
    "nome": "Agachamento sumô com halter",
    "anim": "agachamento-sumo",
-   "grupo": [ "Quadríceps", "Glúteo" ],
    "equipamento": "Halteres",
    "series": 3,
    "reps": "10-12"
@@ -41,7 +37,6 @@
    "id": "cadeira-extensora",
    "nome": "Cadeira extensora",
    "anim": "cadeira-extensora",
-   "grupo": [ "Quadríceps" ],
    "equipamento": "Máquina",
    "series": 3,
    "reps": "10-12"
@@ -50,7 +45,6 @@
    "id": "afundo-halteres",
    "nome": "Passada/afundo com halteres",
    "anim": "afundo-halteres",
-   "grupo": [ "Quadríceps", "Glúteo" ],
    "equipamento": "Halteres",
    "series": 3,
    "reps": "10-12"
@@ -60,7 +54,6 @@
    "nome": "Mesa flexora",
    "anim": "mesa-flexora",
    "animMasc": "masc/mesa-flexora",
-   "grupo": [ "Posterior" ],
    "equipamento": "Máquina",
    "series": 3,
    "reps": "10-12"
@@ -69,7 +62,6 @@
    "id": "stiff-barra",
    "nome": "Stiff com barra",
    "anim": "stiff-barra",
-   "grupo": [ "Posterior", "Glúteo" ],
    "equipamento": "Barra",
    "series": 3,
    "reps": "10-12"
@@ -78,7 +70,6 @@
    "id": "elevacao-pelvica",
    "nome": "Elevação pélvica na máquina",
    "anim": "elevacao-pelvica",
-   "grupo": [ "Glúteo" ],
    "equipamento": "Máquina",
    "series": 3,
    "reps": "10-12"
@@ -87,7 +78,6 @@
    "id": "abducao-maquina",
    "nome": "Abdução na máquina",
    "anim": "abducao-maquina",
-   "grupo": [ "Glúteo" ],
    "equipamento": "Máquina",
    "series": 3,
    "reps": "10-12"
@@ -96,7 +86,6 @@
    "id": "coice-maquina",
    "nome": "Coice na máquina",
    "anim": "coice-maquina",
-   "grupo": [ "Glúteo" ],
    "equipamento": "Máquina",
    "series": 3,
    "reps": "10-12"
@@ -106,7 +95,6 @@
    "nome": "Panturrilha em pé",
    "anim": "panturrilha-em-pe",
    "animMasc": "masc/panturrilha-em-pe",
-   "grupo": [ "Panturrilha" ],
    "equipamento": "Máquina",
    "series": 3,
    "reps": "12-15"
@@ -115,7 +103,6 @@
    "id": "panturrilha-sentada",
    "nome": "Panturrilha sentada",
    "anim": "panturrilha-sentada",
-   "grupo": [ "Panturrilha" ],
    "equipamento": "Máquina",
    "series": 3,
    "reps": "12-15"
@@ -124,7 +111,6 @@
    "id": "abdominal-solo",
    "nome": "Abdominal no solo",
    "anim": "abdominal-solo",
-   "grupo": [ "Abdome" ],
    "equipamento": "Peso do corpo",
    "series": 3,
    "reps": "15-20"
@@ -133,7 +119,6 @@
    "id": "prancha",
    "nome": "Prancha",
    "anim": "prancha",
-   "grupo": [ "Abdome" ],
    "equipamento": "Peso do corpo",
    "series": 3,
    "reps": "30 s",
@@ -144,7 +129,6 @@
    "id": "supino-maquina",
    "nome": "Supino na máquina",
    "anim": "supino-maquina",
-   "grupo": [ "Peito", "Tríceps" ],
    "equipamento": "Máquina",
    "series": 3,
    "reps": "10-12"
@@ -153,7 +137,6 @@
    "id": "supino-inclinado-halteres",
    "nome": "Supino inclinado com halteres",
    "anim": "masc/supino-inclinado-halteres",
-   "grupo": [ "Peito", "Ombro", "Tríceps" ],
    "equipamento": "Halteres",
    "series": 3,
    "reps": "10-12"
@@ -162,7 +145,6 @@
    "id": "voador",
    "nome": "Voador",
    "anim": "masc/voador",
-   "grupo": [ "Peito" ],
    "equipamento": "Máquina",
    "series": 3,
    "reps": "10-12"
@@ -171,7 +153,6 @@
    "id": "crossover-polia-alta",
    "nome": "Crossover polia alta",
    "anim": "masc/crossover-polia-alta",
-   "grupo": [ "Peito" ],
    "equipamento": "Polia",
    "series": 3,
    "reps": "10-12"
@@ -180,7 +161,6 @@
    "id": "crossover-polia-baixa",
    "nome": "Crossover polia baixa",
    "anim": "masc/crossover-polia-baixa",
-   "grupo": [ "Peito" ],
    "equipamento": "Polia",
    "series": 3,
    "reps": "10-12"
@@ -190,7 +170,6 @@
    "nome": "Puxada frontal aberta",
    "anim": "puxada-frontal",
    "animMasc": "masc/puxada-frontal-aberta",
-   "grupo": [ "Costas", "Bíceps" ],
    "equipamento": "Máquina",
    "series": 3,
    "reps": "10-12"
@@ -200,7 +179,6 @@
    "nome": "Remada baixa com triângulo",
    "anim": "remada-baixa",
    "animMasc": "masc/remada-baixa-triangulo",
-   "grupo": [ "Costas", "Bíceps" ],
    "equipamento": "Polia",
    "series": 3,
    "reps": "10-12"
@@ -209,7 +187,6 @@
    "id": "remada-serrote",
    "nome": "Remada serrote",
    "anim": "masc/remada-serrote",
-   "grupo": [ "Costas", "Bíceps" ],
    "equipamento": "Halteres",
    "series": 3,
    "reps": "10-12"
@@ -218,7 +195,6 @@
    "id": "crucifixo-invertido",
    "nome": "Crucifixo invertido",
    "anim": "masc/crucifixo-invertido",
-   "grupo": [ "Ombro", "Costas" ],
    "equipamento": "Halteres",
    "series": 3,
    "reps": "10-12"
@@ -227,7 +203,6 @@
    "id": "encolhimento-halteres",
    "nome": "Encolhimento com halteres",
    "anim": "masc/encolhimento-halteres",
-   "grupo": [ "Ombro", "Costas" ],
    "equipamento": "Halteres",
    "series": 3,
    "reps": "10-12"
@@ -236,7 +211,6 @@
    "id": "desenvolvimento-halteres",
    "nome": "Desenvolvimento com halteres",
    "anim": "masc/desenvolvimento-halteres",
-   "grupo": [ "Ombro", "Tríceps" ],
    "equipamento": "Halteres",
    "series": 3,
    "reps": "10-12"
@@ -246,7 +220,6 @@
    "nome": "Elevação lateral",
    "anim": "elevacao-lateral",
    "animMasc": "masc/elevacao-lateral",
-   "grupo": [ "Ombro" ],
    "equipamento": "Halteres",
    "series": 3,
    "reps": "10-12"
@@ -256,7 +229,6 @@
    "nome": "Elevação frontal",
    "anim": "elevacao-frontal",
    "animMasc": "masc/elevacao-frontal",
-   "grupo": [ "Ombro" ],
    "equipamento": "Halteres",
    "series": 3,
    "reps": "10-12"
@@ -266,7 +238,6 @@
    "nome": "Rosca na polia com barra W",
    "anim": "biceps-polia",
    "animMasc": "masc/rosca-polia-barra-w",
-   "grupo": [ "Bíceps" ],
    "equipamento": "Polia",
    "series": 3,
    "reps": "10-12"
@@ -275,7 +246,6 @@
    "id": "rosca-martelo",
    "nome": "Rosca martelo",
    "anim": "masc/rosca-martelo",
-   "grupo": [ "Bíceps" ],
    "equipamento": "Halteres",
    "series": 3,
    "reps": "10-12"
@@ -285,7 +255,6 @@
    "nome": "Tríceps na polia com barra W",
    "anim": "triceps-polia",
    "animMasc": "masc/triceps-polia-barra-w",
-   "grupo": [ "Tríceps" ],
    "equipamento": "Polia",
    "series": 3,
    "reps": "10-12"
@@ -294,7 +263,6 @@
    "id": "triceps-frances-polia",
    "nome": "Tríceps francês na polia",
    "anim": "masc/triceps-frances-polia",
-   "grupo": [ "Tríceps" ],
    "equipamento": "Polia",
    "series": 3,
    "reps": "10-12"

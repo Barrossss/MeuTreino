@@ -1,7 +1,8 @@
 // Biblioteca de exercícios (Sprint 16): funções puras. O catálogo vem de dados/biblioteca.json.
 // Sem acesso à tela nem ao localStorage: quem usa (app.js) carrega o JSON e chama estas funções.
+// Os grupos musculares vêm só de dados/grupos.json (Sprint 17): o catálogo não repete essa informação.
+import { gruposDoExercicio, OUTROS } from './musculos.js';
 
-export const GRUPOS = ['Peito', 'Costas', 'Ombro', 'Bíceps', 'Tríceps', 'Quadríceps', 'Posterior', 'Glúteo', 'Panturrilha', 'Abdome'];
 export const EQUIPAMENTOS = ['Máquina', 'Polia', 'Halteres', 'Barra', 'Peso do corpo', 'Smith'];
 
 /** Minúsculas e sem acento, para a busca não diferenciar "Bíceps" de "biceps". */
@@ -14,15 +15,23 @@ export function animDaFicha(ex, ficha = 'feminina') {
   return ficha === 'masculina' && ex.animMasc ? ex.animMasc : ex.anim;
 }
 
+/** Catálogo com o `grupo` de cada exercício (principal primeiro), tirado de grupos.json. Sem os dados, a lista fica vazia e a Biblioteca abre assim mesmo. */
+export function comGrupos(lista, dados) {
+  return (lista || []).map((e) => {
+    const g = dados ? gruposDoExercicio(e, dados) : { principal: OUTROS, secundarios: [] };
+    return { ...e, grupo: g.principal === OUTROS ? [] : [g.principal, ...g.secundarios] };
+  });
+}
+
 /** Filtra o catálogo por texto (nome, sem acento) e por grupo muscular (vazio = todos). Mantém a ordem do catálogo. */
 export function filtrarBiblioteca(lista, { busca = '', grupo = '' } = {}) {
   const q = semAcento(busca);
   return (lista || []).filter((e) => (!grupo || e.grupo.includes(grupo)) && (!q || semAcento(e.nome).includes(q)));
 }
 
-/** Grupos que têm ao menos um exercício, na ordem fixa de GRUPOS. */
-export function gruposUsados(lista) {
-  return GRUPOS.filter((g) => (lista || []).some((e) => e.grupo.includes(g)));
+/** Grupos que têm ao menos um exercício, na ordem de `ordem` (a lista de grupos.json). */
+export function gruposUsados(lista, ordem) {
+  return (ordem || []).filter((g) => (lista || []).some((e) => e.grupo.includes(g)));
 }
 
 /** O exercício já está no dia? Compara pela animação (as duas versões) ou pelo nome. */
