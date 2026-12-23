@@ -3,7 +3,7 @@
 // alavanca com pivô no meio. A plataforma descreve uma elipse; quando ela vai para a frente,
 // a mão do mesmo lado vem para trás. Os pés ficam inteiros nas plataformas.
 import { THREE, DEG, M, v, rbox, box, cyl, between, esticar, mesh } from '../base.js';
-import { MC, EX, rotX, prepararCorpo, alturaTornozelo, calcar, quadril, torcer, mao, pintarMasc, tubo, camera,
+import { MC, EX, rotX, prepararCorpo, alturaTornozelo, calcar, quadril, torcer, prepararMaos, empunhar, pintarMasc, tubo, camera,
   flexaoJoelho, solaMundo, distPlano, folgaBracos } from '../equipamentos-cardio.js';
 
 const VOLTAS = 2;
@@ -27,6 +27,8 @@ export function criar({ personagem, id = 'cardio-eliptico' } = {}) {
       b.sombra(2.5, [0, 0.7, -0.1]);
       const prep = prepararCorpo(b);
       if (personagem) pintarMasc(b, prep, ['quadriceps', 'gluteo']);
+      prepararMaos(b, prep);
+      const RG = 0.0235;                                     // raio da empunhadura
       const k = prep.L / 0.876;
       const R = 0.205 * k;                                    // manivela: passada de ~40 cm
       const OY = 1.12 * k;                                    // altura do pivô
@@ -120,7 +122,7 @@ export function criar({ personagem, id = 'cardio-eliptico' } = {}) {
         for (const z of [-0.09, 0.09]) plat.add(rbox(0.045, 0.030, 0.045, 0.01, M.gray, 0, -0.035, z));
         const baixo = between(v(0, 0, 0), v(0, LB, 0), 0.022, M.white);
         const cima = between(v(0, 0, 0), v(0, LT, 0), 0.022, M.white);
-        const pega = cyl(0.027, 0.17, M.pad, 'y');
+        const pega = cyl(RG, 0.17, M.pad, 'y');
         const topo = mesh(new THREE.SphereGeometry(0.023, 16, 12), M.pad);
         const cubo = cyl(0.040, 0.055, M.white, 'x');
         scene.add(manivela, pino, haste, junta, luva, plat, baixo, cima, pega, topo, cubo);
@@ -135,10 +137,9 @@ export function criar({ personagem, id = 'cardio-eliptico' } = {}) {
       const maoEm = (q, s) => {
         const cimaDir = v(0, Math.cos(q.psi + curva), -Math.sin(q.psi + curva));
         const g = v(s * HX, OY, OZ).addScaledVector(cimaDir, LT - 0.085);
-        const dedos = v(-s * 0.55, 0, 0.84).normalize();
-        const punho = g.clone().add(v(s * 0.034, -0.012, 0)).addScaledVector(dedos, -0.058);
-        return { g, cimaDir, dedos, punho };
+        return { g, cimaDir };
       };
+      const alvos = {};
 
       const pose = (u) => {
         const c = 2 * Math.PI * VOLTAS * u;
@@ -176,8 +177,9 @@ export function criar({ personagem, id = 'cardio-eliptico' } = {}) {
 
           b.perna(l, tornozeloDe(q, s), v(s * 0.04, 0, 1));
           calcar(b, prep, l, q.pitch, 0);
-          b.braco(l, m.punho, v(s * 0.55, -0.8, -0.5));
-          mao(b, l, { dedos: m.dedos, polegar: m.cimaDir, eixo: m.cimaDir, giro: -s, curva: [50, 115, 170] });
+          // mão fechada em volta da haste, palma virada para dentro
+          alvos[l] = empunhar(b, prep, l, { centro: m.g, eixo: m.cimaDir, raio: RG, palmaPara: v(-s, 0, 0),
+            polo: v(s * 0.55, -0.8, -0.5), dir0: v(-s * 0.15, 0, 1) }).punho;
         }
         scene.updateMatrixWorld(true);
       };
@@ -189,7 +191,9 @@ export function criar({ personagem, id = 'cardio-eliptico' } = {}) {
           const l = b.lado(s), q = lado(teta(u) + (s > 0 ? 0 : Math.PI)), m = maoEm(q, s);
           const sola = solaMundo(prep, l);
           r[l] = { folgaPlat: distPlano(sola, q.piso, q.n), erro: wp('foot_' + l).distanceTo(tornozeloDe(q, s)), joelho: flexaoJoelho(b, l),
-            punho: wp('hand_' + l).distanceTo(m.punho), pz: q.piso.z, py: q.piso.y, mz: m.g.z, incl: q.pitch,
+            punho: wp('hand_' + l).distanceTo(alvos[l]),
+            pontaDedo: wp('middle_04_leaf_' + l).sub(m.g).cross(m.cimaDir).length(), pontaPolegar: wp('thumb_04_leaf_' + l).sub(m.g).cross(m.cimaDir).length(),
+            punhoDobra: wp('middle_01_' + l).sub(wp('hand_' + l)).angleTo(wp('hand_' + l).sub(wp('lowerarm_' + l))) / DEG, pz: q.piso.z, py: q.piso.y, mz: m.g.z, incl: q.pitch,
             sobra: [Math.min(...sola.map((p) => p.z)) - q.piso.z, Math.max(...sola.map((p) => p.z)) - q.piso.z] };
         }
         return r;
