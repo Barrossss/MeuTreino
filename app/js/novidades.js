@@ -4,6 +4,7 @@ export const NOVIDADES = [
     'Aparência e conforto, em Mais: tema claro, escuro ou igual ao celular.',
     'Escolha a cor de destaque do app.',
     'Tamanho do texto: normal, grande ou maior.',
+    'O botão de voltar acompanha a rolagem.',
     'Deslize na animação para ir ao próximo exercício.',
     'Botões de menos e mais ao lado da carga.',
     'Som do descanso: três sons, três volumes e contagem em 3, 2, 1.',

@@ -1569,6 +1569,11 @@ await passo('Deslizar na animação troca de exercício; arrastar pouco ou na ve
   await arrasta(-30, 0); await arrasta(-70, 160); if (await js('location.hash') !== h0) throw new Error('trocou sem querer'); await arrasta(120, 0); if (await js('location.hash') !== h0) throw new Error('não há anterior ao primeiro'); await arrasta(-140, 10); await ate(tem('h1', nomes[1]), 'próximo'); await arrasta(140, -10); await ate(tem('h1', nomes[0]), 'anterior');
 });
 
+await passo('Cabeçalho com "voltar" fica à vista ao rolar', async () => {
+  await seed(Array.from({ length: 6 }, (_, i) => registro('f' + i, diasAtras(i + 1), 40))); await recarregar(); await pagina('#/analises'); await ate('document.querySelector("#an-habitos")', 'análises'); await parado(); await js('document.querySelector("#tela").scrollTop = 900; 0'); await esperar(200);
+  const r = await js('(() => { const b = document.querySelector("#tela .topo a").getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return { topo: b.top, livre: !!e?.closest(".topo") }; })()'); if (r.topo < -1 || r.topo > 80 || !r.livre) throw new Error(JSON.stringify(r)); await foto('c-cabecalho'); await tocar('#tela .topo a'); await ate(tem('h1', 'Progresso'), 'voltou');
+});
+
 await passo('Nenhum confirm()/alert() nativo no app', async () => {
   const src = fs.readdirSync(new URL('../app/js/', import.meta.url)).map((f) => fs.readFileSync(new URL('../app/js/' + f, import.meta.url), 'utf8')).join('\n').split('\n').filter((l) => !l.trim().startsWith('//'));
   const achou = src.filter((l) => /(^|[^.\w])(confirm|alert|prompt)\s*\(|window\.(confirm|alert|prompt)\b/.test(l.replace(/\/\/.*$/, '')));

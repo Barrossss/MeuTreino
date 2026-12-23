@@ -706,3 +706,5 @@ button.g-voltar{width:100%;min-height:72px;text-align:left;color:var(--txt);back
 .carga-passos button{position:relative;width:40px;min-width:40px;height:44px;min-height:44px;padding:0;font-size:1.176rem}
 .carga-passos select{background-image:none!important;padding:0 2px!important;text-align:center;text-align-last:center}
 .deslizavel{touch-action:pan-y;user-select:none;-webkit-user-select:none}.deslizavel img{-webkit-user-drag:none;pointer-events:none}
+/* "Voltar" sempre à mão: o cabeçalho das telas internas acompanha a rolagem */
+#tela:not(.ex-fit)>.topo{position:sticky;top:calc(-14px - env(safe-area-inset-top));z-index:5;background:var(--fundo);margin:-6px -4px 6px;padding:6px 4px;border-radius:0 0 12px 12px}
