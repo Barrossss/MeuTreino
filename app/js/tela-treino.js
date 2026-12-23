@@ -333,6 +333,7 @@ export function telaExercicio(r) {
     const res = L.alternarSerie(ss, e.id, i, tempo ? L.tempoDaSerie(cronDecorrido(c), e.tempo) : null, tempo ? null : L.repsDeCima(e.reps));
     estado.sessao = res.sessao; salvar();
     recemMarcada = res.marcada ? e.id + ':' + i : null;
+    if (res.marcada && estado.config.som) navigator.vibrate?.(25); // confirma no dedo (o iPhone não deixa sites vibrarem)
     if (tempo) cron = null;
     if (res.marcada) {
       const passo = L.passoDepoisDeMarcar(t.exercicios, estado.sessao, e.id);

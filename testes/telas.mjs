@@ -1587,6 +1587,11 @@ await passo('Hora prevista para acabar aparece com o treino em andamento', async
   await seed([]); await recarregar(); await pagina('#/dia/dia-1'); await ate('document.querySelector("#dia-feitas")', 'dia'); if (await js(tem('#dia-feitas', 'Termina'))) throw new Error('antes de começar não mostra'); await tocar('a.ex-link'); await ate('document.querySelector(".serie")', 'exercício'); await tocar('.serie'); await pagina('#/dia/dia-1'); await ate('/Termina por volta das \\d\\d:\\d\\d/.test(document.querySelector("#dia-feitas")?.innerText || "")', 'hora prevista'); await parado(); await foto('c-termino');
 });
 
+await passo('Vibração curta ao marcar, e nenhuma com som e vibração desligados', async () => {
+  await seed([]); await recarregar(); await js("window.__vib = []; navigator.vibrate = (x) => { window.__vib.push(x); return true; }; 0"); await pagina('#/dia/dia-1'); await ate(tem('button', 'Concluir treino'), 'dia'); await tocar('a.ex-link'); await ate('document.querySelector(".serie")', 'exercício'); await tocar('.serie'); if (await js('JSON.stringify(window.__vib)') !== '[25]') throw new Error(await js('JSON.stringify(window.__vib)'));
+  await seed([], 'e.config.som = false;'); await recarregar(); await js("window.__vib = []; navigator.vibrate = (x) => { window.__vib.push(x); return true; }; 0"); await ate('document.querySelector("#tela").children.length', 'app'); await pagina('#/dia/dia-1'); await ate(tem('button', 'Concluir treino'), 'dia'); await tocar('a.ex-link'); await ate('document.querySelector(".serie")', 'exercício'); await tocar('.serie'); if (await js('window.__vib.length')) throw new Error('vibrou desligado');
+});
+
 await passo('Nenhum confirm()/alert() nativo no app', async () => {
   const src = fs.readdirSync(new URL('../app/js/', import.meta.url)).map((f) => fs.readFileSync(new URL('../app/js/' + f, import.meta.url), 'utf8')).join('\n').split('\n').filter((l) => !l.trim().startsWith('//'));
   const achou = src.filter((l) => /(^|[^.\w])(confirm|alert|prompt)\s*\(|window\.(confirm|alert|prompt)\b/.test(l.replace(/\/\/.*$/, '')));
