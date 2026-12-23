@@ -1,6 +1,6 @@
 # Manual do MeuTreino
 
-Vale para a versão 0.25.0. O número da sua versão aparece em **Mais → Sobre o app**.
+Vale para a versão 0.26.0. O número da sua versão aparece em **Mais → Sobre o app**.
 
 ## Seus dados
 Tudo fica **só no seu iPhone**: fichas, histórico, peso, notas e nome. Nada vai para a internet. O app guarda sozinho uma cópia por dia, mas ela também fica no aparelho. A única proteção contra perder o iPhone ou apagar o app é o **backup em arquivo** (veja em *Mais*). Salve um de vez em quando.
@@ -66,6 +66,7 @@ Duração, séries, volume (carga × repetições somadas), recordes, conquistas
 - **Restaurar…**: aparece quando o app guardou uma cópia antes de atualizar, trocar a ficha ou importar.
 - **Exportar histórico (planilha)**: abre no Numbers ou no Excel, com uma linha por série. Leva as suas notas; não leva nome nem peso corporal. Não serve como backup.
 - **Meta semanal**, **som e vibração**, **manter a tela acesa** e **modo uma mão** (botões na metade de baixo da tela).
+- **Ajuda**: respostas curtas, com busca.
 - **O que há de novo**: as novidades de cada versão.
 - **Zona de risco**: apaga tudo, com duas confirmações.
 

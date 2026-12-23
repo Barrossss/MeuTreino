@@ -113,6 +113,9 @@ Motivo: reinstalar o app na tela de início apaga o armazenamento no iOS; quem n
 - **Calendário** (`js/agenda.js`, .ics). Falta conferir no iPhone como o Calendário abre o arquivo a partir do app instalado.
 - **Evolução em repetições** para exercícios sem carga.
 
+## Sprint 27: primeiros passos (0.26.0)
+- **Instalar o app** (`comoInstalar`), **Ajuda** (`js/ajuda.js`: atualizar ao mudar nome de botão) e **resumo completo**.
+
 ## Depois, só quando o usuário pedir ou decidir
 - Efeito Liquid Glass.
 - Versão oficial da academia: nome e logo da PulseOn. É decisão do usuário e do dono.

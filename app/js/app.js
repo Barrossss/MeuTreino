@@ -13,10 +13,11 @@ import * as CP from './copias.js';
 import * as AN from './analises.js';
 import * as MO from './montador.js';
 import * as AG from './agenda.js';
+import * as AJ from './ajuda.js';
 
 const CHAVE = 'meutreino:v1';
 const CHAVE_BACKUP = 'meutreino:ultimo-backup'; // AAAA-MM-DD do último backup exportado (fora do estado: o esquema não muda)
-const VERSAO_APP = '0.25.0'; // mostrada em Mais > Sobre
+const VERSAO_APP = '0.26.0'; // mostrada em Mais > Sobre
 const CHAVE_BACKUP_EM = 'meutreino:ultimo-backup-em'; // instante (ISO) do último backup: separa o que é novo depois dele
 const CHAVE_CARTAO = 'meutreino:cartao-backup-dispensado'; // AAAA-MM-DD em que o cartão de Hoje foi dispensado (some por 3 dias)
 const CHAVE_COPIA = 'meutreino-copia-atualizacao'; // última cópia de segurança feita antes de atualizar (só uma)
@@ -268,12 +269,12 @@ function desenhar(animar = false) {
   if (r[0] === 'backup') { irSemHistorico(['mais']); return; } // a antiga tela de Backup virou a página Mais
   const prog = L.rotaProgresso(r[0], opcaoProgresso);
   if (prog.progresso && !detalheDoHistorico) opcaoProgresso = prog.opcao; // lembra a última opção usada (o exercício aberto pelo Histórico não conta: voltar cai no Histórico)
-  abaAtual = prog.progresso ? 'progresso' : ({ '': 'hoje', dia: 'hoje', ex: 'hoje', guiado: 'hoje', fichas: 'fichas', 'montar-ficha': 'fichas', 'compartilhar-ficha': 'fichas', 'importar-ficha': 'fichas', mais: 'mais', resumo: 'progresso', recordes: 'progresso', calendario: 'progresso', editar: 'progresso', 'treino-passado': 'progresso', peso: 'progresso', conquistas: 'progresso', analises: 'progresso' }[r[0]] || 'hoje');
+  abaAtual = prog.progresso ? 'progresso' : ({ '': 'hoje', dia: 'hoje', ex: 'hoje', guiado: 'hoje', fichas: 'fichas', 'montar-ficha': 'fichas', ajuda: 'mais', 'compartilhar-ficha': 'fichas', 'importar-ficha': 'fichas', mais: 'mais', resumo: 'progresso', recordes: 'progresso', calendario: 'progresso', editar: 'progresso', 'treino-passado': 'progresso', peso: 'progresso', conquistas: 'progresso', analises: 'progresso' }[r[0]] || 'hoje');
   marcarAba();
   const semNome = !L.nomeValido(estado.nome); // sem nome o app fica bloqueado na tela do nome
   const semFicha = !semNome && L.precisaEscolherFicha(estado); // depois do nome, na 1ª abertura, a pessoa escolhe a ficha
   document.body.classList.toggle('sem-nome', semNome || semFicha);
-  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, guiado: telaGuiado, progresso: telaProgresso, historico: telaProgresso, evolucao: telaProgresso, fichas: telaFichas, 'compartilhar-ficha': telaCompartilharFicha, 'importar-ficha': telaImportarFicha, mais: telaMais, resumo: telaResumo, recordes: telaRecordes, calendario: telaProgresso, editar: telaEditar, 'treino-passado': telaTreinoPassado, peso: telaPeso, conquistas: telaConquistas, analises: telaAnalises, 'montar-ficha': telaMontarFicha };
+  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, guiado: telaGuiado, progresso: telaProgresso, historico: telaProgresso, evolucao: telaProgresso, fichas: telaFichas, 'compartilhar-ficha': telaCompartilharFicha, 'importar-ficha': telaImportarFicha, mais: telaMais, resumo: telaResumo, recordes: telaRecordes, calendario: telaProgresso, editar: telaEditar, 'treino-passado': telaTreinoPassado, peso: telaPeso, conquistas: telaConquistas, analises: telaAnalises, 'montar-ficha': telaMontarFicha, ajuda: telaAjuda };
   const pedida = dirPedida; dirPedida = null;
   pararTempoTotal();
   rotaVista = r[0]; hashVisto = location.hash;
@@ -403,6 +404,7 @@ function anelProgresso(feitas, total) {
 function telaInicio() {
   limparSessaoVelha();
   tela.append(h('h1', {}, L.saudacao(estado.nome)), h('p', { class: 'sub' }, 'Selecione o seu dia de treino'));
+  tela.append(cartaoInstalar());
   if (estado.treinos.length) tela.append(cartaoMeta());
   if (!estado.treinos.length) {
     tela.append(h('div', { class: 'vazio' }, 'Nenhum treino cadastrado.'), h('a', { class: 'btn grande', href: '#/fichas' }, 'Criar fichas'));
@@ -432,6 +434,33 @@ function telaInicio() {
     h('div', { class: 'cresce' }, h('b', {}, L.textoLembrete(lemb)), h('div', { class: 'mudo' }, 'Seus treinos ficam só neste aparelho.')),
     h('button', { class: 'sec mini', id: 'cartao-salvar', onclick: () => salvarBackup() }, 'Salvar agora'),
     h('button', { class: 'sec mini so-ico', id: 'cartao-dispensar', 'aria-label': 'Dispensar por 3 dias', onclick: () => { gravarLS(CHAVE_CARTAO, L.dataLocal()); avisar('Lembrete escondido por 3 dias.'); redesenhar(); } }, ico('fechar'))));
+}
+// ---------- Instalar e ajuda (Sprint 27) ----------
+const CHAVE_INSTALAR = 'meutreino:instalar-dispensado';
+let conviteInstalar = null; // Android: o navegador oferece instalar e a gente guarda o convite para o botão
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); conviteInstalar = e; if (estado && rota()[0] === '') redesenhar(); });
+window.addEventListener('appinstalled', () => { conviteInstalar = null; if (estado) redesenhar(); });
+const jeitoDeInstalar = (semDispensa = false) => AJ.comoInstalar({ ua: navigator.userAgent, toques: navigator.maxTouchPoints || 0, instalado: navigator.standalone === true || matchMedia('(display-mode: standalone)').matches, temConvite: !!conviteInstalar, dispensadoEm: semDispensa ? null : lerLS(CHAVE_INSTALAR), hoje: L.dataLocal() });
+/** Cartão em Hoje para quem usa pelo navegador do celular. Instalado ou no computador: nada. */
+function cartaoInstalar() {
+  if (!jeitoDeInstalar()) return null;
+  return h('div', { class: 'lembrete cartao-backup', id: 'cartao-instalar', role: 'status' }, h('div', { class: 'cresce' }, h('b', {}, 'Instale o app'), h('div', { class: 'mudo' }, 'Para não perder seus treinos.')),
+    h('button', { class: 'sec mini', id: 'instalar-como', onclick: abrirInstalar }, 'Ver como'),
+    h('button', { class: 'sec mini so-ico', 'aria-label': 'Dispensar por 7 dias', onclick: () => { gravarLS(CHAVE_INSTALAR, L.dataLocal()); redesenhar(); } }, ico('fechar')));
+}
+async function abrirInstalar() {
+  const jeito = jeitoDeInstalar(true);
+  if (jeito === 'android' && conviteInstalar) { const c = conviteInstalar; conviteInstalar = null; await c.prompt(); redesenhar(); return; }
+  montarFolha('Instalar o app', [h('p', {}, AJ.MOTIVO_INSTALAR), h('ol', { class: 'passos' }, (AJ.PASSOS_INSTALAR[jeito] || AJ.PASSOS_INSTALAR.ios).map((p) => h('li', {}, p))),
+    estado.historico.length ? h('p', { class: 'mudo' }, 'Você já tem treinos aqui no navegador. Salve um backup em Mais antes e, no app instalado, toque em "Já usava o app? Restaurar um backup".') : null].filter(Boolean), h('button', { class: 'grande', onclick: fecharFolha }, 'Entendi'));
+}
+function telaAjuda() {
+  const lista = h('div', { id: 'lista-ajuda' });
+  const pintar = (q) => { const s = AJ.buscarAjuda(q); lista.replaceChildren(...(s.length ? s.flatMap((x) => [h('h2', {}, x.titulo), h('div', { class: 'card' }, x.itens.map(([p, r]) => h('details', { class: 'por-serie ajuda-item', ...(q.trim() ? { open: true } : {}) }, h('summary', {}, h('span', { class: 'cresce' }, p), ico('seta')), h('p', { class: 'mudo' }, r))))]) : [h('div', { class: 'vazio' }, 'Nada encontrado. Tente outra palavra.')])); };
+  pintar('');
+  tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/mais' }, ico('voltar'), 'Mais')), h('h1', {}, 'Ajuda'),
+    h('input', { id: 'busca-ajuda', type: 'search', autocomplete: 'off', placeholder: 'Buscar', 'aria-label': 'Buscar na ajuda', oninput: (e) => pintar(e.target.value) }), lista,
+    jeitoDeInstalar(true) ? h('button', { class: 'sec grande', style: 'margin-top:14px', onclick: abrirInstalar }, 'Como instalar o app') : null);
 }
 // meta da semana: anel pequeno dentro do fluxo da página (nada fixo no topo)
 function cartaoMeta() {
@@ -576,6 +605,8 @@ function telaResumo(r) {
     ...(recs.length ? recs.map((x) => h('div', { class: 'card linha' }, h('div', { class: 'cresce' }, h('div', { class: 'nome' }, x.nome),
         h('div', { class: 'mudo' }, `antes: ${L.formatarValor(x.anterior, x.tipo)}`)), h('span', { class: 'chip' }, L.formatarValor(x.carga, x.tipo))))
       : [h('div', { class: 'card mudo' }, 'Nenhum recorde de carga neste treino. Continue firme.')]),
+    h('h2', {}, 'O que você fez'),
+    h('div', { class: 'card', id: 'feito-no-treino' }, h('div', { class: 'reg-exs' }, reg.exercicios.map((e) => linhaDoHistorico(e, false)))),
     // consultando o histórico: Editar é a ação principal; recém-concluído: Voltar ao início é a principal e o backup é secundário
     veio ? h('a', { class: 'btn grande', id: 'editar-treino', style: 'margin-top:10px;width:100%', href: '#/editar/' + encodeURIComponent(reg.id) }, ico('lapis'), 'Editar treino') : null,
     reg.nota ? null : h('button', { class: 'sec grande', id: 'anotar-treino', style: 'margin-top:10px', onclick: () => abrirNotaTreino(reg) }, ico('lapis'), 'Anotar como foi o treino'),
@@ -1133,9 +1164,10 @@ function cartaoDoHistorico(reg) {
       h('div', { class: 'reg-exs' }, reg.exercicios.map(linhaDoHistorico)));
 }
 // Um exercício do treino no Histórico: toca e abre a evolução dele. Sem carga nem tempo registrado não há o que mostrar, então fica só o texto.
-function linhaDoHistorico(e) {
-  const corpo = h('span', { class: 'cresce' }, h('b', {}, e.nome), h('small', {}, L.textoDoRegistro(e)));
-  if (L.valorDoRegistro(e) === null && L.repsSemCarga(e) === null) return h('div', { class: 'reg-ex' }, corpo);
+// tocavel = false: só o texto (no resumo, para o "voltar" não se perder).
+function linhaDoHistorico(e, tocavel = true) {
+  const corpo = h('span', { class: 'cresce' }, h('b', {}, e.nome), h('small', {}, L.textoDoRegistro(e)), !tocavel && e.nota ? h('small', { class: 'nota-ex' }, e.nota) : null);
+  if (!tocavel || (L.valorDoRegistro(e) === null && L.repsSemCarga(e) === null)) return h('div', { class: 'reg-ex' }, corpo);
   return h('a', { class: 'reg-ex', href: '#/evolucao/' + encodeURIComponent(e.nome), 'aria-label': `Ver evolução de ${e.nome}`, onclick: () => { guardarRolagem(); detalheDoHistorico = true; } }, corpo, ico('seta'));
 }
 
@@ -2060,6 +2092,7 @@ function telaMais() {
     h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Modo uma mão', h('div', { class: 'pequeno' }, 'Na tela do exercício, as séries, o descanso e o anterior/próximo ficam na metade de baixo.')), chaveMao),
     h('h2', { class: 'mais-sec' }, 'Sobre o app'), h('div', { class: 'card' },
       h('div', { class: 'mudo' }, `MeuTreino, versão ${VERSAO_APP}`), h('div', { class: 'mudo' }, 'Animações: personagem 3D Quaternius (CC0)'), h('div', { class: 'mudo' }, 'Seus dados ficam só neste telefone.'),
+      h('a', { class: 'btn sec', id: 'abrir-ajuda', style: 'margin-top:12px;width:100%', href: '#/ajuda' }, ico('ajuda'), 'Ajuda'),
       h('button', { class: 'sec', id: 'ver-novidades', style: 'margin-top:12px;width:100%', onclick: () => abrirNovidades(NOVIDADES) }, 'O que há de novo')),
     h('h2', { class: 'mais-sec' }, 'Zona de risco'), h('div', { class: 'card' }, zona));
   pintarEstadoCopias();
@@ -2095,7 +2128,7 @@ function abrirTecnica(e) {
   montarFolha('Como fazer: ' + e.nome, corpo, h('button', { class: 'grande', onclick: fecharFolha }, 'Entendi'));
 }
 async function apagarTudo() {
-  for (const k of [CHAVE, CHAVE_COPIA, CHAVE_DESCARTADOS, CHAVE_BACKUP, CHAVE_BACKUP_EM, CHAVE_CARTAO, CHAVE_BARRA, CHAVE_AGENDA]) localStorage.removeItem(k); // apagar tudo apaga também as cópias e as preferências
+  for (const k of [CHAVE, CHAVE_COPIA, CHAVE_DESCARTADOS, CHAVE_BACKUP, CHAVE_BACKUP_EM, CHAVE_CARTAO, CHAVE_BARRA, CHAVE_AGENDA, CHAVE_INSTALAR]) localStorage.removeItem(k); // apagar tudo apaga também as cópias e as preferências
   if (!(await CP.apagarCopias())) console.warn('Cópias automáticas não puderam ser apagadas');
   try { desc = null; tickDescanso(); } catch { /* sem cronômetro */ }
   estado = await estadoNovo();

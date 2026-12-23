@@ -683,3 +683,14 @@ button.g-voltar{width:100%;min-height:72px;text-align:left;color:var(--txt);back
 .mo-ex small{color:var(--mudo);font-size:0.765rem}
 .mo-ex .troca-hoje{margin:0 2px}
 .mo-dia>.mudo{margin-bottom:4px}
+/* Sprint 27: instalar, ajuda e resumo completo */
+.passos{margin:12px 0;padding-left:22px;display:grid;gap:10px}
+.passos li::marker{color:var(--laranja);font-weight:800}
+.ajuda-item{margin:0}
+.ajuda-item+.ajuda-item{border-top:1px solid var(--linha)}
+.ajuda-item summary{color:var(--txt);gap:10px;padding:6px 0;font-size:0.941rem}
+.ajuda-item summary .ico{flex:none;color:var(--laranja)}
+.ajuda-item p{margin:0 0 12px}
+#feito-no-treino .reg-exs{margin-top:0}
+.nota-ex{font-style:italic}
+#abrir-ajuda+#ver-novidades{margin-top:10px!important}
