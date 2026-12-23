@@ -570,8 +570,9 @@ function atualizarSemAtrapalhar() {
 async function iniciar() {
   await carregar();
   // os quatro ao mesmo tempo e com prazo: se um não responder, o app abre assim mesmo e o usa quando chegar
-  const lidos = await lerArquivos({ grupos: 'dados/grupos.json', tecnicas: 'dados/como-fazer.json', biblioteca: 'dados/biblioteca.json', cardio: 'dados/cardio.json' }, { aoChegar: (nome, v) => { lidos[nome] = v; usarDados(lidos); atualizarSemAtrapalhar(); } });
-  usarDados(lidos);
+  let lidos = null; const tarde = {}, usar = () => usarDados({ ...lidos, ...tarde }); // tarde = o que passou do prazo
+  lidos = await lerArquivos({ grupos: 'dados/grupos.json', tecnicas: 'dados/como-fazer.json', biblioteca: 'dados/biblioteca.json', cardio: 'dados/cardio.json' }, { aoChegar: (nome, v) => { tarde[nome] = v; if (lidos) { usar(); atualizarSemAtrapalhar(); } } });
+  usar();
   if (!location.hash) location.hash = '#/';
   if (!desc && L.sessaoTemMarcas(estado.sessao)) desc = descansoGuardado(lerLS(CHAVE_DESCANSO)); // o celular fechou o app no meio do descanso
   desenhar(true); if (desc) tickDescanso();
