@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.29.0 - 2026-12-23
+Conforto na academia. Nada muda nos dados: o esquema continua 3, e as preferências novas e o descanso guardado ficam em chaves à parte, fora do backup.
+- Abertura: os arquivos de dados do app são lidos ao mesmo tempo e com prazo de 4 s. Um pedido que não responde não prende mais o app na tela de abertura; quando ele chega, a tela se completa.
+- Descanso em tela cheia: tocar no relógio amplia a contagem, com "A seguir". Vale para os próximos descansos até "Diminuir".
+- O descanso continua se o celular fechar o app (chave `meutreino:descanso`); se acabou há menos de 2 minutos, avisa sem tocar o som atrasado.
+- Hoje: atalho para a próxima série do treino em andamento.
+- Exercício: tocar no contador ("1/6") abre a lista de hoje, com o que já foi feito, e leva direto a qualquer um.
+- Segurar − ou + repete (carga no exercício e repetições no guiado).
+- Prancha: cronômetro em tela cheia, com "Série feita" no fim (também no guiado).
+- Voltar um passo devolve a lista no mesmo ponto da rolagem.
+- Resumo do mês e Calendário: tocar no nome do mês abre a lista de meses, com quantos treinos cada um teve.
+- Aparência e conforto: tema "Claro de dia" (claro das 6h às 18h) e "Menos movimento".
+- Legenda dos músculos e do equilíbrio: "Traço fino" no lugar de "Traço branco", que estava errado no tema claro.
+
 ## 0.28.0 - 2026-12-23
 Academia cheia, férias e volta. O esquema de dados continua 3; os campos novos (`pausas` e `cardio`) são opcionais, e um backup antigo abre como antes.
 - Máquina ocupada: "Trocar hoje" (tela do dia e guiado) mostra primeiro os exercícios do mesmo músculo, cada um com a última carga usada, e a troca já entra com ela.

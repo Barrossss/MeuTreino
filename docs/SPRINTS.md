@@ -17,7 +17,8 @@ Cada sprint vira uma versão. Uma sessão por sprint, porque todas mexem em `app
 | 17 | 0.16.0 | publicada |
 | 18 a 27 e conforto | 0.17.0 a 0.27.0 | publicadas juntas em 23/12/2026 (sem "Montar barra", a pedido) |
 | 28: academia cheia, férias e volta | 0.28.0 | pronta na branch `claude/s28-academia-ferias-c13f56`; falta o cérebro conferir, mostrar e publicar |
-| 29: exercícios novos | 0.28.0 | juntada à 28 a pedido do dono (23/12/2026); animações em outra sessão |
+| 29: exercícios novos | 0.28.0 | juntada à 28 a pedido do dono (23/12/2026); a 0.28.0 inteira está na branch `integracao-0.28`, esperando o "sim" para publicar |
+| Conforto (sem sprint) | 0.29.0 | pronta na branch `conforto-0.29`, em cima da 0.28.0; não publicada |
 
 ## Sprint 7: acabamento e enfeites (0.7.0), publicada
 Enfeites, cronômetro em anel (−15 s, +15 s, pular), tela acesa durante o treino, resumo ao concluir e remoção do diagnóstico.
@@ -146,6 +147,7 @@ O dono juntou esta sprint à 28 em 23/12/2026: sai tudo na 0.28.0, junto com as 
 Músculos com só 2 exercícios na Biblioteca: posterior, bíceps, tríceps, panturrilha e abdome; costas tem 3. Candidatos: cadeira flexora, rosca direta com halteres, tríceps testa, elevação de pernas, puxada com triângulo. Animação 3D própria, uma por vez, cada uma aprovada pelo usuário.
 
 ## Depois, só quando o usuário pedir ou decidir
+- Falar a próxima série em voz alta no fim do descanso. Só vale a pena se não parar a música no iPhone: precisa de teste no aparelho dele antes.
 - Efeito Liquid Glass.
 - Versão oficial da academia: nome e logo da PulseOn. É decisão do usuário e do dono.
 - Sincronizar entre aparelhos ou com o professor pela internet. Precisa de servidor, envolve custo e dados pessoais, e é decisão do usuário.

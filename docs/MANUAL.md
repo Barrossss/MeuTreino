@@ -1,6 +1,6 @@
 # Manual do MeuTreino
 
-Vale para a versão 0.28.0. O número da sua versão aparece em **Mais → Sobre o app**.
+Vale para a versão 0.29.0. O número da sua versão aparece em **Mais → Sobre o app**.
 
 ## Seus dados
 Tudo fica **só no seu iPhone**: fichas, histórico, cardio, férias, peso, notas e nome. Nada vai para a internet. O app guarda sozinho uma cópia por dia, mas ela também fica no aparelho. A única proteção contra perder o iPhone ou apagar o app é o **backup em arquivo** (veja em *Mais*). Salve um de vez em quando.
@@ -25,14 +25,15 @@ Quando houver novidade, aparece no topo a faixa **Nova versão disponível — t
 - **Concluir treino** grava no histórico e mostra o resumo.
 
 ## Durante o exercício
-- Escolha a **carga** na lista, ou use **−** e **+** (1 kg por toque), e toque no **número da série** ao terminar. O descanso começa sozinho; dá para somar ou tirar 15 segundos, ou **Pular**.
+- Escolha a **carga** na lista, ou use **−** e **+** (1 kg por toque; segure para ir mais rápido), e toque no **número da série** ao terminar. O descanso começa sozinho; dá para somar ou tirar 15 segundos, ou **Pular**. **Toque no relógio** para ver a contagem em tela cheia, de longe; **Diminuir** volta ao normal. Se o celular fechar o app no meio, a contagem continua quando você abrir de novo.
+- O número no alto, como **1/6**, abre a lista de hoje: toque num exercício para ir direto a ele.
 - Acima dos números aparece o que você fez, por exemplo **40 × 12 · 40 × 10 · 35 × 8** (carga × repetições). O app anota a carga escolhida e as repetições da ficha. **Fez diferente? Toque nessa linha** e corrija a carga ou as repetições de cada série. Dá para fazer isso durante o descanso.
 - Mudou a carga no meio? As séries já marcadas ficam como foram.
 - **Última vez** mostra o que você fez no treino anterior; **toque nela** para repetir aquela carga. Se cumpriu todas as séries com a mesma carga, o app sugere um pouco mais. Se faz **14 dias ou mais** que você não faz o exercício, sugere voltar com um pouco menos.
 - **Como fazer?** explica o movimento. O lápis guarda uma anotação do exercício (ex.: "banco na posição 4").
 - **Aquecimento**: as séries marcadas com A não contam em volume nem em recorde. O app sugere a carga de cada uma.
 - **Supersérie**: dois exercícios alternados (A1 e A2), com um descanso só no fim da volta.
-- **Exercício por tempo** (prancha): use o cronômetro e toque na série no fim.
+- **Exercício por tempo** (prancha): use o cronômetro e toque na série no fim. Tocar no tempo abre em tela cheia, e ali mesmo dá para marcar **Série feita**.
 - Deslize o dedo na animação para ir ao próximo exercício ou voltar.
 
 ## Treino guiado
@@ -68,7 +69,7 @@ Duração, séries, volume (carga × repetições somadas), recordes, conquistas
 - **Exportar histórico (planilha)**: abre no Numbers ou no Excel, com uma linha por série. Leva as suas notas; não leva nome nem peso corporal. Não serve como backup.
 - **Férias**: marque o período de pausa. As semanas dele não quebram a sequência. **Voltar agora** encerra; dá para editar e apagar.
 - **Meta semanal**, **som e vibração**, **manter a tela acesa** e **modo uma mão** (botões na metade de baixo da tela).
-- **Aparência e conforto**: tema claro ou escuro, cor, tamanho do texto e som do fim do descanso. Não muda os treinos.
+- **Aparência e conforto**: tema claro, escuro, igual ao celular ou **claro de dia** (das 6h às 18h), cor, tamanho do texto, **menos movimento** e som do fim do descanso. Não muda os treinos.
 - **Ajuda**: respostas curtas, com busca.
 - **O que há de novo**: as novidades de cada versão.
 - **Zona de risco**: apaga tudo, com duas confirmações.

@@ -306,7 +306,7 @@ await passo('Versão nova: faixa só com sw novo esperando; toque recarrega uma 
   await tocar('#nova-versao');
   await ate('window.__marca === undefined', 'recarregou depois do toque', 10000);
   await ate('document.querySelector("#tela").children.length', 'app de volta');
-  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.28.0. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
+  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.29.0. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
   const guardada = await js('JSON.parse(localStorage.getItem("meutreino-copia-atualizacao"))');
   if (!guardada || guardada.conferida !== true || !JSON.parse(guardada.dados).treinos.length || !guardada.versaoOrigem) throw new Error('cópia de antes da atualização não ficou guardada e conferida');
   await esperar(2500);
@@ -1004,7 +1004,7 @@ await passo('Peso corporal: seletor de 30 a 200 kg (0,5), registros por data, gr
 
 await passo('Atualização 0.12.x → 0.13.0 sem reinstalar: dados do esquema 2 abrem, ficam no esquema 3, e a cópia do esquema 2 restaura', async () => {
   await seed([registro('u1', diasAtras(2))]);
-  await alterar(`(e) => { e.versao = 2; delete e.peso; delete e.config.metaSemanal; }`); await js(`localStorage.removeItem('${COPIA}'); localStorage.removeItem('meutreino:versao-app'); 0`); await P('Page.reload'); await ate(avisoTem('Atualizado para 0.28.0'), 'aviso de atualização', 8000);
+  await alterar(`(e) => { e.versao = 2; delete e.peso; delete e.config.metaSemanal; }`); await js(`localStorage.removeItem('${COPIA}'); localStorage.removeItem('meutreino:versao-app'); 0`); await P('Page.reload'); await ate(avisoTem('Atualizado para 0.29.0'), 'aviso de atualização', 8000);
   let e = await estadoLS(); if (e.versao !== 3 || e.config.metaSemanal !== 3 || !Array.isArray(e.peso) || e.nome !== 'Ana' || e.historico.length !== 1) throw new Error('dados do esquema 2 não migraram: ' + JSON.stringify(e).slice(0, 160));
   const c = await js(`JSON.parse(localStorage.getItem('${COPIA}'))`); if (!c || JSON.parse(c.dados).versao !== 2) throw new Error('a cópia de antes da atualização deveria guardar o esquema 2 original');
   // dados quebrados na atualização: restaura a cópia (esquema 2) já migrada
@@ -1334,8 +1334,8 @@ await passo('Desfazer: treino, exercício e dia apagados voltam pelo aviso, no m
   await ate(`JSON.parse(localStorage.getItem('${LS}')).treinos.length === ${e0.treinos.length}`, 'dia voltou'); const e1 = await estadoLS(); if (JSON.stringify([e1.semana, e1.treinos.map((t) => t.id)]) !== JSON.stringify([e0.semana, e0.treinos.map((t) => t.id)])) throw new Error('semana ou ordem dos dias mudou');
 });
 await passo('Novidades: depois de atualizar, o aviso oferece "Ver novidades" desde a versão anterior; em Mais ficam todas', async () => {
-  await js("localStorage.setItem('meutreino:versao-app', '0.15.1'); localStorage.removeItem('meutreino-copia-atualizacao'); 0"); await recarregar(); await ate(avisoTem('Atualizado para 0.28.0'), 'aviso de atualização');
-  await tocar('#aviso button', 'Ver novidades'); await ate(tem('#folha.aberta h3', 'Versão 0.28.0'), 'novidades'); if (!await js(tem('#folha h3', 'Versão 0.23.0')) || await js(tem('#folha h3', 'Versão 0.15.0'))) throw new Error('só o que veio depois da 0.15.1'); await esperar(400); await foto('s18-novidades');
+  await js("localStorage.setItem('meutreino:versao-app', '0.15.1'); localStorage.removeItem('meutreino-copia-atualizacao'); 0"); await recarregar(); await ate(avisoTem('Atualizado para 0.29.0'), 'aviso de atualização');
+  await tocar('#aviso button', 'Ver novidades'); await ate(tem('#folha.aberta h3', 'Versão 0.29.0'), 'novidades'); if (!await js(tem('#folha h3', 'Versão 0.23.0')) || await js(tem('#folha h3', 'Versão 0.15.0'))) throw new Error('só o que veio depois da 0.15.1'); await esperar(400); await foto('s18-novidades');
   await tocar('#folha button', 'Entendi'); await folhaFechada(); await pagina('#/mais'); await ate('document.querySelector("#ver-novidades")', 'Mais'); await tocar('#ver-novidades'); await ate(tem('#folha.aberta h3', 'Versão 0.15.0'), 'todas em Mais'); await tocar('#folha button', 'Entendi'); await folhaFechada();
 });
 
@@ -1836,14 +1836,14 @@ await passo('S28 saudação: Hoje diz "Bom dia", "Boa tarde" ou "Boa noite" + no
   await alterar(`(e) => { e.nome = 'Maximiliana Alburquerquezinha'; }`); await recarregar(); await tamanhoTela(375, 667); await pagina('#/'); await ate(tem('#tela h1', 'Alburquerquezinha'), 'nome longo'); await semVazar('#tela', 'Hoje em 375 com nome longo'); await foto('s28-saudacao-nome-longo'); await tamanhoTela(430, 932); await esperar(200);
 });
 
-await passo('S28 ajuda e novidades: perguntas de férias, cardio e aparelho ocupado; "O que há de novo" começa na 0.28.0', async () => {
+await passo('S28 ajuda e novidades: perguntas de férias, cardio e aparelho ocupado; "O que há de novo" começa na versão atual', async () => {
   await seed([]); await recarregar(); await pagina('#/ajuda'); await ate('document.querySelector("#busca-ajuda")', 'ajuda');
   for (const [busca, pergunta] of [['ferias', 'Vou viajar. Perco a sequência?'], ['esteira', 'Como registro esteira ou bicicleta?'], ['ocupado', 'O aparelho está ocupado. E agora?']]) {
     await digitar('#busca-ajuda', busca); await ate(tem('#lista-ajuda summary', pergunta), busca);
   }
   await digitar('#busca-ajuda', 'musculo'); await ate(tem('#lista-ajuda', 'mesmo músculo'), 'resposta do aparelho'); await semVazar('#tela', 'ajuda'); await foto('s28-ajuda');
-  await pagina('#/mais'); await ate('document.querySelector("#ver-novidades")', 'mais'); await js('document.querySelector("#ver-novidades").scrollIntoView({ block: "center" }); 0'); await tocar('#ver-novidades'); await ate(tem('#folha.aberta h3', 'Versão 0.28.0'), 'novidades'); await esperar(400); await foto('s28-novidades');
-  if (!await js('document.querySelector("#folha h3").textContent === "Versão 0.28.0"') || !await js(tem('#folha', 'Férias, em Mais'))) throw new Error('novidades da versão primeiro');
+  await pagina('#/mais'); await ate('document.querySelector("#ver-novidades")', 'mais'); await js('document.querySelector("#ver-novidades").scrollIntoView({ block: "center" }); 0'); await tocar('#ver-novidades'); await ate(tem('#folha.aberta h3', 'Versão 0.29.0'), 'novidades'); await esperar(400); await foto('s28-novidades');
+  if (!await js('document.querySelector("#folha h3").textContent === "Versão 0.29.0"') || !await js(tem('#folha', 'Férias, em Mais'))) throw new Error('novidades da versão primeiro');
   await tocar('#folha button', 'Entendi'); await folhaFechada();
 });
 

@@ -24,6 +24,8 @@ export const MOTIVO_INSTALAR = 'Pelo navegador, o celular pode apagar os seus tr
 export const AJUDA = [
   { titulo: 'Durante o treino', itens: [
     ['Como marco uma série?', 'Escolha a carga e toque no número da série ao terminar. O descanso começa sozinho.'],
+    ['Como vejo o descanso de longe?', 'Toque no relógio do descanso: ele ocupa a tela inteira. "Diminuir" volta ao normal.'],
+    ['Quero ir para outro exercício.', 'Toque no número no alto da tela do exercício, como "1/6", e escolha na lista.'],
     ['Fiz menos repetições. Onde corrijo?', 'Toque na linha acima dos números, a que mostra carga × repetições, e ajuste cada série. Dá para fazer durante o descanso.'],
     ['O que é o treino guiado?', 'O app mostra uma série por vez, conta o descanso na tela e diz o que vem a seguir. Fica na tela do dia.'],
     ['O aparelho está ocupado. E agora?', 'Na tela do dia, o botão de setas troca o exercício só hoje; os do mesmo músculo vêm primeiro. No guiado, "Fazer depois" deixa para o fim.'],

@@ -1,5 +1,17 @@
 // "O que há de novo": aparece no aviso depois de atualizar e em Mais > Sobre o app. Texto para quem usa, sem termo técnico.
 export const NOVIDADES = [
+  { versao: '0.29.0', itens: [
+    'Descanso em tela cheia: toque no relógio e leia de longe, com a próxima série embaixo.',
+    'Se o celular fechar o app no meio do descanso, a contagem continua quando você voltar.',
+    'Na tela Hoje, um botão leva direto à próxima série do treino em andamento.',
+    'Toque em "1/6", no exercício, para ver a lista de hoje e pular para qualquer um.',
+    'Segure − ou + para mudar a carga mais rápido.',
+    'Prancha: o cronômetro também abre em tela cheia, e a série é marcada dali.',
+    'Ao voltar, a lista aparece no mesmo ponto em que você estava.',
+    'Toque no nome do mês, no Histórico e no Calendário, para ir direto a outro mês.',
+    'Tema claro de dia e escuro à noite, em Aparência e conforto.',
+    'Menos movimento: as telas trocam sem deslizar, para quem prefere.',
+  ] },
   { versao: '0.28.0', itens: [
     'Máquina ocupada: "Trocar hoje" mostra primeiro o mesmo músculo, com a carga que você usou.',
     'Depois de 14 dias sem fazer um exercício, o app sugere voltar com um pouco menos de carga.',
