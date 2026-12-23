@@ -50,7 +50,7 @@ export function mapaDoAno(historico, ano, hojeIso) {
 }
 
 const TURNOS = [['Madrugada', 0, 5], ['Manhã', 5, 12], ['Tarde', 12, 18], ['Noite', 18, 24]];
-/** Hábitos: { porDia: [7, domingo a sábado], preferido, duracao (s) ou null, turno ou null }. Duração: mediana dos treinos de 10 min a 3 h. */
+/** Hábitos: { porDia: [7, domingo a sábado], preferido (null se empatar), duracao (s) ou null, turno ou null }. Duração: mediana dos treinos de 10 min a 3 h. */
 export function habitos(historico) {
   const porDia = Array(7).fill(0), turnos = new Map(), dur = [];
   for (const r of historico || []) {
@@ -59,7 +59,7 @@ export function habitos(historico) {
     if (r.iniciadoEm && Number.isFinite(Date.parse(r.iniciadoEm))) { const h = new Date(r.iniciadoEm).getHours(), t = TURNOS.find(([, a, b]) => h >= a && h < b)[0]; turnos.set(t, (turnos.get(t) || 0) + 1); }
   }
   dur.sort((a, b) => a - b); const max = Math.max(...porDia);
-  return { porDia, preferido: max > 0 && porDia.filter((n) => n === max).length === 1 ? DIAS[porDia.indexOf(max)] : null, // empate: nenhum duracao: dur.length ? dur[Math.floor(dur.length / 2)] : null, turno: turnos.size ? [...turnos.entries()].reduce((m, x) => (x[1] > m[1] ? x : m))[0] : null };
+  return { porDia, preferido: max > 0 && porDia.filter((n) => n === max).length === 1 ? DIAS[porDia.indexOf(max)] : null, duracao: dur.length ? dur[Math.floor(dur.length / 2)] : null, turno: turnos.size ? [...turnos.entries()].reduce((m, x) => (x[1] > m[1] ? x : m))[0] : null };
 }
 
 /** Textos e números da imagem do ano (mesmo desenho da imagem do treino). Só leva o nome escolhido no app. */
