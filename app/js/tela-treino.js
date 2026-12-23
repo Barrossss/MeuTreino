@@ -304,6 +304,8 @@ export function telaExercicio(r) {
   const campoCarga = h('select', { id: 'carga', 'aria-label': 'Carga em kg', onchange: (ev) => { estado.sessao = L.definirCarga(estado.sessao, e.id, ev.target.value); salvar(); pintarFeitas(); pintarAquec(); } },
     h('option', { value: '' }, '— kg'), L.opcoesCarga(cargaSalva).map((v) => h('option', { value: String(v) }, `${L.numeroParaCampo(v)} kg`)));
   campoCarga.value = cargaSalva === null ? '' : String(Math.round(cargaSalva * 100) / 100);
+  // − e +: 1 kg por toque, a partir da carga escolhida ou, sem ela, da última vez
+  const passoCarga = (d) => h('button', { class: 'sec', type: 'button', 'aria-label': d < 0 ? '1 kg a menos' : '1 kg a mais', onclick: () => { const v = L.lerCarga(campoCarga.value) ?? ((ultima?.carga ?? 0) - (ultima?.carga ? d : 0)); usarCarga(campoCarga, Math.max(0, Math.min(L.CARGA_MAX, Math.round((v + d) * 100) / 100))); } }, d < 0 ? '−' : '+');
   const vizinho = (d, icone, rotuloBtn) => {
     const o = t.exercicios[idx + d];
     return o ? h('a', { class: 'btn sec mini', 'aria-label': rotuloBtn, href: '#/ex/' + encodeURIComponent(o.id), onclick: () => { definirDirPedida(d > 0 ? 'frente' : 'volta'); } }, ico(icone))
@@ -362,7 +364,7 @@ export function telaExercicio(r) {
     painelCron,
     h('div', { class: 'ex-campos' + (tempo ? ' so-descanso' : '') },
       tempo ? null : h('div', {}, h('div', { class: 'rotulo-carga' }, h('label', { for: 'carga' }, 'Carga (kg)'),
-        T.usaBarra(e, biblioteca) ? h('button', { class: 'link-barra', id: 'montar-barra', type: 'button', onclick: () => abrirBarra(L.lerCarga(campoCarga.value), (v) => { usarCarga(campoCarga, v); }) }, 'Montar barra') : null), campoCarga),
+        T.usaBarra(e, biblioteca) ? h('button', { class: 'link-barra', id: 'montar-barra', type: 'button', onclick: () => abrirBarra(L.lerCarga(campoCarga.value), (v) => { usarCarga(campoCarga, v); }) }, 'Montar barra') : null), h('div', { class: 'carga-passos' }, passoCarga(-1), campoCarga, passoCarga(1))),
       h('div', {}, h('label', { for: 'desc' }, 'Descanso (s)'),
         h('input', { id: 'desc', inputmode: 'numeric', value: eFicha.descanso, onchange: (ev) => {
           const n = parseInt(ev.target.value, 10);

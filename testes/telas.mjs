@@ -1557,6 +1557,12 @@ await passo('Som do descanso: contagem em 3, 2, 1 quando ligada, e o som escolhi
   await pagina('#/dia/dia-1'); await ate(tem('button', 'Concluir treino'), 'dia'); await tocar('a.ex-link'); await ate('document.querySelector("#ajustar-series")', 'exercício'); await tocar('.serie'); await ate('window.__freq.length >= 5', 'contagem e fim', 9000); const f = await js('window.__freq.map(Math.round).join()'); if (f !== '660,660,660,880,880') throw new Error('sons: ' + f); await js("localStorage.removeItem('meutreino:conforto'); 0"); await recarregar();
 });
 
+await passo('Carga com − e +: 1 kg por toque, começa da última vez, não passa de zero, e cabe em 375 px', async () => {
+  await seed([registro('q1', diasAtras(3), 42.5)]); await recarregar(); await pagina('#/dia/dia-1'); await ate(tem('button', 'Concluir treino'), 'dia'); await tocar('a.ex-link'); await ate('document.querySelector(".carga-passos")', 'exercício'); const v = () => js('document.querySelector("#carga").value');
+  await tocar('[aria-label="1 kg a mais"]'); if (await v() !== '42.5') throw new Error('sem carga, começa da última vez: ' + await v()); await tocar('[aria-label="1 kg a mais"]'); await tocar('[aria-label="1 kg a mais"]'); await tocar('[aria-label="1 kg a menos"]'); if (await v() !== '43.5' || Object.values((await estadoLS()).sessao.cargas)[0] !== 43.5) throw new Error('carga: ' + await v());
+  await definirSelect('#carga', 0); await tocar('[aria-label="1 kg a menos"]'); if (await v() !== '0') throw new Error('abaixo de zero'); await parado(); await foto('c-carga'); await tamanhoTela(375, 667); await esperar(200); const c = await js('(() => { const s = document.querySelector("#carga"); return s.scrollWidth <= s.clientWidth + 2 && document.querySelector("[aria-label=\\"1 kg a mais\\"]").getBoundingClientRect().right <= document.querySelector("#desc").getBoundingClientRect().left - 7; })()'); await tamanhoTela(430, 932); if (!c) throw new Error('não cabe em 375 px');
+});
+
 await passo('Nenhum confirm()/alert() nativo no app', async () => {
   const src = fs.readdirSync(new URL('../app/js/', import.meta.url)).map((f) => fs.readFileSync(new URL('../app/js/' + f, import.meta.url), 'utf8')).join('\n').split('\n').filter((l) => !l.trim().startsWith('//'));
   const achou = src.filter((l) => /(^|[^.\w])(confirm|alert|prompt)\s*\(|window\.(confirm|alert|prompt)\b/.test(l.replace(/\/\/.*$/, '')));
