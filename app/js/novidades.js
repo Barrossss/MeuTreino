@@ -1,5 +1,14 @@
 // "O que há de novo": aparece no aviso depois de atualizar e em Mais > Sobre o app. Texto para quem usa, sem termo técnico.
 export const NOVIDADES = [
+  { versao: '0.28.0', itens: [
+    'Máquina ocupada: "Trocar hoje" mostra primeiro o mesmo músculo, com a carga que você usou.',
+    'Depois de 14 dias sem fazer um exercício, o app sugere voltar com um pouco menos de carga.',
+    'Férias, em Mais: marque a pausa e a sua sequência fica guardada.',
+    'Cardio: registre esteira, bicicleta e outros no fim do treino ou no Histórico.',
+    'A Biblioteca volta para a mesma busca e o mesmo ponto.',
+    'Toque em "Última vez", no exercício, para repetir a carga.',
+    'Bom dia, boa tarde ou boa noite na tela Hoje.',
+  ] },
   { versao: '0.27.0', itens: [
     'Aparência e conforto, em Mais: tema claro, escuro ou igual ao celular.',
     'Escolha a cor de destaque do app.',

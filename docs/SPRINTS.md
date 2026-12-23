@@ -16,7 +16,7 @@ Cada sprint vira uma versão. Uma sessão por sprint, porque todas mexem em `app
 | 15 e 16 | 0.14.0 a 0.15.1 | publicadas |
 | 17 | 0.16.0 | publicada |
 | 18 a 27 e conforto | 0.17.0 a 0.27.0 | publicadas juntas em 23/12/2026 (sem "Montar barra", a pedido) |
-| 28: academia cheia, férias e volta | 0.28.0 | PLANEJADA, espera o OK do usuário |
+| 28: academia cheia, férias e volta | 0.28.0 | pronta na branch `claude/s28-academia-ferias-c13f56`; falta o cérebro conferir, mostrar e publicar |
 | 29: exercícios novos | 0.29.0 | ideia, depois da 28 |
 
 ## Sprint 7: acabamento e enfeites (0.7.0), publicada
@@ -131,7 +131,7 @@ Motivo: reinstalar o app na tela de início apaga o armazenamento no iOS; quem n
 - As telas importam `estado` do `app.js` só para ler; para trocar o objeto inteiro, `definirEstado(novo)`. Nada de usar a base ao carregar o módulo, só dentro de funções.
 - Módulo novo: pôr no `BASE` do `sw.js` (um teste cobra). Versão nova: `VERSAO_APP`, `VERSAO` do `sw.js`, `novidades.js`, CHANGELOG, MANUAL e "Atualizado para" em `testes/telas.mjs`.
 
-## Sprint 28: academia cheia, férias e volta (0.28.0), PLANEJADA
+## Sprint 28: academia cheia, férias e volta (0.28.0), pronta na branch
 Ordem de entrega: um commit por item, telas para aprovar antes de publicar. Esquema de dados continua 3, só com campos opcionais.
 1. **Máquina ocupada**: em "Trocar hoje" (dia e guiado), primeiro os exercícios do mesmo músculo, cada um com a última carga usada. Hoje a lista (`opcoesDeTroca`) não olha o músculo e a carga vem vazia quando o exercício não é da ficha do dia.
 2. **Volta sem exagero**: depois de 14 dias sem fazer o exercício, não sugerir mais carga (hoje `sugestaoCarga` ignora o tempo parado); sugerir uns 10% a menos, sempre como sugestão.

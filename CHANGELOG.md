@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.28.0 - 2026-12-23
+Academia cheia, férias e volta. O esquema de dados continua 3; os campos novos (`pausas` e `cardio`) são opcionais, e um backup antigo abre como antes.
+- Máquina ocupada: "Trocar hoje" (tela do dia e guiado) mostra primeiro os exercícios do mesmo músculo, cada um com a última carga usada, e a troca já entra com ela.
+- Volta sem exagero: com 14 dias ou mais sem o exercício, a sugestão é voltar com uns 10% a menos ("Voltando agora? Que tal 36 kg"), sem mudar a carga sozinho. O aviso de carga parada também some depois de 14 dias (antes, 30).
+- Férias, em Mais: marque o período de pausa. As semanas pausadas não quebram nem aumentam a sequência, Hoje mostra "Em pausa até", o calendário marca os dias. "Voltar agora", editar e apagar, com "Desfazer".
+- Cardio: esteira, bicicleta, elíptico, escada, caminhada ou outro, com minutos e distância opcional, no resumo do fim do treino ou no Histórico (também com data passada). Aparece no Histórico, nas Análises (minutos por semana) e no backup. Não conta como treino, volume, recorde, músculo, conquista nem meta.
+- Biblioteca volta na mesma busca, filtro e rolagem (só enquanto o app está aberto).
+- "Última vez" na tela do exercício é tocável e repete a carga.
+- Saudação pelo horário em Hoje: bom dia, boa tarde ou boa noite.
+- Ajuda: perguntas sobre férias, cardio e aparelho ocupado.
+- Tema claro: o cartão "Sequência" do calendário ganhou contraste.
+
 ## 0.27.0 - 2026-12-23
 Conforto: preferências só deste aparelho, fora dos treinos, da ficha e do backup.
 - Tema claro, escuro ou igual ao celular, em Mais > Aparência e conforto. O padrão continua o escuro.
