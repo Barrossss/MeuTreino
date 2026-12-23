@@ -39,7 +39,7 @@ function blocoMusculos(alvo) {
           : h('div', { class: 'mudo' }, 'Nenhuma série esta semana.'),
         h('div', { class: 'mudo musc-nota' }, `Semana passada: ${MU.formatarSeriesGrupo(g.anterior)} séries. Série de apoio conta meia.`)));
     }
-    caixa.append(lista, h('div', { class: 'musc-leg mudo' }, h('i', { class: 'musc-ant musc-ant-leg' }), 'Traço branco: semana passada. Toque num músculo para ver os exercícios.'));
+    caixa.append(lista, h('div', { class: 'musc-leg mudo' }, h('i', { class: 'musc-ant musc-ant-leg' }), 'Traço fino: semana passada. Toque num músculo para ver os exercícios.'));
   };
   desenhar();
   alvo.append(caixa);

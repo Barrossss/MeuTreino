@@ -63,7 +63,7 @@ function blocoEquilibrio(hist, hoje) {
   return h('section', { id: 'an-equilibrio' }, h('h2', {}, 'Equilíbrio dos músculos'),
     e.vazio ? h('div', { class: 'card mudo' }, 'Aparece depois de uma semana completa de treinos.') : h('div', { class: 'card' },
       e.grupos.map((g) => h('div', { class: 'eq-linha', role: 'img', 'aria-label': `${g.grupo}: ${f(g.media)} séries por semana, antes ${f(g.antes)}` }, h('span', {}, g.grupo), h('span', { class: 'eq-trilho' }, h('i', { style: `width:${(g.media / e.maximo) * 100}%` }), g.antes ? h('u', { style: `left:${(g.antes / e.maximo) * 100}%` }) : null), h('b', {}, f(g.media))))),
-    e.vazio ? null : h('p', { class: 'mudo eq-nota' }, `Séries por semana, na média das últimas 4 semanas completas. Traço branco: as 4 anteriores.${e.menos ? ` Menos treinado: ${e.menos}.` : ''}`));
+    e.vazio ? null : h('p', { class: 'mudo eq-nota' }, `Séries por semana, na média das últimas 4 semanas completas. Traço fino: as 4 anteriores.${e.menos ? ` Menos treinado: ${e.menos}.` : ''}`));
 }
 function blocoAno(hist, hoje) {
   const anos = AN.anosComTreino(hist, hoje), caixa = h('section', { id: 'an-ano' });
