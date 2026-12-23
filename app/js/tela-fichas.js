@@ -233,6 +233,8 @@ function copiarParaDia(t, e) {
 }
 // ---------- Biblioteca de exercícios (Sprint 16): #/fichas/<dia>/biblioteca ----------
 // soHoje: escolhe para o treino em andamento (a ficha não muda); senão, para o dia da ficha.
+// A busca, o filtro e a rolagem de cada dia ficam só na memória, enquanto o app está aberto: nada é gravado.
+let memoriaBib = null, rolagemBibOuvida = false; // { chave, busca, grupo, rolagem, lado }
 export function telaBiblioteca(r, soHoje = false) {
   const t = L.acharTreino(estado, r[1]);
   if (!t) { ir(['fichas']); return; }
@@ -240,19 +242,24 @@ export function telaBiblioteca(r, soHoje = false) {
   const ficha = estado.config.ficha;
   const topo = h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: (soHoje ? '#/dia/' : '#/fichas/') + encodeURIComponent(t.id) }, ico('voltar'), t.nome));
   if (!biblioteca) { tela.append(topo, h('h1', { class: 'h1-menor' }, 'Biblioteca'), h('div', { class: 'vazio' }, 'Não consegui abrir a biblioteca. Confira a internet e tente de novo.')); return; }
-  let busca = '', grupo = '';
+  const chave = (soHoje ? 'hoje:' : 'ficha:') + t.id;
+  const mem = memoriaBib?.chave === chave ? memoriaBib : (memoriaBib = { chave, busca: '', grupo: '', rolagem: 0, lado: 0 });
+  if (!rolagemBibOuvida) { rolagemBibOuvida = true; tela.addEventListener('scroll', () => { if (memoriaBib && tela.querySelector('#lista-bib')) memoriaBib.rolagem = tela.scrollTop; }, { passive: true }); }
   const lista = h('div', { class: 'lista-bib', id: 'lista-bib' }), contagem = h('div', { class: 'mudo', id: 'conta-bib' });
   const pilulas = h('div', { class: 'pilulas', role: 'group', 'aria-label': 'Grupo muscular' });
-  const campo = h('input', { id: 'busca-bib', type: 'search', autocomplete: 'off', placeholder: 'Buscar exercício', 'aria-label': 'Buscar exercício', oninput: (e) => { busca = e.target.value; pintar(); } });
-  const pintaPilulas = () => pilulas.replaceChildren(...['', ...B.gruposUsados(biblioteca, gruposMusc?.grupos)].map((g) => h('button', { type: 'button', class: 'pilula' + (g === grupo ? ' sel' : ''), 'aria-pressed': String(g === grupo), onclick: () => { grupo = g; pintaPilulas(); pintar(); } }, g || 'Todos')));
+  pilulas.addEventListener('scroll', () => { mem.lado = pilulas.scrollLeft; }, { passive: true });
+  const campo = h('input', { id: 'busca-bib', type: 'search', autocomplete: 'off', placeholder: 'Buscar exercício', 'aria-label': 'Buscar exercício', value: mem.busca, oninput: (e) => { mem.busca = e.target.value; pintar(); } });
+  const pintaPilulas = () => pilulas.replaceChildren(...['', ...B.gruposUsados(biblioteca, gruposMusc?.grupos)].map((g) => h('button', { type: 'button', class: 'pilula' + (g === mem.grupo ? ' sel' : ''), 'aria-pressed': String(g === mem.grupo), onclick: () => { mem.grupo = g; pintaPilulas(); pintar(); } }, g || 'Todos')));
   const pintar = () => {
-    const achados = B.filtrarBiblioteca(biblioteca, { busca, grupo });
+    const achados = B.filtrarBiblioteca(biblioteca, { busca: mem.busca, grupo: mem.grupo });
     contagem.textContent = achados.length === 1 ? '1 exercício' : achados.length + ' exercícios';
     lista.replaceChildren(...(achados.length ? achados.map((e) => h('button', { type: 'button', class: 'card item-bib', onclick: () => previaBiblioteca(e, t, ficha, soHoje) },
       miniaturaAnim(B.animDaFicha(e, ficha)), h('span', { class: 'cresce' }, h('b', {}, e.nome), h('small', {}, [...e.grupo, e.equipamento].join(' · '))), ico('seta'))) : [h('div', { class: 'vazio' }, 'Nenhum exercício encontrado.')]));
   };
   pintaPilulas(); pintar();
   tela.append(topo, h('h1', { class: 'h1-menor' }, 'Biblioteca'), h('p', { class: 'sub' }, soHoje ? 'Escolha um exercício extra. Vale só para o treino de hoje.' : 'Escolha um exercício para o ' + t.nome), campo, pilulas, contagem, lista);
+  const { rolagem, lado } = mem; // depois que a navegação zerar a rolagem, volta para onde estava
+  if (rolagem || lado) Promise.resolve().then(() => { tela.scrollTop = rolagem; pilulas.scrollLeft = lado; });
 }
 function previaBiblioteca(e, t, ficha, soHoje = false) {
   const anim = B.animDaFicha(e, ficha), guia = tecnicas?.[anim];

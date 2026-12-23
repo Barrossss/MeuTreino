@@ -1779,6 +1779,30 @@ await passo('S28 cardio: Análises mostra os minutos por semana (também só com
   if ('cardio' in (await estadoLS())) throw new Error('apagar tudo deixou cardio'); await semCopias();
 });
 
+await passo('S28 Biblioteca: volta na mesma busca, filtro e rolagem depois de escolher um exercício (só na memória)', async () => {
+  await seed([]); await recarregar(); await tamanhoTela(375, 667);
+  const estadoBib = () => js('[document.querySelector("#busca-bib").value, document.querySelector(".pilula.sel").textContent, Math.round(document.querySelector("#tela").scrollTop)].join("|")');
+  const escolher = async (grupo, busca) => { await tocar('.pilulas .pilula', grupo); await digitar('#busca-bib', busca); await js('document.querySelector("#tela").scrollTop = 99999; 0'); await esperar(150); await tocar('#lista-bib .item-bib:last-child'); await ate('document.querySelector("#folha.aberta #adicionar-bib")', 'prévia'); await esperar(300); return estadoBib(); };
+  const adicionar = async (volta) => { await tocar('#adicionar-bib'); await esperar(300); if (await js(tem('#folha', 'Já está neste dia'))) await tocar('#folha button', 'Adicionar mesmo'); await ate(`location.hash === ${JSON.stringify(volta)}`, 'voltou ao dia'); await folhaFechada(); await parado(); };
+  await pagina('#/fichas/dia-1'); await ate('document.querySelector("#da-biblioteca")', 'dia na ficha'); await tocar('#da-biblioteca'); await ate('document.querySelector("#lista-bib .item-bib")', 'biblioteca');
+  const antes = await escolher('Quadríceps', 'a'); if (Number(antes.split('|')[2]) < 100) throw new Error('a lista precisa rolar para o teste valer: ' + antes);
+  await adicionar('#/fichas/dia-1'); await tocar('#da-biblioteca'); await ate('document.querySelector("#lista-bib .item-bib")', 'voltou à biblioteca'); await parado(); await esperar(150);
+  if (await estadoBib() !== antes) throw new Error(`não voltou no ponto: ${await estadoBib()} (era ${antes})`);
+  await foto('s28-biblioteca-volta');
+  // a lupa apagada e outro filtro também ficam, pelo link de voltar
+  await limparAviso(); await tocar('.pilulas .pilula', 'Costas'); await tocar('.topo a.btn'); /* o aviso de cima cobriria o link */ await ate('location.hash === "#/fichas/dia-1"', 'voltar'); await tocar('#da-biblioteca'); await ate('document.querySelector("#lista-bib .item-bib")', 'de novo'); await parado();
+  if (!(await estadoBib()).startsWith('a|Costas|')) throw new Error('filtro: ' + await estadoBib());
+  // outro dia começa limpo
+  await pagina('#/fichas/dia-2/biblioteca'); await ate('document.querySelector("#lista-bib .item-bib")', 'dia 2'); await parado(); if (await estadoBib() !== '|Todos|0') throw new Error('outro dia: ' + await estadoBib());
+  // no treino de hoje ("Exercício extra"), também volta no ponto
+  await pagina('#/dia/dia-1'); await ate(tem('button', 'Concluir treino'), 'dia'); await pagina('#/dia/dia-1/extra'); await ate('document.querySelector("#lista-bib .item-bib")', 'extra'); await parado();
+  const extra = await escolher('Glúteo', ''); await adicionar('#/dia/dia-1'); await pagina('#/dia/dia-1/extra'); await ate('document.querySelector("#lista-bib .item-bib")', 'extra de novo'); await parado(); await esperar(150);
+  if (await estadoBib() !== extra) throw new Error(`extra: ${await estadoBib()} (era ${extra})`);
+  if (await js('Object.keys(localStorage).some((k) => /bib/i.test(k)) || /busca|rolagem/.test(localStorage.getItem("meutreino:v1"))')) throw new Error('nada disto deve ser gravado');
+  await recarregar(); await pagina('#/fichas/dia-1/biblioteca'); await ate('document.querySelector("#lista-bib .item-bib")', 'depois de reabrir'); await parado(); if (await estadoBib() !== '|Todos|0') throw new Error('reaberto: ' + await estadoBib());
+  await tamanhoTela(430, 932); await pagina('#/'); await ate('document.querySelector("a.card.dia, #meta-semana")', 'hoje');
+});
+
 await passo('Nenhum confirm()/alert() nativo no app', async () => {
   const src = fs.readdirSync(new URL('../app/js/', import.meta.url)).map((f) => fs.readFileSync(new URL('../app/js/' + f, import.meta.url), 'utf8')).join('\n').split('\n').filter((l) => !l.trim().startsWith('//'));
   const achou = src.filter((l) => /(^|[^.\w])(confirm|alert|prompt)\s*\(|window\.(confirm|alert|prompt)\b/.test(l.replace(/\/\/.*$/, '')));
