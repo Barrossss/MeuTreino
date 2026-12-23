@@ -1,11 +1,11 @@
-// Página de antes e depois da 0.29.0 (conforto) e da 0.28.0 (esperando o "sim"). Uso: node ferramentas/novidades/gerar.mjs itens-029
+// Página de antes e depois da 0.29.0 (conforto, esperando o "sim") e da 0.28.0 (publicada em 23/12/2026). Uso: node ferramentas/novidades/gerar.mjs itens-029
 // Fotos em ferramentas/saida/novidades-029/{antes,depois}.
 const T = 'Testado no computador. Falta o iPhone.', c = (commit) => ({ versao: '0.29.0', grupo: '0.29.0', commit, testado: T }), a = (commit) => ({ versao: '0.28.0', grupo: '0.28.0', commit, testado: T });
 const gesto = 'É um gesto: não aparece em foto.';
 export const PASTA = 'ferramentas/saida/novidades-029', SAIDA = 'docs/novidades-0.29.html', CHAVE = 'meutreino-novidades-029';
 export const TITULO = 'MeuTreino: antes e depois';
-export const INTRO = (n) => `<p><b>Nada desta página está no ar.</b> No ar continua a 0.27.0. São ${n} melhorias em duas versões: a 0.29.0, só de conforto, e a 0.28.0, que já estava pronta esperando a sua resposta.</p><p>A 0.28.0 pode ser publicada sozinha. A 0.29.0 foi feita em cima dela e sai junto ou depois. As telas usam dados inventados. Toque numa imagem para ampliar.</p><p>Se quiser tirar alguma, marque "Sai", copie no fim e cole no chat.</p>`;
-export const GRUPOS = { '0.29.0': ['0.29.0: conforto na academia', 'Feita agora. Não muda nada nos seus dados.'], '0.28.0': ['0.28.0: academia cheia, férias e cardio', 'Pronta desde a manhã de 23/12, guardada separada.'] };
+export const INTRO = (n) => `<p><b>A 0.28.0 já está no ar</b>, publicada em 23/12/2026. <b>A 0.29.0 ainda não</b>: é só de conforto e espera a sua resposta. São ${n} melhorias ao todo.</p><p>As telas usam dados inventados. Toque numa imagem para ampliar.</p><p>Se quiser tirar alguma, marque "Sai", copie no fim e cole no chat.</p>`;
+export const GRUPOS = { '0.29.0': ['0.29.0: conforto na academia', 'Ainda não está no ar. Não muda nada nos seus dados.'], '0.28.0': ['0.28.0: academia cheia, férias e cardio', 'Já está no ar.'] };
 export const ITENS = [
   { nome: 'Descanso em tela cheia', muda: 'Toque no relógio e leia a contagem de longe, com a próxima série embaixo. Fica assim nos próximos descansos até você tocar em "Diminuir".', onde: 'Painel do descanso', ...c('929005b'), antes: 'descanso', depois: ['descanso-grande', 'descanso-fim'] },
   { nome: 'Descanso que não se perde', muda: 'Se o celular fechar o app no meio do descanso, a contagem continua quando você voltar. Antes ela sumia.', onde: 'Ao reabrir o app', ...c('0083f8d'), antes: null, depois: [], semFoto: 'É o mesmo painel de sempre, só que agora ele volta.', dados: 'acrescenta', nota: 'O horário do descanso fica guardado à parte, só neste aparelho, e some quando o descanso acaba.' },
