@@ -703,7 +703,7 @@ await passo('Telas novas em 375×667 com fonte grande: tela do dia com supersér
   await tamanhoTela(375, 667); await js("document.documentElement.style.fontSize = '24px'; 0");
   const vazando = () => js(`[...document.querySelectorAll('#tela button, #tela input, #tela h1, #tela .serie, #tela .aq, #tela .cron, #tela .ex-dia, #tela .superserie, #tela .qr-moldura')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1); }).map((e) => e.tagName + '.' + e.className).join(', ')`);
   for (const hash of ['#/dia/' + ID1, '#/ex/' + await exId(0), '#/ex/' + await exId(2), '#/fichas', '#/compartilhar-ficha', linkFicha.slice(linkFicha.indexOf('#')), `#/fichas/${ID1}/ex/${await exId(0)}`]) {
-    await pagina(hash); await esperar(900);
+    await pagina(hash); await esperar(400); await parado(); // no meio da animação de entrada tudo está fora do lugar
     const v = await vazando(); if (v) throw new Error('vazando em ' + hash.slice(0, 30) + ': ' + v);
   }
   await pagina('#/ex/' + await exId(0)); await ate('document.querySelector(".ex-dock")', 'dock'); await esperar(500);

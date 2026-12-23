@@ -633,6 +633,7 @@ body:has(#descanso.aberto) #tela:not(.ex-fit){padding-bottom:calc(240px + var(--
 .guiado #descanso{display:none}
 .guiado #tela.ex-fit{padding-bottom:12px}
 .guiado .barra{margin:2px 0 8px;height:8px}
+.guiado .anim{margin-top:8px}
 .guiado .ex-sub{color:var(--laranja);font-weight:700;font-size:0.941rem;white-space:normal}
 .g-passos{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;gap:6px;min-height:44px}
 .g-passos button{min-height:44px;height:44px;padding:0;font-size:1.294rem}

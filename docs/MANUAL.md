@@ -1,6 +1,6 @@
 # Manual do MeuTreino
 
-Vale para a versão 0.20.0. O número da sua versão aparece em **Mais → Sobre o app**.
+Vale para a versão 0.21.0. O número da sua versão aparece em **Mais → Sobre o app**.
 
 ## Seus dados
 Tudo fica **só no seu iPhone**: fichas, histórico, peso, notas e nome. Nada vai para a internet. Por isso, a única proteção contra perder o aparelho ou apagar o app é o **backup** (veja em *Mais*). Salve um de vez em quando.
@@ -33,6 +33,12 @@ Quando houver novidade, aparece no topo a faixa **Nova versão disponível — t
 - **Montar barra** (exercícios com barra ou Smith): mostra as anilhas de cada lado. Marque as que a sua academia tem.
 - **Supersérie**: dois exercícios alternados (A1 e A2), com um descanso só no fim da volta.
 - **Exercício por tempo** (prancha): use o cronômetro e toque na série no fim.
+
+## Treino guiado
+Na tela do dia, toque em **Treino guiado**. O app mostra uma série por vez: confira a carga, ajuste as repetições com **−** e **+** e toque em **Série feita**. O descanso ocupa a tela e diz o que vem a seguir; no fim, a próxima série aparece sozinha.
+- Aparelho ocupado: **Fazer depois** deixa o exercício para o fim, ou **Trocar** põe outro no lugar só hoje.
+- Marcou errado: **Desfazer**.
+- **Lista** volta para a tela do dia. As marcas são as mesmas nos dois jeitos.
 
 ## Resumo do treino
 Duração, séries, volume (carga × repetições somadas), recordes, conquistas novas e a comparação com o último treino daquele dia. **Anotar como foi o treino** guarda uma nota daquele dia. **Compartilhar** gera uma imagem com os números; a nota **não** vai na imagem.

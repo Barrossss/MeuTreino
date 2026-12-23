@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.0 - 2026-12-23
+- Treino guiado: botão na tela do dia. Mostra uma série por vez (carga, repetições com − e +, "Série feita"), depois o descanso na tela inteira com o que vem a seguir, e passa sozinho para a próxima. Segue a ordem da ficha, põe o aquecimento antes e alterna a supersérie.
+- "Fazer depois" deixa o exercício para o fim; "Trocar" abre a troca de hoje; "Desfazer" volta a última série. Dá para sair e voltar, ou misturar com a tela comum: as marcas são as mesmas.
+- No guiado há descanso também entre um exercício e outro (na tela comum continua sem).
+- Nada novo nos dados guardados.
+
 ## 0.20.0 - 2026-12-23
 - "+ Exercício só hoje" na tela do dia: escolhe na Biblioteca um extra para o treino em andamento, já com a carga da última vez. A ficha não muda; o histórico guarda. Dá para tirar (com "Desfazer") antes de marcar séries. Campo opcional `extras` na sessão e `extra` no registro; o esquema continua 3.
 - "Copiar para outro dia" na edição do exercício, com "Desfazer".

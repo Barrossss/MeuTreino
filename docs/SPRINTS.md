@@ -97,6 +97,9 @@ Motivo: reinstalar o app na tela de início apaga o armazenamento no iOS; quem n
 ## Sprint 21: dia a dia (0.20.0)
 - **Exercício só hoje**, **copiar para outro dia**, **ficha em texto**, **há quantos dias** cada treino foi feito.
 
+## Sprint 22: treino guiado (0.21.0)
+- **Treino guiado** (`js/guiado.js` decide o próximo passo e o descanso; `telaGuiado` desenha).
+
 ## Depois, só quando o usuário pedir ou decidir
 - Efeito Liquid Glass.
 - Versão oficial da academia: nome e logo da PulseOn. É decisão do usuário e do dono.
