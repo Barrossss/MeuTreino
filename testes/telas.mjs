@@ -2048,6 +2048,14 @@ await passo('Prancha: tempo para se posicionar antes de contar; dá para cancela
   await tocar('#descanso .pular'); await tocar('#descanso .pular'); await recarregar(); await tocar('#cron-botao', 'Iniciar'); await esperar(150); if (await js('!!document.querySelector(".cron.preparando")')) throw new Error('sem a opção devia começar na hora'); await tocar('#cron-botao', 'Pausar');
 });
 
+const pouco = "e.treinos[0].exercicios.length = 2; e.treinos[0].exercicios.forEach((x) => { x.series = 1; x.aquecimento = 0; x.descanso = 5; });";
+await passo('Tela do dia: com tudo feito, "Concluir treino" fica no alto (um só); antes disso, no fim da lista', async () => {
+  await comecarDia1(pouco); const quantos = () => js('[...document.querySelectorAll("#tela button")].filter((b) => b.textContent.includes("Concluir treino")).length'); if (await js('!!document.querySelector("#concluir-topo")') || await quantos() !== 1) throw new Error('antes de fazer tudo, o botão é o do fim');
+  await tocar('.ex-link'); await tocar('.series:not(.aquec) .serie'); await tocar('#proximo-ex'); await esperar(300); await tocar('.series:not(.aquec) .serie'); await ate(tem('#proximo-ex', 'ir concluir'), 'tudo feito'); await tocar('#proximo-ex'); await ate('document.querySelector("#concluir-topo")', 'no alto'); await parado();
+  if (await quantos() !== 1) throw new Error('dois botões de concluir'); await tamanhoTela(375, 667); await esperar(200); if (await js('document.querySelector("#concluir-topo").getBoundingClientRect().bottom > document.querySelector("#abas").getBoundingClientRect().top || document.querySelector("#tela").scrollTop > 0')) throw new Error('precisa rolar para concluir'); await foto('c31-concluir'); await tamanhoTela(430, 932); await foto('c31-concluir');
+  await tocar('#concluir-topo'); await ate(tem('h1', 'Treino concluído!'), 'resumo');
+});
+
 await passo('Nenhum botão ou cartão colado em outro (mínimo de 8 px entre eles, em todas as telas visitadas)', async () => {
   if (colados.size) throw new Error(colados.size + ' par(es):\n         ' + [...colados].map(([t, onde]) => t + ' — ' + onde).join('\n         '));
 });

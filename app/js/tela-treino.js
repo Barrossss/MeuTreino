@@ -31,13 +31,15 @@ export function telaDia(r) {
       barra(p.feitas, p.total, 'dia-' + t.id), h('div', { class: 'mudo', id: 'dia-feitas' }, [`${p.feitas} de ${p.total} séries feitas`, p.feitas && p.feitas < p.total ? T.textoTermino(s.iniciadoEm, T.minutosPrevistos(t0, estado.historico)) : ''].filter(Boolean).join(' · '))));
   iniciarTempoTotal(s.iniciadoEm);
   if (t.exercicios.length && p.feitas < p.total) tela.append(h('a', { class: 'btn sec grande', id: 'ir-guiado', style: 'margin:2px 0 12px', href: '#/guiado/' + encodeURIComponent(t0.id) }, ico('play'), p.feitas ? 'Continuar no modo guiado' : 'Treino guiado'));
+  const tudoFeito = p.total > 0 && p.feitas === p.total; // tudo feito: concluir vem para o alto, sem rolar até o fim da lista
+  if (tudoFeito) tela.append(h('button', { class: 'grande', id: 'concluir-topo', style: 'margin:2px 0 12px', onclick: concluir }, ico('check'), 'Concluir treino'));
   for (const g of L.agruparTreino(t.exercicios)) {
     const cartoes = g.itens.map(({ ex: e, rotulo }) => cartaoDoDia(t0, e, rotulo, s));
     if (g.superserie) tela.append(h('div', { class: 'superserie', role: 'group', 'aria-label': `Supersérie ${g.superserie}` }, h('div', { class: 'etiqueta' }, `Supersérie ${g.superserie}`), ...cartoes));
     else tela.append(...cartoes);
   }
   tela.append(h('a', { class: 'btn sec grande', id: 'so-hoje', style: 'margin-top:8px', href: `#/dia/${encodeURIComponent(t0.id)}/extra` }, '+ Exercício só hoje'),
-    h('button', { class: 'grande', style: 'margin-top:10px', disabled: p.feitas === 0, onclick: concluir }, 'Concluir treino'),
+    tudoFeito ? '' : h('button', { class: 'grande', style: 'margin-top:10px', disabled: p.feitas === 0, onclick: concluir }, 'Concluir treino'),
     h('button', { class: 'sec perigo grande', style: 'margin-top:10px', disabled: p.feitas === 0, onclick: async () => {
       if (!(await confirmarFolha('Limpar marcações?', 'Todas as séries marcadas neste treino serão desmarcadas.', 'Limpar', true))) return;
       const antes = estado.sessao;
