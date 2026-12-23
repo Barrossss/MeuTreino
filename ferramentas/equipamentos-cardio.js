@@ -135,8 +135,9 @@ export function mao(b, l, { dedos, polegar, eixo, giro, curva = [35, 80, 110] })
     curva.forEach((deg, i) => b.aim(n[i], n[i + 1], b.wp(n[i]).add(dm.clone().applyAxisAngle(eixo, giro * deg * DEG))));
   }
 }
-// braço solto no balanço: flex = quanto o braço vai para a frente (graus), cot = dobra do cotovelo
-export function bracoSolto(b, l, { flex, cot, abd = 8, dentro = 0, curva }) {
+// braço solto no balanço: flex = quanto o braço vai para a frente (graus), cot = dobra do cotovelo,
+// juntar = 0..1 aproxima o polegar do indicador (0 = polegar aberto)
+export function bracoSolto(b, l, { flex, cot, abd = 8, dentro = 0, curva, juntar = 0 }) {
   const s = l === 'l' ? 1 : -1;
   const ombro = b.wp('upperarm_' + l);
   const f = flex * DEG, a = abd * DEG, t = (flex + cot) * DEG;
@@ -145,6 +146,12 @@ export function bracoSolto(b, l, { flex, cot, abd = 8, dentro = 0, curva }) {
   b.aim('lowerarm_' + l, 'hand_' + l, b.wp('lowerarm_' + l).add(dF));
   const polegar = v(0, Math.sin(t), Math.cos(t)).normalize();
   mao(b, l, { dedos: dF, polegar, eixo: polegar, giro: -s, curva });
+  if (!juntar) return;
+  const n = ['thumb_01_', 'thumb_02_', 'thumb_03_', 'thumb_04_leaf_'].map((x) => x + l);
+  for (let i = 0; i < 3; i++) {
+    const d = b.wp(n[i + 1]).sub(b.wp(n[i])).normalize();
+    b.aim(n[i], n[i + 1], b.wp(n[i]).add(d.lerp(dF, juntar).normalize()));
+  }
 }
 
 export const flexaoJoelho = (b, l) => {
