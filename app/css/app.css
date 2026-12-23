@@ -725,3 +725,7 @@ button.cardio-abrir{display:flex;align-items:center;justify-content:flex-start;g
 .cardio-item .perigo{flex:none;min-width:44px}
 .cardio-campos{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
 #cardio-resumo{margin-top:10px}#cardio-resumo .card{text-align:left;margin-bottom:8px}
+/* 0.28.0: 'Última vez' tocável, do mesmo tamanho de antes (a área de toque de 44 px vem do ::after, que não empurra nada) */
+button.ultima-vez{display:flex;flex:1 1 0;min-width:0;min-height:0;padding:0;background:none;border-radius:4px;justify-content:flex-start;text-align:left;font-weight:400;font-size:inherit;letter-spacing:0;line-height:inherit}
+button.ultima-vez::after{content:"";position:absolute;inset:-8px 0 -18px}
+button.ultima-vez .mudo{text-decoration:underline dotted rgb(var(--l) / .6);text-underline-offset:3px}

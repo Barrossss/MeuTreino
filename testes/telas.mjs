@@ -1803,6 +1803,24 @@ await passo('S28 Biblioteca: volta na mesma busca, filtro e rolagem depois de es
   await tamanhoTela(430, 932); await pagina('#/'); await ate('document.querySelector("a.card.dia, #meta-semana")', 'hoje');
 });
 
+await passo('S28 repetir a última carga: tocar em "Última vez" põe aquela carga; já igual, não muda nada; a tela não cresce', async () => {
+  await seed([treinoDe('u1', diasAtras(2), [['Leg press 45°', 40]])]); await recarregar(); await abrirExercicio();
+  const carga = async () => [await js('document.querySelector("#carga").value'), (await estadoLS()).sessao.cargas[await exId(0)]].join('|');
+  if (await carga() !== '|') throw new Error('carga de partida: ' + await carga());
+  await tocar('button.ultima-vez'); if (await carga() !== '40|40') throw new Error('não repetiu: ' + await carga());
+  const marca = () => js('localStorage.getItem("meutreino:v1")'); const salvo = await marca(); await tocar('button.ultima-vez'); if (await carga() !== '40|40' || await marca() !== salvo) throw new Error('já era a mesma e mudou algo');
+  await definirSelect('#carga', 45); await tocar('button.ultima-vez'); if (await carga() !== '40|40') throw new Error('depois de 45: ' + await carga());
+  if (!await js('/Tocar repete a carga de 40/.test(document.querySelector("button.ultima-vez").getAttribute("aria-label"))')) throw new Error('leitor de tela');
+  // área de toque de 44 px sem roubar o "Como fazer?" e sem crescer a tela
+  const toque = await js(`(() => { const b = document.querySelector('button.ultima-vez'), r = b.getBoundingClientRect(), x = r.x + Math.min(60, r.width / 2), dentro = (y) => document.elementFromPoint(x, y)?.closest('button') === b; const c = document.querySelector('.como-fazer:not(.so-ico)'), rc = c.getBoundingClientRect(); return [Math.round(r.height), dentro(r.top - 7), dentro(r.bottom + 17), document.elementFromPoint(rc.x + rc.width / 2, rc.y + rc.height / 2).closest('button') === c, document.querySelector('.ex-ultima').getBoundingClientRect().height <= 34].join(); })()`);
+  if (!/^\d+,true,true,true,true$/.test(toque)) throw new Error('toque: ' + toque);
+  await nosDoisTemas('ultima-vez', () => abrirExercicio()); await recarregar();
+  await tamanhoTela(375, 667); await abrirExercicio(); await semRolar('375x667'); await semVazar('#tela', 'exercício em 375'); await foto('s28-ultima-vez'); await tamanhoTela(430, 932); await esperar(200);
+  // sem carga registrada (peso do corpo), a linha é só texto
+  await seed([treinoDe('u2', diasAtras(2), [['Leg press 45°', null]])]); await recarregar(); await abrirExercicio();
+  if (!await js(tem('.ex-ultima', 'Última vez')) || await js('!!document.querySelector("button.ultima-vez")')) throw new Error('sem carga não há o que repetir');
+});
+
 await passo('Nenhum confirm()/alert() nativo no app', async () => {
   const src = fs.readdirSync(new URL('../app/js/', import.meta.url)).map((f) => fs.readFileSync(new URL('../app/js/' + f, import.meta.url), 'utf8')).join('\n').split('\n').filter((l) => !l.trim().startsWith('//'));
   const achou = src.filter((l) => /(^|[^.\w])(confirm|alert|prompt)\s*\(|window\.(confirm|alert|prompt)\b/.test(l.replace(/\/\/.*$/, '')));

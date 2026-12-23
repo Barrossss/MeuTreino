@@ -342,6 +342,13 @@ export function telaExercicio(r) {
     return o ? h('a', { class: 'btn sec mini', 'aria-label': rotuloBtn, href: '#/ex/' + encodeURIComponent(o.id), onclick: () => { definirDirPedida(d > 0 ? 'frente' : 'volta'); } }, ico(icone))
       : h('button', { class: 'sec mini', 'aria-label': rotuloBtn, disabled: true }, ico(icone));
   };
+  // "Última vez": tocar repete aquela carga (nada muda se já é a mesma). Só onde há carga para repetir.
+  const linhaUltima = () => {
+    const texto = `Última vez: ${L.dataCurta(ultima.data)} · ${ultima.tipo === 'tempo' ? L.formatarValor(ultima.tempo, 'tempo') : ultima.series ? L.resumoSeries(ultima.series) : L.formatarCarga(ultima.carga)} · ${ultima.seriesFeitas}/${ultima.seriesTotal}`;
+    if (tempo || ultima.tipo === 'tempo' || typeof ultima.carga !== 'number') return h('span', { class: 'mudo' }, texto);
+    return h('button', { class: 'ultima-vez', type: 'button', 'aria-label': `${texto}. Tocar repete a carga de ${L.formatarCarga(ultima.carga)}`, onclick: () => { if (L.lerCarga(campoCarga.value) !== ultima.carga) usarCarga(campoCarga, ultima.carga); } },
+      h('span', { class: 'mudo' }, texto));
+  };
   const contador = h('span', { class: 'mudo cresce contador', 'aria-label': `Exercício ${idx + 1} de ${t.exercicios.length}` }, `${idx + 1}/${t.exercicios.length}`);
   const marcarSerie = (i) => {
     const c = tempo ? cronDoExercicio(e) : null;
@@ -390,7 +397,7 @@ export function telaExercicio(r) {
     h('div', { class: 'ex-sub-linha' }, h('p', { class: 'sub ex-sub' }, sub),
       h('span', { class: 'ex-botoes' }, e.trocado || e.extra ? null : h('button', { class: 'sec como-fazer so-ico', 'aria-label': 'Anotação', onclick: () => abrirNota(eFicha) }, ico('lapis')),
         tecnicas?.[e.anim] ? h('button', { class: 'sec como-fazer', onclick: () => abrirTecnica(e) }, ico('ajuda'), 'Como fazer?') : null)),
-    ultima ? h('div', { class: 'ex-ultima' }, h('span', { class: 'mudo' }, `Última vez: ${L.dataCurta(ultima.data)} · ${ultima.tipo === 'tempo' ? L.formatarValor(ultima.tempo, 'tempo') : ultima.series ? L.resumoSeries(ultima.series) : L.formatarCarga(ultima.carga)} · ${ultima.seriesFeitas}/${ultima.seriesTotal}`),
+    ultima ? h('div', { class: 'ex-ultima' }, linhaUltima(),
       sug !== null ? h('button', { class: 'sec sugestao', onclick: (ev) => { campoCarga.value = String(sug); campoCarga.dispatchEvent(new Event('change')); ev.currentTarget.remove(); } }, sug < ultima.carga ? `Voltando agora? Que tal ${L.numeroParaCampo(sug)} kg` : `Que tal ${L.numeroParaCampo(sug)} kg hoje? (+${L.numeroParaCampo(Math.round((sug - ultima.carga) * 100) / 100)} kg)`) : null) : null,
     deslizavel(quadroAnimacao(e.anim), () => ampliarAnimacao(e)),
     painelCron,
