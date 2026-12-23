@@ -684,6 +684,7 @@ button.g-voltar{width:100%;min-height:72px;text-align:left;color:var(--txt);back
 .mo-ex .troca-hoje{margin:0 2px}
 .mo-dia>.mudo{margin-bottom:4px}
 /* Sprint 27: instalar, ajuda e resumo completo */
+#cartao-instalar{margin:0 0 12px}
 .passos{margin:12px 0;padding-left:22px;display:grid;gap:10px}
 .passos li::marker{color:var(--laranja);font-weight:800}
 .ajuda-item{margin:0}

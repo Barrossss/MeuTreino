@@ -36,7 +36,7 @@ export const AJUDA = [
     ['Não sei montar uma ficha.', 'Em Fichas, "Montar uma ficha" arruma os exercícios pelos dias que você treina. Se você tem professor, mostre a ele.'],
     ['Como mando a minha ficha para alguém?', '"Compartilhar ficha" gera um link, um QR code ou um texto. Não leva suas cargas nem o histórico.'],
     ['Como faço dois exercícios juntos?', 'Ao editar o primeiro, ligue "Fazer junto com o próximo". Eles viram A1 e A2.'],
-    ['Quero ser avisada nos dias de treino.', '"Pôr no calendário do celular", em Fichas, cria os lembretes no Calendário.'],
+    ['Quero um lembrete nos dias de treino.', '"Pôr no calendário do celular", em Fichas, cria os lembretes no Calendário.'],
   ] },
   { titulo: 'Progresso', itens: [
     ['O que é volume?', 'A carga vezes as repetições, somando todas as séries. Mostra o quanto você trabalhou.'],
