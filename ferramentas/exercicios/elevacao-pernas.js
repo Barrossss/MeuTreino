@@ -19,7 +19,7 @@ export function criarCena({ masc = false } = {}) {
     titulo: 'Elevação de pernas',
     musculos: [],
     ...(masc ? { personagem: personagemMasc } : {}),
-    camera: { pos: [3.25, 1.8, -0.78], alvo: [0.0, 0.37, 0.08], fov: 33.5 },
+    camera: { pos: [3.25, 1.8, -0.745], alvo: [0.0, 0.37, 0.115], fov: 34 },
     async montar(b) {
       const { scene, wp, aim, medidas } = b;
       window.DBG = { b, THREE, COLUNA };          // usado só nas conferências
@@ -28,8 +28,9 @@ export function criarCena({ masc = false } = {}) {
       marcar(b, ['abdomen']);
       const { coxa, canela } = medidas;
 
-      const tapete = rbox(0.82, MAT, 2.3, 0.02, M.mat, 0, MAT / 2, 0.05); tapete.name = 'colchonete'; scene.add(tapete);
-      const base = rbox(0.86, 0.012, 2.34, 0.005, M.gray, 0, 0.006, 0.05); base.name = 'base'; scene.add(base);
+      // colchonete do tamanho da pessoa deitada, inteiro dentro do quadro
+      const tapete = rbox(0.82, MAT, 1.96, 0.02, M.mat, 0, MAT / 2, 0.08); tapete.name = 'colchonete'; scene.add(tapete);
+      const base = rbox(0.86, 0.012, 2.0, 0.005, M.gray, 0, 0.006, 0.08); base.name = 'base'; scene.add(base);
 
       // ---------- tronco e cabeça deitados ----------
       let pelveY = 0.2, pescoco = 0;
