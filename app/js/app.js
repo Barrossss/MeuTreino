@@ -6,6 +6,7 @@ import { novidadesDesde } from './novidades.js';
 import * as PA from './pausas.js';
 import * as T from './treino.js';
 import { telaAnalises } from './tela-analises.js';
+import { animacoesDoCardio, definirAnimCardio } from './tela-cardio.js';
 import { telaEditar, telaPeso, telaTreinoPassado } from './tela-editar.js';
 import { miniaturaAnim, telaCompartilharFicha, telaFichas, telaImportarFicha, telaMontarFicha } from './tela-fichas.js';
 import { telaGuiado, tickGuiado } from './tela-guiado.js';
@@ -535,6 +536,7 @@ async function iniciar() {
   try { definirGruposMusc(await (await fetch('dados/grupos.json')).json()); } catch { definirGruposMusc(null); }
   try { definirTecnicas(await (await fetch('dados/como-fazer.json')).json()); } catch { definirTecnicas(null); } // sem o arquivo, o botão não aparece
   try { definirBiblioteca(B.comGrupos((await (await fetch('dados/biblioteca.json')).json()).exercicios, gruposMusc)); } catch { definirBiblioteca(null); } // sem o arquivo, a Biblioteca avisa
+  try { definirAnimCardio((await (await fetch('dados/cardio.json')).json()).animacoes); } catch { definirAnimCardio([]); }
   if (!location.hash) location.hash = '#/';
   desenhar(true);
   guardarAgora('dia'); // por trás, sem segurar a abertura
@@ -546,6 +548,7 @@ async function iniciar() {
       vigiarVersaoNova(reg);
       // aquece o cache das animações (o service worker guarda o que existir)
       if (navigator.onLine) for (const t of estado.treinos) for (const e of t.exercicios) if (e.anim) fetch(`animacoes/${e.anim}.webp`).catch(() => {});
+      if (navigator.onLine) for (const a of animacoesDoCardio()) fetch(`animacoes/${a}.webp`).catch(() => {});
     } catch (e) { console.warn('Service worker indisponível', e); }
   }
 }

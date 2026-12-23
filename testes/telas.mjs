@@ -405,7 +405,7 @@ const ID1 = 'dia-1';
 const exId = (i, dia = 0) => js(`JSON.parse(localStorage.getItem('${LS}')).treinos[${dia}].exercicios[${i}].id`);
 const avisoTexto = () => js('document.querySelector("#aviso").hidden ? "" : document.querySelector("#aviso").textContent');
 const limparAviso = () => js('document.querySelector("#aviso").hidden = true; 0');
-const base0 = (e) => { e.sessao = null; delete e.pausas; delete e.cardio; e.config.som = true; e.config.umaMao = false; e.treinos.forEach((t) => t.exercicios.forEach((x) => { x.superserie = false; x.aquecimento = 0; x.tipo = 'reps'; x.tempo = null; })); };
+const base0 = (e) => { e.sessao = null; delete e.pausas; delete e.cardio; if (e.config.ficha === null) e.config.ficha = 'feminina'; /* depois de "Apagar tudo" o app voltaria a perguntar a ficha */ e.config.som = true; e.config.umaMao = false; e.treinos.forEach((t) => t.exercicios.forEach((x) => { x.superserie = false; x.aquecimento = 0; x.tipo = 'reps'; x.tempo = null; })); };
 
 bloco = 4;
 await passo('Edição da ficha: tipo (repetições/tempo), aquecimento e supersérie ("fazer junto com o próximo")', async () => {
@@ -1845,6 +1845,45 @@ await passo('S28 ajuda e novidades: perguntas de férias, cardio e aparelho ocup
   await pagina('#/mais'); await ate('document.querySelector("#ver-novidades")', 'mais'); await js('document.querySelector("#ver-novidades").scrollIntoView({ block: "center" }); 0'); await tocar('#ver-novidades'); await ate(tem('#folha.aberta h3', 'Versão 0.28.0'), 'novidades'); await esperar(400); await foto('s28-novidades');
   if (!await js('document.querySelector("#folha h3").textContent === "Versão 0.28.0"') || !await js(tem('#folha', 'Férias, em Mais'))) throw new Error('novidades da versão primeiro');
   await tocar('#folha button', 'Entendi'); await folhaFechada();
+});
+
+await passo('S28 cardio: a animação do tipo escolhido e a miniatura na lista quando o arquivo existe; sem arquivo, sem buraco e sem erro', async () => {
+  const doApp = (a) => fs.readFileSync(new URL('../app/' + a, import.meta.url));
+  const fechar = async () => { await tocar('#folha .folha-cab button'); await folhaFechada(); };
+  const quadro = () => js('(() => { const q = document.querySelector("#folha .cardio-anim"), i = q?.querySelector("img"); return !q || q.hidden || !i ? "" : i.getAttribute("src"); })()');
+  const carregou = (sel) => ate(`document.querySelector(${JSON.stringify(sel)})?.naturalWidth > 0`, 'imagem ' + sel);
+  const itens = `e.cardio = [{ id: 'n1', data: '${HOJE}', tipo: 'esteira', min: 20 }, { id: 'n2', data: '${diasAtras(1)}', tipo: 'outro', min: 15 }];`;
+  // sem arquivo nenhum (lista vazia): ícone na lista, folha sem quadro, console limpo
+  opcoes.trocar = { '/dados/cardio.json': '{"animacoes":[]}' };
+  await P('Network.enable'); await P('Network.setBypassServiceWorker', { bypass: true });
+  try {
+    await seed([], itens); await recarregar(); await pagina('#/historico'); await ate('document.querySelector("#lista-historico .cardio-item .cardio-ico")', 'ícone');
+    if (await js('document.querySelectorAll("#lista-historico .cardio-item img").length')) throw new Error('pediu imagem sem arquivo');
+    await folhaDeCardio('#adicionar-cardio'); if (await quadro() || await js('document.querySelector("#folha .cardio-anim").getBoundingClientRect().height')) throw new Error('quadro vazio aparecendo'); await fechar();
+    // com arquivos: no lugar dos de cardio vão imagens de outros exercícios, só para o teste
+    opcoes.trocar = { '/dados/cardio.json': JSON.stringify({ animacoes: ['cardio-bicicleta', 'cardio-esteira', 'masc/cardio-esteira'] }),
+      '/animacoes/cardio-esteira.webp': doApp('animacoes/prancha.webp'), '/animacoes/cardio-bicicleta.webp': doApp('animacoes/stiff-barra.webp'), '/animacoes/masc/cardio-esteira.webp': doApp('animacoes/masc/voador.webp'),
+      '/animacoes/mini/cardio-esteira.webp': doApp('animacoes/mini/prancha.webp'), '/animacoes/mini/cardio-bicicleta.webp': doApp('animacoes/mini/stiff-barra.webp'), '/animacoes/mini/masc/cardio-esteira.webp': doApp('animacoes/mini/masc/voador.webp') };
+    await recarregar(); await pagina('#/historico'); await ate('document.querySelector("#lista-historico .cardio-item .mini-anim img")', 'miniatura');
+    await carregou('#lista-historico .cardio-item .mini-anim img');
+    if (await js('[...document.querySelectorAll("#lista-historico .cardio-item")].map((c) => c.querySelector(".mini-anim img")?.getAttribute("src") || "ícone").join()') !== 'animacoes/mini/cardio-esteira.webp,ícone') throw new Error('miniaturas da lista');
+    await folhaDeCardio('#adicionar-cardio'); await carregou('#folha .cardio-anim img');
+    if (await quadro() !== 'animacoes/cardio-esteira.webp' || await js('document.querySelector("#folha .cardio-anim img").alt') !== 'Animação: Esteira') throw new Error('registrar: ' + await quadro());
+    for (const [tipo, src] of [['bicicleta', 'animacoes/cardio-bicicleta.webp'], ['outro', ''], ['eliptico', ''], ['esteira', 'animacoes/cardio-esteira.webp']]) {
+      await definirSelect('#cardio-tipo', tipo); if (await quadro() !== src) throw new Error(`${tipo}: "${await quadro()}"`);
+    }
+    await fechar(); await tamanhoTela(375, 667); await folhaDeCardio('#lista-historico .cardio-abrir', 'Esteira'); await carregou('#folha .cardio-anim img'); await semVazar('#folha', 'folha com animação em 375');
+    const cabe = await js('(() => { const s = document.querySelector("#salvar-cardio").getBoundingClientRect(), d = document.querySelector("#cardio-data").getBoundingClientRect(); return s.bottom <= innerHeight && d.bottom <= s.top; })()');
+    if (!cabe) throw new Error('em 375x667 a data ou o Salvar ficam fora da tela');
+    await foto('s28-cardio-animacao-com-imagem-de-exemplo'); await fechar(); await tamanhoTela(430, 932); await esperar(200);
+    await folhaDeCardio('#lista-historico .cardio-abrir', 'Outro'); if (await quadro()) throw new Error('"Outro" não tem animação'); await fechar();
+    // ficha masculina: a de masc/ quando há; senão a padrão
+    await alterar(`(e) => { e.config.ficha = 'masculina'; }`); await recarregar(); await pagina('#/historico'); await ate('document.querySelector("#lista-historico .cardio-item .mini-anim img")', 'miniatura masculina');
+    if (await js('document.querySelector("#lista-historico .cardio-item .mini-anim img").getAttribute("src")') !== 'animacoes/mini/masc/cardio-esteira.webp') throw new Error('miniatura masculina');
+    await folhaDeCardio('#adicionar-cardio'); if (await quadro() !== 'animacoes/masc/cardio-esteira.webp') throw new Error('masculina: ' + await quadro());
+    await definirSelect('#cardio-tipo', 'bicicleta'); if (await quadro() !== 'animacoes/cardio-bicicleta.webp') throw new Error('sem a masculina, a padrão: ' + await quadro()); await fechar();
+    await alterar(`(e) => { e.config.ficha = 'feminina'; }`);
+  } finally { opcoes.trocar = {}; await P('Network.setBypassServiceWorker', { bypass: false }); await P('Network.disable'); await recarregar(); }
 });
 
 await passo('Nenhum confirm()/alert() nativo no app', async () => {

@@ -729,3 +729,6 @@ button.cardio-abrir{display:flex;align-items:center;justify-content:flex-start;g
 button.ultima-vez{display:flex;flex:1 1 0;min-width:0;min-height:0;padding:0;background:none;border-radius:4px;justify-content:flex-start;text-align:left;font-weight:400;font-size:inherit;letter-spacing:0;line-height:inherit}
 button.ultima-vez::after{content:"";position:absolute;inset:-8px 0 -18px}
 button.ultima-vez .mudo{text-decoration:underline dotted rgb(var(--l) / .6);text-underline-offset:3px}
+/* 0.28.0: animação do cardio na folha (compacta) e miniatura na lista */
+.anim.cardio-anim{width:150px;height:150px;aspect-ratio:auto;margin:0 auto;border-radius:16px;padding:4px}.cardio-anim[hidden]{display:none}
+.cardio-item .mini-anim{width:48px;height:48px}

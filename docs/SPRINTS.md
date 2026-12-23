@@ -17,7 +17,7 @@ Cada sprint vira uma versão. Uma sessão por sprint, porque todas mexem em `app
 | 17 | 0.16.0 | publicada |
 | 18 a 27 e conforto | 0.17.0 a 0.27.0 | publicadas juntas em 23/12/2026 (sem "Montar barra", a pedido) |
 | 28: academia cheia, férias e volta | 0.28.0 | pronta na branch `claude/s28-academia-ferias-c13f56`; falta o cérebro conferir, mostrar e publicar |
-| 29: exercícios novos | 0.29.0 | ideia, depois da 28 |
+| 29: exercícios novos | 0.28.0 | juntada à 28 a pedido do dono (23/12/2026); animações em outra sessão |
 
 ## Sprint 7: acabamento e enfeites (0.7.0), publicada
 Enfeites, cronômetro em anel (−15 s, +15 s, pular), tela acesa durante o treino, resumo ao concluir e remoção do diagnóstico.
@@ -141,7 +141,8 @@ Ordem de entrega: um commit por item, telas para aprovar antes de publicar. Esqu
 Regras propostas, a confirmar: cardio sozinho não conta como treino na meta da semana; 14 dias e 10% na volta.
 Pronto quando: backup e cópias levam pausa e cardio; dados da 0.27.0 abrem iguais; atualização 0.27.0 para 0.28.0 provada sem internet; suíte completa limpa; página de antes e depois gerada.
 
-## Sprint 29: exercícios novos (0.29.0), ideia
+## Sprint 29: exercícios novos, juntada à 28 (0.28.0)
+O dono juntou esta sprint à 28 em 23/12/2026: sai tudo na 0.28.0, junto com as animações de cardio. O cadastro entra quando as animações estiverem conferidas.
 Músculos com só 2 exercícios na Biblioteca: posterior, bíceps, tríceps, panturrilha e abdome; costas tem 3. Candidatos: cadeira flexora, rosca direta com halteres, tríceps testa, elevação de pernas, puxada com triângulo. Animação 3D própria, uma por vez, cada uma aprovada pelo usuário.
 
 ## Depois, só quando o usuário pedir ou decidir

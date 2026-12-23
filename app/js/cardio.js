@@ -5,6 +5,16 @@ export const TIPOS_CARDIO = [['esteira', 'Esteira'], ['bicicleta', 'Bicicleta'],
 export const MIN_MAX = 600, KM_MAX = 200;
 const ehTipo = (t) => TIPOS_CARDIO.some(([id]) => id === t);
 export const nomeCardio = (tipo) => (TIPOS_CARDIO.find(([id]) => id === tipo) || TIPOS_CARDIO[TIPOS_CARDIO.length - 1])[1];
+/**
+ * Animação do tipo (id em app/animacoes, `cardio-<tipo>`) ou '' se não há. `disponiveis` é a lista de dados/cardio.json: o app só pede o que existe.
+ * A ficha masculina usa a de masc/ quando há; senão a padrão. "outro" nunca tem.
+ */
+export function animDoCardio(tipo, ficha, disponiveis = []) {
+  if (!ehTipo(tipo) || tipo === 'outro') return '';
+  const id = 'cardio-' + tipo;
+  if (ficha === 'masculina' && disponiveis.includes('masc/' + id)) return 'masc/' + id;
+  return disponiveis.includes(id) ? id : '';
+}
 
 const dia = (iso) => { const [a, m, d] = iso.split('-').map(Number); return Math.round(Date.UTC(a, m - 1, d) / 86400000); };
 const isoDe = (n) => new Date(n * 86400000).toISOString().slice(0, 10);

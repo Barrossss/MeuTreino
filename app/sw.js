@@ -2,7 +2,7 @@
 // Regra (0.18.0): os arquivos do app (BASE) de uma versão são baixados todos juntos na instalação e NÃO mudam mais. Antes, eles eram
 // atualizados um a um em segundo plano; com a internet caindo no meio, sobravam arquivos de versões diferentes e o app abria em branco.
 const VERSAO = 'meutreino-v41';
-const BASE = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/app.js', 'js/tela-inicio.js', 'js/tela-treino.js', 'js/tela-guiado.js', 'js/tela-analises.js', 'js/tela-progresso.js', 'js/tela-editar.js', 'js/tela-fichas.js', 'js/tela-mais.js', 'js/logica.js', 'js/forca.js', 'js/exportar.js', 'js/treino.js', 'js/metas.js', 'js/guiado.js', 'js/copias.js', 'js/analises.js', 'js/montador.js', 'js/agenda.js', 'js/ajuda.js', 'js/conforto.js', 'js/tela-conforto.js', 'js/novidades.js', 'js/conquistas.js', 'js/pausas.js', 'js/cardio.js', 'js/tela-cardio.js', 'js/qr.js', 'js/biblioteca.js', 'dados/biblioteca.json', 'js/musculos.js', 'dados/grupos.json', 'dados/ficha-inicial.json', 'dados/ficha-masculina.json', 'dados/como-fazer.json',
+const BASE = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/app.js', 'js/tela-inicio.js', 'js/tela-treino.js', 'js/tela-guiado.js', 'js/tela-analises.js', 'js/tela-progresso.js', 'js/tela-editar.js', 'js/tela-fichas.js', 'js/tela-mais.js', 'js/logica.js', 'js/forca.js', 'js/exportar.js', 'js/treino.js', 'js/metas.js', 'js/guiado.js', 'js/copias.js', 'js/analises.js', 'js/montador.js', 'js/agenda.js', 'js/ajuda.js', 'js/conforto.js', 'js/tela-conforto.js', 'js/novidades.js', 'js/conquistas.js', 'js/pausas.js', 'js/cardio.js', 'js/tela-cardio.js', 'js/qr.js', 'js/biblioteca.js', 'dados/biblioteca.json', 'js/musculos.js', 'dados/grupos.json', 'dados/ficha-inicial.json', 'dados/ficha-masculina.json', 'dados/como-fazer.json', 'dados/cardio.json',
   'icones/icone-192.png', 'icones/icone-512.png', 'icones/apple-touch-icon.png'];
 const caminho = (u) => new URL(u, self.registration.scope).pathname;
 const DO_APP = new Set(BASE.map(caminho));
@@ -11,9 +11,10 @@ self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const novo = await caches.open(VERSAO);
     await novo.addAll(BASE.map((u) => new Request(u, { cache: 'reload' }))); // direto da rede: o cache do navegador pode ter o arquivo da versão anterior
-    // miniaturas da biblioteca (uns 120 KB ao todo): se alguma falhar, a instalação segue
+    // miniaturas da biblioteca e do cardio (uns 150 KB ao todo): se alguma falhar, a instalação segue
     const cat = (await (await novo.match('dados/biblioteca.json')).json()).exercicios;
-    await Promise.allSettled(cat.flatMap((x) => [x.anim, x.animMasc]).filter(Boolean).map((a) => novo.add(`animacoes/mini/${a}.webp`)));
+    const cardio = (await (await novo.match('dados/cardio.json')).json()).animacoes; // só as que existem
+    await Promise.allSettled([...cat.flatMap((x) => [x.anim, x.animMasc]).filter(Boolean), ...cardio].map((a) => novo.add(`animacoes/mini/${a}.webp`)));
     // As versões até a 0.17.0 misturam arquivos novos no cache antigo: completa o que faltar lá, para elas abrirem sem internet até a pessoa atualizar.
     for (const nome of (await caches.keys()).filter((k) => k.startsWith('meutreino-v') && k !== VERSAO)) {
       const velho = await caches.open(nome);

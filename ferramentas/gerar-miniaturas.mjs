@@ -14,11 +14,13 @@ let n = 0; const pend = new Map(); s.addEventListener('message', (m) => { const 
 const cmd = (method, params = {}, sessionId) => new Promise((ok) => { const id = ++n; pend.set(id, ok); s.send(JSON.stringify({ id, method, params, sessionId })); });
 const { targetId } = await cmd('Target.createTarget', { url: `http://127.0.0.1:${porta}/icones/icone-192.png` }), { sessionId } = await cmd('Target.attachToTarget', { targetId, flatten: true });
 await new Promise((ok) => setTimeout(ok, 800));
-let total = 0;
+let total = 0; const feitas = [];
 for (const id of lista) {
   const r = await cmd('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `(async () => { const i = new Image(); i.src = '/animacoes/${id}.webp'; await i.decode(); const c = document.createElement('canvas'); c.width = c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 160, 160); g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, 160, 160); return c.toDataURL('image/webp', 0.82).split(',')[1]; })()` }, sessionId);
   if (!r.result?.value) { console.error('falhou', id, JSON.stringify(r).slice(0, 200)); process.exitCode = 1; continue; }
-  const arq = `${pasta}/mini/${id}.webp`; fs.mkdirSync(path.dirname(arq), { recursive: true }); const b = Buffer.from(r.result.value, 'base64'); fs.writeFileSync(arq, b); total += b.length;
+  const arq = `${pasta}/mini/${id}.webp`; fs.mkdirSync(path.dirname(arq), { recursive: true }); const b = Buffer.from(r.result.value, 'base64'); fs.writeFileSync(arq, b); total += b.length; feitas.push(id);
 }
+// Cardio: dados/cardio.json diz ao app e ao service worker quais animações de cardio existem (só as que ganharam miniatura).
+fs.writeFileSync('app/dados/cardio.json', JSON.stringify({ animacoes: feitas.filter((id) => /^(masc\/)?cardio-/.test(id)).sort() }) + '\n');
 console.log(`${lista.length} miniaturas, ${Math.round(total / 1024)} KB no total`);
 nav.kill(); srv.close(); setTimeout(() => { try { fs.rmSync(perfil, { recursive: true, force: true }); } catch {} process.exit(process.exitCode || 0); }, 400);

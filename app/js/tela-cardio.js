@@ -2,7 +2,15 @@
 import * as CA from './cardio.js';
 import * as L from './logica.js';
 import { avisar, avisarDesfazer, dataBonita, estado, h, ico, salvar } from './app.js';
+import { miniaturaAnim } from './tela-fichas.js';
 import { confirmarFolha, fecharFolha, montarFolha } from './tela-mais.js';
+
+// animações de cardio que existem (dados/cardio.json, lido na abertura)
+let animacoes = [];
+export function definirAnimCardio(v) { animacoes = Array.isArray(v) ? v : []; }
+const animDe = (tipo) => CA.animDoCardio(tipo, estado.config.ficha, animacoes);
+/** As da ficha em uso, para o app deixar guardadas e funcionarem sem internet. */
+export const animacoesDoCardio = () => [...new Set(CA.TIPOS_CARDIO.map(([t]) => animDe(t)).filter(Boolean))];
 
 function gravar(lista) { if (lista.length) estado.cardio = lista; else delete estado.cardio; salvar(); }
 
@@ -14,7 +22,15 @@ export function abrirCardio(c, { data = L.dataLocal(), aoMudar }) {
   const km = h('input', { id: 'cardio-km', inputmode: 'decimal', autocomplete: 'off', value: typeof c?.km === 'number' ? L.numeroParaCampo(c.km) : '', placeholder: 'opcional', 'aria-label': 'Distância em km' });
   const quando = h('input', { type: 'date', id: 'cardio-data', value: c?.data || data, min: '2000-01-01', max: L.dataLocal(), 'aria-label': 'Data do cardio', class: 'campo-data' });
   const erro = h('div', { class: 'erro', role: 'alert' });
+  // a animação do tipo escolhido; sem arquivo (ou "Outro"), o quadro não aparece
+  const quadro = h('div', { class: 'anim cardio-anim' });
+  const mostrar = () => {
+    const a = animDe(tipo.value); quadro.hidden = !a;
+    quadro.replaceChildren(...(a ? [h('img', { src: `animacoes/${a}.webp`, alt: `Animação: ${CA.nomeCardio(tipo.value)}`, onerror: () => { quadro.hidden = true; } })] : []));
+  };
+  tipo.addEventListener('change', mostrar); mostrar();
   montarFolha(c ? 'Editar cardio' : 'Registrar cardio', [
+    quadro,
     h('label', { for: 'cardio-tipo' }, 'Tipo'), tipo,
     h('div', { class: 'cardio-campos' }, h('div', {}, h('label', { for: 'cardio-min' }, 'Minutos'), min), h('div', {}, h('label', { for: 'cardio-km' }, 'Distância (km)'), km)),
     h('label', { for: 'cardio-data' }, 'Data'), quando, erro,
@@ -38,7 +54,7 @@ export function cartaoCardio(c, aoMudar, comData = true) {
   const detalhe = [CA.textoCardio(c), comData ? dataBonita(c.data) : null].filter(Boolean).join(' · ');
   return h('div', { class: 'card cardio-item' }, h('div', { class: 'linha' },
     h('button', { class: 'cardio-abrir cresce', type: 'button', 'aria-label': `Editar cardio: ${CA.nomeCardio(c.tipo)}, ${detalhe}`, onclick: () => abrirCardio(c, { aoMudar }) },
-      h('span', { class: 'cardio-ico' }, ico('cardio')),
+      animDe(c.tipo) ? miniaturaAnim(animDe(c.tipo)) : h('span', { class: 'cardio-ico' }, ico('cardio')),
       h('span', { class: 'cresce' }, h('span', { class: 'etiqueta' }, 'Cardio'), h('b', { class: 'nome' }, CA.nomeCardio(c.tipo)), h('span', { class: 'mudo' }, detalhe))),
     h('button', { class: 'sec perigo mini', type: 'button', 'aria-label': `Excluir cardio: ${CA.nomeCardio(c.tipo)}`, onclick: () => apagarCardio(c, aoMudar) }, ico('lixo'))));
 }

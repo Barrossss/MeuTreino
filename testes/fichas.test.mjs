@@ -67,7 +67,7 @@ test('animações: as 21 ids batem com a pasta de animações e com o Como fazer
   const ids = L.ANIMACOES.map((a) => a.id).sort();
   assert.equal(ids.length, 21);
   assert.ok(L.ANIMACOES.every((a) => a.nome));
-  const arquivos = readdirSync(new URL('../app/animacoes/', import.meta.url)).filter((f) => f.endsWith('.webp')).map((f) => f.replace('.webp', '')).sort();
+  const arquivos = readdirSync(new URL('../app/animacoes/', import.meta.url)).filter((f) => f.endsWith('.webp') && !f.startsWith('cardio-')).map((f) => f.replace('.webp', '')).sort(); // as de cardio não são exercício (testes/sprint28.test.mjs)
   assert.deepEqual(ids, arquivos);
   const chaves = Object.keys(lerJson('../app/dados/como-fazer.json'));
   assert.deepEqual(ids, chaves.filter((k) => !k.startsWith('masc/')).sort()); // as chaves 'masc/' são da ficha masculina (testes/sprint15.test.mjs)

@@ -40,7 +40,7 @@ test('como-fazer.json: os 20 masc/ têm as 5 seções e batem com as animações
   const chaves = Object.keys(guia).filter((k) => k.startsWith('masc/')).sort();
   assert.equal(chaves.length, 20);
   assert.deepEqual(chaves, L.ANIMACOES_MASC.map((a) => a.id).sort());
-  const arquivos = readdirSync(new URL('../app/animacoes/masc/', import.meta.url)).filter((f) => f.endsWith('.webp')).map((f) => 'masc/' + f.replace('.webp', '')).filter((k) => k !== 'masc/remada-articulada').sort(); // o arquivo fica na pasta até a sessão principal decidir apagar
+  const arquivos = readdirSync(new URL('../app/animacoes/masc/', import.meta.url)).filter((f) => f.endsWith('.webp') && !f.startsWith('cardio-')).map((f) => 'masc/' + f.replace('.webp', '')).filter((k) => k !== 'masc/remada-articulada').sort(); // o arquivo fica na pasta até a sessão principal decidir apagar
   assert.deepEqual(chaves, arquivos);
   for (const k of chaves) {
     const g = guia[k];

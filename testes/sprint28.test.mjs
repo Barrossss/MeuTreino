@@ -1,7 +1,7 @@
 // Sprint 28 (0.28.0): academia cheia, férias e volta. Máquina ocupada, volta sem exagero, pausa, cardio e pequenos confortos.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import * as L from '../app/js/logica.js';
 import * as MU from '../app/js/musculos.js';
 import * as ME from '../app/js/metas.js';
@@ -280,6 +280,35 @@ test('cardio fica fora de tudo que é de treino: histórico, volume, sequência,
   assert.equal(com.cardio.length, 200);
   assert.deepEqual(com.historico, sem.historico, 'nenhum cardio entra no histórico');
   for (const arq of ['conquistas.js', 'metas.js', 'musculos.js']) assert.ok(!/cardio/i.test(readFileSync(new URL('../app/js/' + arq, import.meta.url), 'utf8')), arq + ' não olha o cardio');
+});
+
+// ---------- cardio: animações (os arquivos vêm de outra sessão; o app só pede o que dados/cardio.json lista) ----------
+const TIPOS_COM_ANIMACAO = ['esteira', 'bicicleta', 'eliptico', 'escada', 'caminhada'];
+test('animação do cardio: pela lista; a masculina quando há e a ficha é a masculina; "outro" nunca tem', () => {
+  const tem = ['cardio-esteira', 'masc/cardio-esteira', 'cardio-bicicleta', 'cardio-outro'];
+  assert.equal(CA.animDoCardio('esteira', 'feminina', tem), 'cardio-esteira');
+  assert.equal(CA.animDoCardio('esteira', 'masculina', tem), 'masc/cardio-esteira');
+  assert.equal(CA.animDoCardio('bicicleta', 'masculina', tem), 'cardio-bicicleta', 'sem a masculina, a padrão');
+  assert.equal(CA.animDoCardio('eliptico', 'feminina', tem), '', 'arquivo que ainda não existe');
+  assert.equal(CA.animDoCardio('outro', 'feminina', tem), '');
+  assert.equal(CA.animDoCardio(undefined, 'feminina', tem), '');
+  assert.equal(CA.animDoCardio('esteira', 'feminina'), '');
+  assert.deepEqual(TIPOS_COM_ANIMACAO, CA.TIPOS_CARDIO.map((t) => t[0]).filter((t) => t !== 'outro'));
+});
+test('animação do cardio: dados/cardio.json bate com os arquivos (rode node ferramentas/gerar-miniaturas.mjs ao receber um)', () => {
+  const app = new URL('../app/', import.meta.url), { animacoes } = JSON.parse(readFileSync(new URL('dados/cardio.json', app), 'utf8'));
+  const arquivos = ['', 'masc/'].flatMap((p) => readdirSync(new URL('animacoes/' + p, app)).filter((f) => /^cardio-.*\.webp$/.test(f)).map((f) => p + f.replace('.webp', ''))).sort();
+  assert.deepEqual(animacoes, arquivos, 'rode node ferramentas/gerar-miniaturas.mjs');
+  for (const a of animacoes) {
+    assert.ok(TIPOS_COM_ANIMACAO.includes(a.replace(/^masc\//, '').replace(/^cardio-/, '')), 'id fora do combinado: ' + a);
+    assert.ok(existsSync(new URL(`animacoes/mini/${a}.webp`, app)), 'falta a miniatura de ' + a);
+  }
+});
+test('animação do cardio: fora da Biblioteca e das trocas; o service worker guarda a lista e as miniaturas', () => {
+  const app = new URL('../app/', import.meta.url), texto = (a) => readFileSync(new URL(a, app), 'utf8');
+  assert.ok(![...L.ANIMACOES, ...L.ANIMACOES_MASC].some((a) => a.id.includes('cardio')));
+  assert.ok(!texto('dados/biblioteca.json').includes('cardio-') && !texto('dados/como-fazer.json').includes('cardio-'));
+  assert.ok(/'dados\/cardio\.json'/.test(texto('sw.js')) && /novo\.match\('dados\/cardio\.json'\)/.test(texto('sw.js')));
 });
 
 // ---------- sem pausa e sem cardio, os números são os da 0.27.0 ----------
