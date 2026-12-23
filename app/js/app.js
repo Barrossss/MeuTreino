@@ -5,10 +5,12 @@ import * as B from './biblioteca.js';
 import { gerarQR, qrParaSvg } from './qr.js';
 import * as FO from './forca.js';
 import * as EX from './exportar.js';
+import * as T from './treino.js';
+import { NOVIDADES, novidadesDesde } from './novidades.js';
 
 const CHAVE = 'meutreino:v1';
 const CHAVE_BACKUP = 'meutreino:ultimo-backup'; // AAAA-MM-DD do último backup exportado (fora do estado: o esquema não muda)
-const VERSAO_APP = '0.16.0'; // mostrada em Mais > Sobre
+const VERSAO_APP = '0.17.0'; // mostrada em Mais > Sobre
 const CHAVE_BACKUP_EM = 'meutreino:ultimo-backup-em'; // instante (ISO) do último backup: separa o que é novo depois dele
 const CHAVE_CARTAO = 'meutreino:cartao-backup-dispensado'; // AAAA-MM-DD em que o cartão de Hoje foi dispensado (some por 3 dias)
 const CHAVE_COPIA = 'meutreino-copia-atualizacao'; // última cópia de segurança feita antes de atualizar (só uma)
@@ -27,6 +29,7 @@ tela.append = (...nos) => anexarOriginal(...nos.filter((n) => n !== null && n !=
 const ICONES = {
   lua: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
   check: '<path d="M9.2 16.6 5 12.4l-1.9 1.9 6.1 6.1L21 8.6l-1.9-1.9z"/>',
+  sobe: '<path d="M12 4 5 11l1.9 1.9 3.8-3.8V20h2.6V9.1l3.8 3.8L19 11z"/>',
   cima: '<path d="M12 6 4.5 17h15z"/>',
   baixo: '<path d="M12 18 4.5 7h15z"/>',
   halter: '<path d="M7 4h2.5v16H7zM14.5 4H17v16h-2.5zM2.5 8H5v8H2.5zM19 8h2.5v8H19zM9.5 10.8h5v2.4h-5z"/>',
@@ -68,10 +71,15 @@ function h(tag, attrs = {}, ...filhos) {
   for (const f of filhos.flat()) if (f !== null && f !== undefined && f !== false) el.append(f.nodeType ? f : document.createTextNode(String(f)));
   return el;
 }
-function avisar(msg, ms = 2600) {
-  const a = $('#aviso'); a.textContent = msg; a.hidden = false;
+// acao = { rotulo, fn }: botão no próprio aviso ("Desfazer", "Ver novidades"); o aviso fica mais tempo e some ao tocar.
+function avisar(msg, ms = 2600, acao = null) {
+  const a = $('#aviso'); a.hidden = false; a.classList.toggle('com-acao', !!acao);
+  a.replaceChildren(h('span', {}, msg), ...(acao ? [h('button', { type: 'button', onclick: () => { a.hidden = true; acao.fn(); } }, acao.rotulo)] : []));
   clearTimeout(avisar.t); avisar.t = setTimeout(() => (a.hidden = true), ms);
 }
+/** Aviso de algo apagado, com 7 segundos para voltar atrás. */
+const avisarDesfazer = (msg, desfazer) => avisar(msg, 7000, { rotulo: 'Desfazer', fn: () => { desfazer(); salvar(); redesenhar(); avisar('Pronto, voltou.'); } });
+const desfazerTreino = (reg) => () => { if (!estado.historico.some((r) => r.id === reg.id)) estado.historico = L.historicoOrdenado([reg, ...estado.historico]); };
 const dataBonita = (iso) => {
   const [a, m, d] = iso.split('-').map(Number);
   const dt = new Date(a, m - 1, d);
@@ -118,7 +126,10 @@ async function carregar() {
   } else {
     estado = lido;
     try { if (JSON.parse(bruto).versao !== lido.versao) salvar(); } catch { /* a migração já está em memória; grava na próxima alteração */ } // dados de esquema antigo ficam gravados no esquema atual
-    if (d.acao === 'ok') avisoInicial = { texto: `Atualizado para ${VERSAO_APP}. Seus dados estão salvos.`, ms: 3500 };
+    if (d.acao === 'ok') {
+      const novas = novidadesDesde(copia?.versaoOrigem).slice(0, 3);
+      avisoInicial = { texto: `Atualizado para ${VERSAO_APP}. Seus dados estão salvos.`, ms: novas.length ? 8000 : 3500, ...(novas.length ? { acao: { rotulo: 'Ver novidades', fn: () => abrirNovidades(novas) } } : {}) };
+    }
   }
   if (pendente && d.acao !== 'preservar') guardarCopia({ ...copia, conferida: true }); // conferida: o aviso não se repete; a cópia fica para restaurar em Mais
   gravarLS(CHAVE_VERSAO, VERSAO_APP);
@@ -384,7 +395,7 @@ function telaInicio() {
       h('span', { class: 'musculo' }, ico(L.iconeDoTreino(t))),
       h('div', { class: 'cresce' }, eh ? h('div', { class: 'etiqueta' }, 'Recomendado hoje') : null,
         h('div', { class: 'nome grande-nome' }, t.nome), h('div', { class: 'mudo' }, t.descricao),
-        h('div', { class: 'mudo' }, `${t.exercicios.length} exercício${t.exercicios.length === 1 ? '' : 's'}`)), lado));
+        h('div', { class: 'mudo' }, resumoDoDia(t))), lado));
   }
   const lemb = lembreteAtual(true);
   if (lemb.mostrar) tela.append(h('div', { class: 'lembrete cartao-backup', id: 'cartao-backup', role: 'status' },
@@ -413,6 +424,9 @@ function barra(feitas, total, chave = 'x') {
   return h('div', { class: 'barra' }, i);
 }
 
+/** "6 exercícios · cerca de 50 min" (o tempo vem dos últimos treinos daquele dia ou, sem eles, de uma estimativa da ficha). */
+const resumoDoDia = (t) => [`${t.exercicios.length} exercício${t.exercicios.length === 1 ? '' : 's'}`, T.textoPrevisto(T.minutosPrevistos(t, estado.historico))].filter(Boolean).join(' · ');
+
 // ---------- Treino escolhido ----------
 function telaDia(r) {
   const t0 = L.acharTreino(estado, r[1]);
@@ -421,7 +435,7 @@ function telaDia(r) {
   const s = estado.sessao, p = L.progresso(s), t = L.treinoEfetivo(t0, s);
   tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/' }, ico('voltar'), 'Início')),
     h('div', { class: 'cab-dia' }, h('div', { class: 'tempo-total', role: 'timer', 'aria-label': 'Tempo de treino' }, ico('relogio'), h('b', { id: 'tempo-total' }, '00:00')), h('h1', {}, t.nome), h('p', { class: 'sub' }, t.descricao),
-      h('div', { class: 'mudo' }, `${t.exercicios.length} exercício${t.exercicios.length === 1 ? '' : 's'}`),
+      h('div', { class: 'mudo' }, resumoDoDia(t0)),
       barra(p.feitas, p.total, 'dia-' + t.id), h('div', { class: 'mudo' }, `${p.feitas} de ${p.total} séries feitas`)));
   iniciarTempoTotal(s.iniciadoEm);
   for (const g of L.agruparTreino(t.exercicios)) {
@@ -431,7 +445,10 @@ function telaDia(r) {
   }
   tela.append(h('button', { class: 'grande', style: 'margin-top:8px', disabled: p.feitas === 0, onclick: concluir }, 'Concluir treino'),
     h('button', { class: 'sec perigo grande', style: 'margin-top:10px', disabled: p.feitas === 0, onclick: async () => {
-      if (await confirmarFolha('Limpar marcações?', 'Todas as séries marcadas neste treino serão desmarcadas.', 'Limpar', true)) { estado.sessao = L.iniciarSessao(t0); ultimaBarra.delete('dia-' + t0.id); salvar(); redesenhar(); } } }, 'Limpar marcações'));
+      if (!(await confirmarFolha('Limpar marcações?', 'Todas as séries marcadas neste treino serão desmarcadas.', 'Limpar', true))) return;
+      const antes = estado.sessao;
+      estado.sessao = L.iniciarSessao(t0); ultimaBarra.delete('dia-' + t0.id); salvar(); redesenhar();
+      avisarDesfazer('Marcações limpas.', () => { if (!estado.sessao || (estado.sessao.treinoId === antes.treinoId && !L.sessaoTemMarcas(estado.sessao))) estado.sessao = antes; }); } }, 'Limpar marcações'));
 }
 function cartaoDoDia(t0, e, rotulo, s) {
   const marcas = s.feitas[e.id] || [];
@@ -492,8 +509,8 @@ function anelFesta() {
 let resumoVoltar = null; // de onde o resumo foi aberto: '#/historico' ou '#/calendario'
 let origemEdicao = null; // o mesmo, guardado para a edição voltar ao resumo com o botão certo
 async function apagarRegistro(reg) {
-  if (!(await confirmarFolha('Apagar este treino?', `"${reg.treinoNome}" de ${L.dataCompleta(reg.data)} sai do histórico, dos recordes, dos gráficos e do calendário. Não dá para desfazer.`, 'Apagar', true))) return;
-  estado.historico = L.removerRegistro(estado.historico, reg.id); salvar(); avisar('Treino apagado.'); irSemHistorico(['historico']);
+  if (!(await confirmarFolha('Apagar este treino?', `"${reg.treinoNome}" de ${L.dataCompleta(reg.data)} sai do histórico, dos recordes, dos gráficos e do calendário.`, 'Apagar', true))) return;
+  estado.historico = L.removerRegistro(estado.historico, reg.id); salvar(); avisarDesfazer('Treino apagado.', desfazerTreino(reg)); irSemHistorico(['historico']);
 }
 function telaResumo(r) {
   const reg = estado.historico.find((x) => x.id === r[1]);
@@ -517,6 +534,7 @@ function telaResumo(r) {
     ...novas.map(cartaoNovaConquista),
     reg.nota ? h('button', { class: 'card nota-treino', id: 'nota-treino', type: 'button', 'aria-label': 'Editar a nota do treino: ' + reg.nota, onclick: () => abrirNotaTreino(reg) },
       h('span', { class: 'cresce' }, h('small', {}, 'Nota do treino'), h('span', {}, reg.nota)), ico('lapis')) : null,
+    cartaoComparacao(reg),
     h('h2', {}, 'Recordes do dia'),
     ...(recs.length ? recs.map((x) => h('div', { class: 'card linha' }, h('div', { class: 'cresce' }, h('div', { class: 'nome' }, x.nome),
         h('div', { class: 'mudo' }, `antes: ${L.formatarValor(x.anterior, x.tipo)}`)), h('span', { class: 'chip' }, L.formatarValor(x.carga, x.tipo))))
@@ -530,6 +548,19 @@ function telaResumo(r) {
     veio ? h('button', { class: 'perigo grande', id: 'apagar-treino', style: 'margin-top:10px', onclick: () => apagarRegistro(reg) }, ico('lixo'), 'Apagar treino')
       : h('a', { class: 'btn grande', style: 'margin-top:10px;width:100%', href: '#/' }, 'Voltar ao início')].filter(Boolean));
   prepararImagem(reg);
+}
+// Como foi em relação ao último treino do mesmo dia da ficha. No primeiro, não aparece.
+function cartaoComparacao(reg) {
+  const c = T.compararComAnterior(estado.historico, reg);
+  if (!c) return null;
+  const kg = (n) => L.formatarVolume(Math.abs(n)), v = c.volume.dif, s = c.series.dif;
+  const linha = (rotulo, texto, melhor) => h('div', { class: 'linha comp-linha' }, h('span', { class: 'cresce' }, rotulo), h('b', { class: melhor ? 'comp-subiu' : 'mudo' }, melhor ? ico('sobe') : null, texto));
+  const de = (x) => (x.tipo === 'reps' ? `${x.de} → ${x.para} reps` : x.tipo === 'tempo' ? `${x.de} → ${L.formatarValor(x.para, 'tempo')}` : `${L.numeroParaCampo(x.de)} → ${L.formatarCarga(x.para)}`);
+  const top = c.subiram.slice(0, 5), resto = c.subiram.length - top.length;
+  return h('div', { class: 'card comparacao', id: 'comparacao' }, h('div', { class: 'nome' }, `Comparado com ${reg.treinoNome} de ${L.dataCurta(c.data)}`),
+    linha('Volume', v === 0 ? 'igual' : `${v > 0 ? '+' : '−'}${kg(v)}`, v > 0),
+    s ? linha('Séries', `${s > 0 ? '+' : '−'}${Math.abs(s)}`, s > 0) : null,
+    ...top.map((x) => linha(x.nome, de(x), true)), resto > 0 ? h('div', { class: 'mudo pequeno' }, `e mais ${resto} que ${resto === 1 ? 'subiu' : 'subiram'}`) : null);
 }
 // Nota livre do treino do dia: fica no histórico e no backup, só neste aparelho. Não vai na imagem de compartilhar. Salvar vazio apaga.
 function abrirNotaTreino(reg) {
@@ -662,7 +693,7 @@ function telaExercicio(r) {
   const ultima = L.ultimaVez(estado.historico, e.nome), sug = tempo ? null : L.sugestaoCarga(ultima, s.cargas[e.id]);
   // carga: <select> nativo (no iPhone abre a roleta do sistema); 0 a 300 kg de 1 em 1, mais o valor salvo se for quebrado (42,5)
   const cargaSalva = typeof s.cargas[e.id] === 'number' ? s.cargas[e.id] : null;
-  const campoCarga = h('select', { id: 'carga', 'aria-label': 'Carga em kg', onchange: (ev) => { estado.sessao = L.definirCarga(estado.sessao, e.id, ev.target.value); salvar(); pintarFeitas(); } },
+  const campoCarga = h('select', { id: 'carga', 'aria-label': 'Carga em kg', onchange: (ev) => { estado.sessao = L.definirCarga(estado.sessao, e.id, ev.target.value); salvar(); pintarFeitas(); pintarAquec(); } },
     h('option', { value: '' }, '— kg'), L.opcoesCarga(cargaSalva).map((v) => h('option', { value: String(v) }, `${L.numeroParaCampo(v)} kg`)));
   campoCarga.value = cargaSalva === null ? '' : String(Math.round(cargaSalva * 100) / 100);
   const vizinho = (d, icone, rotuloBtn) => {
@@ -698,9 +729,11 @@ function telaExercicio(r) {
     if (feitas.length) linhaFeitas.setAttribute('aria-label', `Ajustar séries feitas: ${texto}`); else linhaFeitas.removeAttribute('aria-label');
     linhaFeitas.replaceChildren(h('span', {}, texto || 'Toque na série ao terminar'), ...(feitas.length ? [ico('lapis')] : []));
   };
-  pintarFeitas();
+  const rotAquec = h('span', { class: 'rot-aquec mudo', id: 'rot-aquec' });
+  const pintarAquec = () => { rotAquec.textContent = tempo ? 'Aquecimento' : T.textoAquecimento(L.lerCarga(campoCarga.value), aquec.length); };
+  pintarFeitas(); pintarAquec();
   const grupoSeries = h('div', { class: 'series-grupo' },
-    aquec.length ? h('div', { class: 'series aquec', role: 'group', 'aria-label': 'Séries de aquecimento (não contam no treino)' }, h('span', { class: 'rot-aquec mudo' }, 'Aquecimento'), botoesAquec) : null,
+    aquec.length ? h('div', { class: 'series aquec', role: 'group', 'aria-label': 'Séries de aquecimento (não contam no treino)' }, rotAquec, botoesAquec) : null,
     linhaFeitas, // acima dos círculos: o painel de descanso cobre os círculos, e é no descanso que se corrige a série
     h('div', { class: 'series', role: 'group', 'aria-label': 'Séries (toque ao terminar cada uma)' }, botoesSerie));
   const iniciarBtn = h('button', { class: (tempo ? 'sec ' : '') + 'ex-descanso' + (umaMao ? '-dock' : ''), onclick: () => iniciarDescanso(eFicha.descanso) }, `Iniciar descanso (${eFicha.descanso} s)`);
@@ -727,7 +760,8 @@ function telaExercicio(r) {
     quadroAnimacao(e.anim),
     painelCron,
     h('div', { class: 'ex-campos' + (tempo ? ' so-descanso' : '') },
-      tempo ? null : h('div', {}, h('label', { for: 'carga' }, 'Carga (kg)'), campoCarga),
+      tempo ? null : h('div', {}, h('div', { class: 'rotulo-carga' }, h('label', { for: 'carga' }, 'Carga (kg)'),
+        T.usaBarra(e, biblioteca) ? h('button', { class: 'link-barra', id: 'montar-barra', type: 'button', onclick: () => abrirBarra(L.lerCarga(campoCarga.value), (v) => { usarCarga(campoCarga, v); }) }, 'Montar barra') : null), campoCarga),
       h('div', {}, h('label', { for: 'desc' }, 'Descanso (s)'),
         h('input', { id: 'desc', inputmode: 'numeric', value: eFicha.descanso, onchange: (ev) => {
           const n = parseInt(ev.target.value, 10);
@@ -736,6 +770,45 @@ function telaExercicio(r) {
     ...(umaMao ? [dock] : [grupoSeries, iniciarBtn]));
 }
 
+// Põe um valor no seletor de carga (cria a opção se ela não existir, ex.: 42,5) e avisa a tela.
+function usarCarga(sel, v) {
+  if (![...sel.options].some((o) => o.value === String(v))) sel.append(h('option', { value: String(v) }, `${L.numeroParaCampo(v)} kg`));
+  sel.value = String(v); sel.dispatchEvent(new Event('change'));
+}
+// Folha "Montar barra": anilhas de cada lado para a carga total. A barra e as anilhas da academia ficam lembradas no aparelho.
+const CHAVE_BARRA = 'meutreino:barra';
+function desenhoBarra(lado) {
+  const W = 320, H = 116, alt = (p) => (p >= 20 ? 100 : p >= 15 ? 86 : p >= 10 ? 72 : p >= 5 ? 56 : 42), larg = Math.min(30, 200 / Math.max(1, lado.length));
+  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'desenho-barra', role: 'img', 'aria-label': 'Um lado da barra: ' + T.textoLado(lado) });
+  svg.append(sv('rect', { x: 0, y: H / 2 - 4, width: W - 20, height: 8, rx: 4, class: 'b-barra' }), sv('rect', { x: 52, y: H / 2 - 11, width: 8, height: 22, rx: 2, class: 'b-barra' }));
+  lado.forEach((p, i) => { const x = 64 + i * (larg + 3), a = alt(p);
+    svg.append(sv('rect', { x, y: (H - a) / 2, width: larg, height: a, rx: 5, class: 'b-anilha' }), sv('text', { x: x + larg / 2, y: H / 2 + 4, 'text-anchor': 'middle', class: 'b-num', 'font-size': larg < 24 ? 10 : 12 }, L.numeroParaCampo(p))); });
+  return svg;
+}
+function abrirBarra(atual, aoUsar) {
+  const pref = T.lerPrefBarra(lerLS(CHAVE_BARRA)); let total = atual;
+  const sel = seletorCarga(atual); sel.id = 'barra-total'; sel.setAttribute('aria-label', 'Carga total com a barra');
+  const selBarra = h('select', { class: 'sel-fino', id: 'barra-peso', 'aria-label': 'Peso da barra' }, T.BARRAS.map((b) => h('option', { value: String(b) }, b ? `${b}\u00a0kg` : 'Não contar')));
+  selBarra.value = String(pref.barra);
+  const result = h('div', { id: 'barra-resultado', role: 'status' }), pilulas = h('div', { class: 'pilulas quebra', role: 'group', 'aria-label': 'Anilhas que a academia tem' });
+  const usar = h('button', { class: 'grande', id: 'barra-usar', onclick: () => { fecharFolha(); if (total !== atual) aoUsar(total); } });
+  const pintar = () => {
+    gravarLS(CHAVE_BARRA, JSON.stringify(pref));
+    const m = total === null ? null : T.montarBarra(total, pref.barra, pref.anilhas);
+    result.replaceChildren(...(!m ? [h('p', { class: 'mudo' }, 'Escolha a carga total.')] : m.menor ? [h('p', { class: 'mudo' }, `A barra sozinha já pesa ${pref.barra} kg.`)]
+      : [desenhoBarra(m.lado), h('p', { class: 'barra-lado' }, T.textoLado(m.lado)), m.falta ? h('p', { class: 'mudo' }, `Com estas anilhas dá ${L.formatarCarga(m.total)}: ${m.falta === 1 ? 'falta' : 'faltam'} ${L.formatarCarga(m.falta)}.`) : null].filter(Boolean)));
+    usar.textContent = total !== null && total !== atual ? `Usar ${L.formatarCarga(total)}` : 'Pronto';
+  };
+  const pintaPilulas = () => pilulas.replaceChildren(...T.ANILHAS.map((a) => h('button', { type: 'button', class: 'pilula' + (pref.anilhas.includes(a) ? ' sel' : ''), 'aria-pressed': String(pref.anilhas.includes(a)), onclick: () => {
+    const nova = pref.anilhas.includes(a) ? pref.anilhas.filter((x) => x !== a) : T.ANILHAS.filter((x) => x === a || pref.anilhas.includes(x));
+    if (!nova.length) return; // pelo menos uma
+    pref.anilhas = nova; pintaPilulas(); pintar(); } }, L.numeroParaCampo(a))));
+  sel.addEventListener('change', () => { total = L.lerCarga(sel.value); pintar(); });
+  selBarra.addEventListener('change', () => { pref.barra = Number(selBarra.value); pintar(); });
+  pintaPilulas(); pintar();
+  montarFolha('Montar barra', [h('div', { class: 'grade' }, h('div', {}, h('label', { for: 'barra-total' }, 'Total com a barra'), sel), h('div', {}, h('label', { for: 'barra-peso' }, 'Peso da barra'), selBarra)),
+    result, h('label', {}, 'Anilhas que a academia tem (kg)'), pilulas], usar);
+}
 // Folha "Ajustar séries": carga e repetições de cada série já marcada neste treino.
 function abrirAjusteSeries(e) {
   const itens = L.seriesDaSessao(estado.sessao, e);
@@ -831,8 +904,8 @@ function telaHistorico(alvo = tela) {
       h('div', { class: 'linha' }, h('a', { class: 'cresce reg-link', href: '#/resumo/' + encodeURIComponent(reg.id), 'aria-label': 'Ver resumo de ' + reg.treinoNome, onclick: () => { resumoVoltar = '#/historico'; guardarRolagem(); } },
           h('div', { class: 'nome' }, reg.treinoNome), h('div', { class: 'mudo' }, dataBonita(reg.data))),
         h('button', { class: 'sec perigo mini', 'aria-label': 'Excluir registro', onclick: async () => {
-          if (!(await confirmarFolha('Excluir este treino?', 'Ele sai do histórico. Não dá para desfazer.', 'Excluir', true))) return;
-          estado.historico = L.removerRegistro(estado.historico, reg.id); salvar(); redesenhar(); } }, ico('lixo'))),
+          if (!(await confirmarFolha('Excluir este treino?', 'Ele sai do histórico, dos recordes e dos gráficos.', 'Excluir', true))) return;
+          estado.historico = L.removerRegistro(estado.historico, reg.id); salvar(); redesenhar(); avisarDesfazer('Treino apagado.', desfazerTreino(reg)); } }, ico('lixo'))),
       reg.nota ? h('p', { class: 'reg-nota' }, reg.nota) : null,
       h('div', { class: 'reg-exs' }, reg.exercicios.map(linhaDoHistorico))));
   }
@@ -1257,7 +1330,8 @@ function telaTreino(r) {
         h('a', { class: 'btn sec mini', href: `#/fichas/${encodeURIComponent(t.id)}/ex/${encodeURIComponent(e.id)}` }, 'Editar'),
         h('button', { class: 'perigo mini', 'aria-label': `Excluir ${e.nome}`, onclick: async () => {
           if (!(await confirmarFolha('Excluir este exercício?', `"${e.nome}" sai da ficha deste dia. Os treinos que você já fez continuam no histórico.`, 'Excluir', true))) return;
-          t.exercicios = t.exercicios.filter((x) => x !== e); semSessao(t); redesenhar(); } }, ico('lixo'))));
+          t.exercicios = t.exercicios.filter((x) => x !== e); semSessao(t); redesenhar();
+          avisarDesfazer('Exercício excluído.', () => { const d = L.acharTreino(estado, t.id); if (d && !d.exercicios.some((x) => x.id === e.id)) { d.exercicios.splice(Math.min(i, d.exercicios.length), 0, e); semSessao(d); } }); } }, ico('lixo'))));
     return { cartao, alca };
   });
   lista.append(...cartoes.map((c) => c.cartao));
@@ -1276,10 +1350,13 @@ function pedirExclusaoDia(t) {
     return;
   }
   const n = t.exercicios.length;
-  montarFolha('Excluir este dia?', [h('p', {}, `"${t.nome}" e ${n === 1 ? 'o seu exercício' : `os seus ${n} exercícios`} serão apagados da ficha. Não dá para desfazer.`),
+  montarFolha('Excluir este dia?', [h('p', {}, `"${t.nome}" e ${n === 1 ? 'o seu exercício' : `os seus ${n} exercícios`} serão apagados da ficha.`),
     h('p', { class: 'mudo' }, 'Os treinos que você já fez continuam no histórico.')],
   h('div', { class: 'acoes' }, h('button', { class: 'sec', onclick: fecharFolha }, 'Cancelar'),
-    h('button', { class: 'perigo', onclick: () => { fecharFolha(); estado = L.excluirTreino(estado, t.id); salvar(); avisar('Dia excluído.'); ir(['fichas']); } }, 'Excluir')));
+    h('button', { class: 'perigo', onclick: () => {
+      const i = estado.treinos.findIndex((x) => x.id === t.id), dias = estado.semana.map((x) => x === t.id);
+      fecharFolha(); estado = L.excluirTreino(estado, t.id); salvar(); ir(['fichas']);
+      avisarDesfazer('Dia excluído.', () => { if (L.acharTreino(estado, t.id)) return; estado.treinos.splice(Math.min(i, estado.treinos.length), 0, t); estado.semana = estado.semana.map((x, d) => (dias[d] && x === null ? t.id : x)); }); } }, 'Excluir')));
 }
 // Arrastar pela alça com Pointer Events (funciona com o dedo no iOS; HTML5 drag-and-drop não funciona lá).
 // A alça tem touch-action:none, então a tela não rola durante o arrasto. Ao soltar, chama aoSoltar(novaPosicao).
@@ -1575,6 +1652,9 @@ function montarFolha(titulo, corpo, rodape = null) {
   folha.classList.add('aberta'); folha.setAttribute('aria-hidden', 'false');
   tela.style.overflowY = 'hidden'; // trava a rolagem do fundo
 }
+function abrirNovidades(lista) {
+  montarFolha('O que há de novo', lista.flatMap((n) => [h('h3', {}, 'Versão ' + n.versao), h('ul', { class: 'lista-tec' }, n.itens.map((i) => h('li', {}, i)))]), h('button', { class: 'grande', onclick: fecharFolha }, 'Entendi'));
+}
 // Pergunta na folha do app (no lugar do confirm() nativo). Devolve Promise<boolean>.
 function confirmarFolha(titulo, texto, rotuloOk, perigo = false) {
   return new Promise((resolve) => {
@@ -1637,7 +1717,8 @@ function telaMais() {
     h('h2', { class: 'mais-sec' }, 'Tela'), h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Manter a tela acesa durante o treino'), chaveTela),
     h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Modo uma mão', h('div', { class: 'pequeno' }, 'Na tela do exercício, as séries, o descanso e o anterior/próximo ficam na metade de baixo.')), chaveMao),
     h('h2', { class: 'mais-sec' }, 'Sobre o app'), h('div', { class: 'card' },
-      h('div', { class: 'mudo' }, `MeuTreino, versão ${VERSAO_APP}`), h('div', { class: 'mudo' }, 'Animações: personagem 3D Quaternius (CC0)'), h('div', { class: 'mudo' }, 'Seus dados ficam só neste telefone.')),
+      h('div', { class: 'mudo' }, `MeuTreino, versão ${VERSAO_APP}`), h('div', { class: 'mudo' }, 'Animações: personagem 3D Quaternius (CC0)'), h('div', { class: 'mudo' }, 'Seus dados ficam só neste telefone.'),
+      h('button', { class: 'sec', id: 'ver-novidades', style: 'margin-top:12px;width:100%', onclick: () => abrirNovidades(NOVIDADES) }, 'O que há de novo')),
     h('h2', { class: 'mais-sec' }, 'Zona de risco'), h('div', { class: 'card' }, zona));
 }
 // Mede em px o que o iOS reserva (env(safe-area-inset-*)) lendo o padding calculado de um elemento de teste.
@@ -1716,7 +1797,7 @@ async function iniciar() {
   try { biblioteca = B.comGrupos((await (await fetch('dados/biblioteca.json')).json()).exercicios, gruposMusc); } catch { biblioteca = null; } // sem o arquivo, a Biblioteca avisa
   if (!location.hash) location.hash = '#/';
   desenhar(true);
-  if (avisoInicial) { avisar(avisoInicial.texto, avisoInicial.ms); avisoInicial = null; }
+  if (avisoInicial) { avisar(avisoInicial.texto, avisoInicial.ms, avisoInicial.acao); avisoInicial = null; }
   if ('serviceWorker' in navigator) {
     try {
       const reg = await navigator.serviceWorker.register('sw.js');

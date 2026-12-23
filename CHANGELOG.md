@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.17.0 - 2026-12-22
+- Resumo do treino: comparação com o último treino do mesmo dia da ficha (volume, séries e exercícios em que a carga, o tempo ou as repetições subiram).
+- Tempo previsto em Hoje e na tela do dia: mediana dos últimos treinos daquele dia ou, sem eles, uma estimativa pela ficha.
+- Aquecimento com cargas sugeridas (de 40% a 80% da carga do treino).
+- "Montar barra" nos exercícios com barra ou Smith: anilhas de cada lado, com o peso da barra e as anilhas que a academia tem (lembrados no aparelho).
+- "Desfazer" no aviso ao apagar treino, exercício ou dia e ao limpar marcações.
+- "O que há de novo": no aviso depois de atualizar e em Mais.
+- Nada muda nos dados guardados.
+
 ## 0.16.0 - 2026-12-22
 - Série por série: o histórico guarda a carga e as repetições de cada série e quantas de aquecimento foram feitas. Marcar continua com um toque; a linha acima dos círculos mostra o que foi feito e corrige.
 - Volume, força estimada (melhor série), recordes (maior carga), "Última vez" e planilha usam as séries reais. A sugestão de mais carga só aparece se a carga foi a mesma em todas e nenhuma ficou abaixo do mínimo da ficha.

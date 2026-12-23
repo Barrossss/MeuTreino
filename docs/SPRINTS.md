@@ -83,6 +83,10 @@ Motivo: reinstalar o app na tela de início apaga o armazenamento no iOS; quem n
 - **Nota do treino** e **exercício tocável** no Histórico.
 - **Arrumação**: lista única de músculos, manual em dia, testes de tela em paralelo.
 
+## Sprint 18: treinar melhor (0.17.0)
+- **Comparação** com o último treino igual, **tempo previsto**, **cargas de aquecimento** e **montar barra** (`js/treino.js`, sem dado novo no estado).
+- **Desfazer** ao apagar e **novidades** por versão (`js/novidades.js`: escrever as da versão nova a cada publicação; um teste cobra).
+
 ## Depois, só quando o usuário pedir ou decidir
 - Efeito Liquid Glass.
 - Versão oficial da academia: nome e logo da PulseOn. É decisão do usuário e do dono.

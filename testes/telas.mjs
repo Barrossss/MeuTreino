@@ -120,7 +120,7 @@ const JS_COLADOS = `(() => {
 })()`;
 const conferirEspaco = async (onde) => { let l = []; try { l = await js(JS_COLADOS); } catch { return; } for (const t of l || []) if (!colados.has(t)) colados.set(t, onde + ' ' + String(await js('location.hash')).slice(0, 40)); };
 const resultados = [];
-// PARTE=1 a 6: roda só uma parte dos passos (cada parte recria os dados de que precisa). testes/telas-paralelo.mjs roda todas ao mesmo tempo.
+// PARTE=1 a 7: roda só uma parte dos passos (cada parte recria os dados de que precisa). testes/telas-paralelo.mjs roda todas ao mesmo tempo.
 let bloco = 1;
 async function passo(nome, fn) {
   if (process.env.PARTE && process.env.PARTE !== String(bloco) && !nome.startsWith('1ª abertura: pede') && !nome.startsWith('Nenhum ')) return;
@@ -287,7 +287,7 @@ await passo('Versão nova: faixa só com sw novo esperando; toque recarrega uma 
   await tocar('#nova-versao');
   await ate('window.__marca === undefined', 'recarregou depois do toque', 10000);
   await ate('document.querySelector("#tela").children.length', 'app de volta');
-  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.16.0. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
+  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.17.0. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
   const guardada = await js('JSON.parse(localStorage.getItem("meutreino-copia-atualizacao"))');
   if (!guardada || guardada.conferida !== true || !JSON.parse(guardada.dados).treinos.length || !guardada.versaoOrigem) throw new Error('cópia de antes da atualização não ficou guardada e conferida');
   await esperar(2500);
@@ -985,7 +985,7 @@ await passo('Peso corporal: seletor de 30 a 200 kg (0,5), registros por data, gr
 
 await passo('Atualização 0.12.x → 0.13.0 sem reinstalar: dados do esquema 2 abrem, ficam no esquema 3, e a cópia do esquema 2 restaura', async () => {
   await seed([registro('u1', diasAtras(2))]);
-  await alterar(`(e) => { e.versao = 2; delete e.peso; delete e.config.metaSemanal; }`); await js(`localStorage.removeItem('${COPIA}'); localStorage.removeItem('meutreino:versao-app'); 0`); await P('Page.reload'); await ate(avisoTem('Atualizado para 0.16.0'), 'aviso de atualização', 8000);
+  await alterar(`(e) => { e.versao = 2; delete e.peso; delete e.config.metaSemanal; }`); await js(`localStorage.removeItem('${COPIA}'); localStorage.removeItem('meutreino:versao-app'); 0`); await P('Page.reload'); await ate(avisoTem('Atualizado para 0.17.0'), 'aviso de atualização', 8000);
   let e = await estadoLS(); if (e.versao !== 3 || e.config.metaSemanal !== 3 || !Array.isArray(e.peso) || e.nome !== 'Ana' || e.historico.length !== 1) throw new Error('dados do esquema 2 não migraram: ' + JSON.stringify(e).slice(0, 160));
   const c = await js(`JSON.parse(localStorage.getItem('${COPIA}'))`); if (!c || JSON.parse(c.dados).versao !== 2) throw new Error('a cópia de antes da atualização deveria guardar o esquema 2 original');
   // dados quebrados na atualização: restaura a cópia (esquema 2) já migrada
@@ -1283,6 +1283,46 @@ await passo('Nota do treino: anotar no resumo, aparece no Histórico, editar e a
   // salvar vazio apaga
   await pagina('#/resumo/n0'); await ate('document.querySelector("#nota-treino")', 'resumo'); await tocar('#nota-treino'); await ate('document.querySelector("#nota-dia")', 'folha'); await digitar('#nota-dia', ''); await tocar('#salvar-nota'); await folhaFechada();
   await ate('document.querySelector("#anotar-treino")', 'nota apagada'); if ('nota' in (await estadoLS()).historico.find((r) => r.id === 'n0')) throw new Error('nota vazia ficou gravada');
+});
+
+bloco = 7;
+// ===================== Sprint 18 (0.17.0): comparação, tempo previsto, aquecimento, montar barra, desfazer, novidades =====================
+await passo('Resumo compara com o último treino do mesmo dia; Hoje e o dia mostram o tempo previsto pelos treinos feitos', async () => {
+  await seed([registro('c2', diasAtras(1), 45), registro('c1', diasAtras(8), 40), registro('c0', diasAtras(15), 40)]); await recarregar();
+  await pagina('#/'); await ate(tem('a.card.dia', 'cerca de 50'), 'tempo previsto em Hoje'); await foto('s18-hoje');
+  await pagina('#/dia/dia-1'); await ate(tem('.cab-dia', 'cerca de 50'), 'tempo previsto no dia');
+  await pagina('#/resumo/c2'); await ate('document.querySelector("#comparacao")', 'comparação'); const t = await js('document.querySelector("#comparacao").innerText');
+  if (!t.includes('+180') || !/40 → 45/.test(t) || !t.includes('Leg press')) throw new Error('comparação errada: ' + t);
+  await js('document.querySelector("#comparacao").scrollIntoView({ block: "center" }); 0'); await parado(); await foto('s18-comparacao');
+  await pagina('#/resumo/c0'); await ate('document.querySelector("#compartilhar-treino")', 'primeiro treino'); if (await js('!!document.querySelector("#comparacao")')) throw new Error('o primeiro treino não tem com o que comparar');
+});
+await passo('Aquecimento com cargas sugeridas e "Montar barra" no Smith: anilhas de cada lado, academia sem uma anilha, usar outra carga', async () => {
+  await seed([], 'const x = e.treinos[0].exercicios[1]; x.aquecimento = 2; x.carga = 60;'); await recarregar(); const id = await exId(1);
+  await pagina('#/dia/dia-1'); await ate(tem('button', 'Concluir treino'), 'dia'); await pagina('#/ex/' + id); await ate('document.querySelector("#montar-barra")', 'botão no Smith');
+  if (await js('document.querySelector("#rot-aquec").innerText') !== 'Aquecimento: 24 · 42\u00a0kg') throw new Error('aquecimento: ' + await js('document.querySelector("#rot-aquec").innerText')); await parado(); await foto('s18-aquecimento');
+  await tocar('#montar-barra'); await ate('document.querySelector("#folha.aberta .desenho-barra")', 'desenho'); if (!await js(tem('.barra-lado', '20\u00a0kg de cada lado'))) throw new Error('60 kg = 20 de cada lado: ' + await js('document.querySelector(".barra-lado").innerText'));
+  await definirSelect('#barra-total', 85); await ate(tem('.barra-lado', '20 + 10 + 2,5'), '85 kg'); await esperar(300); await foto('s18-barra');
+  await tocar('#folha .pilula', '2,5'); await ate(tem('.barra-lado', '20 + 10 + 1,25 + 1,25'), 'academia sem a de 2,5: usa duas de 1,25');
+  await tocar('#barra-usar'); await folhaFechada(); if (await js('document.querySelector("#carga").value') !== '85' || (await estadoLS()).sessao.cargas[id] !== 85) throw new Error('não usou a carga');
+  if (await js('document.querySelector("#rot-aquec").innerText') !== 'Aquecimento: 34 · 60\u00a0kg') throw new Error('o aquecimento não acompanhou a carga');
+  await pagina('#/ex/' + await exId(0)); await ate('document.querySelector("#carga")', 'leg press'); if (await js('!!document.querySelector("#montar-barra")')) throw new Error('leg press não tem barra');
+  await tamanhoTela(375, 667); await pagina('#/ex/' + id); await ate('document.querySelector("#montar-barra")', '375'); await parado(); const v = await js('[...document.querySelectorAll("#tela button, #tela select")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).length'); if (v) throw new Error('vazando em 375 px'); await foto('s18-aquecimento');
+  await js("document.documentElement.style.fontSize = '26px'; 0"); await esperar(150); const g = await js('(() => { const a = document.querySelector("#montar-barra").getBoundingClientRect(), b = document.querySelector("#carga").getBoundingClientRect(), d = document.querySelector("#desc").getBoundingClientRect(); return { direita: a.right <= d.left, sobre: a.bottom <= b.top + 1, vaza: d.right <= innerWidth }; })()'); await foto('s18-aquecimento-letra-grande'); await js("document.documentElement.style.fontSize = ''; 0"); if (!g.direita || !g.sobre || !g.vaza) throw new Error('"Montar barra" desalinhado com letra grande: ' + JSON.stringify(g)); await tamanhoTela(430, 932);
+});
+await passo('Desfazer: treino, exercício e dia apagados voltam pelo aviso, no mesmo lugar', async () => {
+  await seed([registro('u2', diasAtras(1), 45), registro('u1', diasAtras(8), 40)]); await recarregar(); const e0 = await estadoLS();
+  await pagina('#/historico'); await ate('document.querySelector("a.reg-link")', 'histórico'); await tocar('button[aria-label="Excluir registro"]'); await ate('document.querySelector("#folha.aberta")', 'confirma'); await tocar('#folha button', 'Excluir'); await folhaFechada();
+  await ate(`JSON.parse(localStorage.getItem('${LS}')).historico.length === 1`, 'apagou'); await foto('s18-desfazer'); await tocar('#aviso button', 'Desfazer'); await ate(`JSON.parse(localStorage.getItem('${LS}')).historico.length === 2`, 'voltou');
+  if (JSON.stringify((await estadoLS()).historico) !== JSON.stringify(e0.historico)) throw new Error('o histórico não voltou igual');
+  await pagina('#/fichas/dia-1'); await ate('document.querySelector(".ex-item")', 'ficha'); await tocar('.ex-item:nth-child(2) button.perigo'); await ate('document.querySelector("#folha.aberta")', 'confirma'); await tocar('#folha button', 'Excluir'); await folhaFechada(); await tocar('#aviso button', 'Desfazer');
+  await ate(`JSON.parse(localStorage.getItem('${LS}')).treinos[0].exercicios.length === ${e0.treinos[0].exercicios.length}`, 'exercício voltou'); if (JSON.stringify((await estadoLS()).treinos[0].exercicios.map((x) => x.id)) !== JSON.stringify(e0.treinos[0].exercicios.map((x) => x.id))) throw new Error('ordem mudou');
+  await tocar('#tela button', 'Excluir dia'); await ate(tem('#folha h2', 'Excluir este dia?'), 'confirma dia'); await tocar('#folha button.perigo', 'Excluir'); await folhaFechada(); await tocar('#aviso button', 'Desfazer');
+  await ate(`JSON.parse(localStorage.getItem('${LS}')).treinos.length === ${e0.treinos.length}`, 'dia voltou'); const e1 = await estadoLS(); if (JSON.stringify([e1.semana, e1.treinos.map((t) => t.id)]) !== JSON.stringify([e0.semana, e0.treinos.map((t) => t.id)])) throw new Error('semana ou ordem dos dias mudou');
+});
+await passo('Novidades: depois de atualizar, o aviso oferece "Ver novidades" desde a versão anterior; em Mais ficam todas', async () => {
+  await js("localStorage.setItem('meutreino:versao-app', '0.15.1'); localStorage.removeItem('meutreino-copia-atualizacao'); 0"); await recarregar(); await ate(avisoTem('Atualizado para 0.17.0'), 'aviso de atualização');
+  await tocar('#aviso button', 'Ver novidades'); await ate(tem('#folha.aberta h3', 'Versão 0.17.0'), 'novidades'); if (!await js(tem('#folha h3', 'Versão 0.16.0')) || await js(tem('#folha h3', 'Versão 0.15.0'))) throw new Error('só o que veio depois da 0.15.1'); await esperar(400); await foto('s18-novidades');
+  await tocar('#folha button', 'Entendi'); await folhaFechada(); await pagina('#/mais'); await ate('document.querySelector("#ver-novidades")', 'Mais'); await tocar('#ver-novidades'); await ate(tem('#folha.aberta h3', 'Versão 0.15.0'), 'todas em Mais'); await tocar('#folha button', 'Entendi'); await folhaFechada();
 });
 
 await passo('Nenhum confirm()/alert() nativo no app', async () => {

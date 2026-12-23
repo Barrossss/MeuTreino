@@ -1,0 +1,26 @@
+// "O que há de novo": aparece no aviso depois de atualizar e em Mais > Sobre o app. Texto para quem usa, sem termo técnico.
+export const NOVIDADES = [
+  { versao: '0.17.0', itens: [
+    'No resumo do treino, a comparação com o último treino daquele dia.',
+    'Quanto tempo o treino costuma levar, em Hoje e na tela do dia.',
+    'Cargas sugeridas para as séries de aquecimento.',
+    '"Montar barra": quais anilhas pôr de cada lado.',
+    'Apagou sem querer? Toque em "Desfazer" no aviso.',
+  ] },
+  { versao: '0.16.0', itens: [
+    'Cada série com a carga e as repetições que você fez. Toque na linha acima dos círculos para corrigir.',
+    'Nota do treino, no resumo e no Histórico.',
+    'No Histórico, tocar num exercício abre a evolução dele.',
+  ] },
+  { versao: '0.15.0', itens: [
+    'Biblioteca de exercícios em Fichas: "+ Da biblioteca".',
+    'Músculos da semana, resumo do mês e conquistas em Progresso.',
+    'Força estimada e gráfico de cada exercício.',
+    'Exportar o histórico como planilha, em Mais.',
+  ] },
+];
+const num = (v) => String(v || '0').split('.').map((n) => parseInt(n, 10) || 0);
+/** Compara versões "0.9.0" e "0.10.1": negativo, zero ou positivo. */
+export function compararVersoes(a, b) { const x = num(a), y = num(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; }
+/** Novidades depois da versão `desde` (ex.: a que a pessoa usava). Sem ela, só as da versão mais nova. */
+export function novidadesDesde(desde, lista = NOVIDADES) { return desde ? lista.filter((n) => compararVersoes(n.versao, desde) > 0) : lista.slice(0, 1); }
