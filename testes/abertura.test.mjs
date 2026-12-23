@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lerArquivos } from '../app/js/abertura.js';
+import { descansoGuardado, lerArquivos } from '../app/js/abertura.js';
 
 const resposta = (v) => ({ ok: true, json: async () => v });
 const espera = (ms, v) => new Promise((ok) => setTimeout(() => ok(v), ms));
@@ -31,4 +31,12 @@ test('erro, 404 e JSON quebrado viram null e não chamam aoChegar', async () => 
   const buscar = async (u) => { if (u === 'rede') throw new Error('sem rede'); return u === '404' ? { ok: false, status: 404, json: async () => ({}) } : { ok: true, json: async () => { throw new SyntaxError('quebrado'); } }; };
   assert.deepEqual(await lerArquivos({ a: 'rede', b: '404', c: 'json' }, { ...ops, buscar }), { a: null, b: null, c: null });
   await espera(20); assert.deepEqual(chegou, []);
+});
+
+test('descanso guardado: continua, mostra o fim recente sem som atrasado e ignora o velho ou estranho', () => {
+  const d = (fim, total = 60) => JSON.stringify({ fim, total });
+  assert.deepEqual(descansoGuardado(d(100000), 70000), { fim: 100000, total: 60, avisou: false });
+  assert.deepEqual(descansoGuardado(d(100000), 160000), { fim: 100000, total: 60, avisou: true });
+  for (const x of [null, '', '{', '[]', d(100000, 0), d('x'), JSON.stringify({ fim: 1 })]) assert.equal(descansoGuardado(x, 100500), null, String(x));
+  assert.equal(descansoGuardado(d(100000), 230000), null, 'acabou há mais de 2 minutos'); assert.equal(descansoGuardado(d(9000000), 0), null, 'relógio do celular mudou');
 });

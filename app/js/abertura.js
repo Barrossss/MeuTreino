@@ -3,6 +3,13 @@
 // Antes eram lidos um depois do outro, sem prazo. Quem chega depois do prazo ainda é aproveitado (aoChegar).
 export const PRAZO = 4000;
 
+/** Descanso guardado para o caso de o celular fechar o app no meio dele: { fim, total }. Terminou há pouco (até 2 min): ainda mostra "Hora da próxima série!". Velho ou estranho: null. */
+export function descansoGuardado(texto, agora = Date.now()) {
+  let d = null; try { d = JSON.parse(texto); } catch { /* vazio ou ilegível */ }
+  if (!d || !Number.isFinite(d.fim) || !(d.total >= 1 && d.total < 7200) || d.fim - agora > 7200000 || agora - d.fim > 120000) return null;
+  return { fim: d.fim, total: d.total, avisou: d.fim <= agora }; // se já acabou, não toca o som atrasado
+}
+
 export async function lerArquivos(arquivos, { buscar = (u) => fetch(u), prazo = PRAZO, aoChegar = () => {} } = {}) {
   const lidos = {};
   const ler = async (url) => { const r = await buscar(url); if (r.ok === false) throw new Error(`${url}: ${r.status}`); return r.json(); };

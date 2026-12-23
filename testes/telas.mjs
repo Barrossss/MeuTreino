@@ -1991,6 +1991,18 @@ await passo('Aparência: "Menos movimento" tira os deslizes, vale depois de reab
   await tocar('#descanso .pular'); await tocar('#descanso .pular'); await pagina('#/aparencia'); await tocar('#folha button', 'Sair'); await tocar('[data-opcao="movimento:normal"]'); if (await js('document.documentElement.dataset.movimento')) throw new Error('não voltou ao normal'); await js("localStorage.removeItem('meutreino:conforto'); 0");
 });
 
+await passo('Descanso continua de onde estava se o celular fechar o app; pulado ou velho não volta', async () => {
+  await comecarDia1(); await tocar('.ex-link'); await tocar('.series:not(.aquec) .serie'); await ate('document.querySelector("#descanso.aberto")', 'descanso'); await tocar('#descanso .mini', '+15');
+  const n = () => js('Number(document.querySelector("#descanso .tempo b").textContent.replace(/^(\\d+):(\\d+)$/, (_, m, s) => m * 60 + Number(s)))'); const antes = await n(), t0 = Date.now();
+  await js('delete document.documentElement.dataset.app; 0'); await P('Page.navigate', { url: base + '?de-novo=' + Date.now() }); await ate('document.documentElement?.dataset.app === "ok"', 'app reaberto', 20000); await ate('document.querySelector("#descanso.aberto")', 'a contagem voltou');
+  const agora = await n(), passou = (Date.now() - t0) / 1000; if (Math.abs(antes - passou - agora) > 2) throw new Error(`antes ${antes}, passaram ${passou.toFixed(1)} s, agora ${agora}`);
+  if (await js('/descanso/.test(localStorage.getItem("meutreino:v1").split("exercicios")[0])')) throw new Error('o descanso não pode ir para os dados do treino');
+  await tocar('#descanso .pular'); await tocar('#descanso .pular'); await ate('!document.querySelector("#descanso.aberto")', 'pulou'); await recarregar(); await esperar(300); if (await js('!!document.querySelector("#descanso.aberto")')) throw new Error('voltou depois de pulado');
+  await js('localStorage.setItem("meutreino:descanso", JSON.stringify({ fim: Date.now() - 20000, total: 60 })); 0'); await recarregar(); await ate('document.querySelector("#descanso.fim.aberto")', 'acabou há pouco: avisa'); await tocar('#descanso button', 'OK');
+  await js('localStorage.setItem("meutreino:descanso", JSON.stringify({ fim: Date.now() - 900000, total: 60 })); 0'); await recarregar(); await esperar(300); if (await js('!!document.querySelector("#descanso.aberto")')) throw new Error('descanso velho voltou');
+  await js('localStorage.removeItem("meutreino:descanso"); 0'); await P('Page.navigate', { url: base }); await ate('document.documentElement?.dataset.app === "ok"', 'app');
+});
+
 await passo('Nenhum botão ou cartão colado em outro (mínimo de 8 px entre eles, em todas as telas visitadas)', async () => {
   if (colados.size) throw new Error(colados.size + ' par(es):\n         ' + [...colados].map(([t, onde]) => t + ' — ' + onde).join('\n         '));
 });

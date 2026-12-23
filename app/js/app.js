@@ -1,4 +1,4 @@
-import { lerArquivos } from './abertura.js';
+import { descansoGuardado, lerArquivos } from './abertura.js';
 import * as B from './biblioteca.js';
 import * as CQ from './conquistas.js';
 import * as CP from './copias.js';
@@ -21,7 +21,7 @@ import { telaAparencia } from './tela-conforto.js';
 
 // para os outros módulos trocarem o valor (eles só enxergam a variável)
 export function definirEstado(v) { estado = v; }
-export function definirDesc(v) { desc = v; cobrirTela(); }
+export function definirDesc(v) { desc = v; guardarDescanso(); cobrirTela(); }
 export function definirDirPedida(v) { dirPedida = v; }
 export function definirDetalheDoHistorico(v) { detalheDoHistorico = v; }
 export function definirOpcaoProgresso(v) { opcaoProgresso = v; }
@@ -234,14 +234,17 @@ export function contarFim(resta) {
   if (ultimoTique === resta) return;
   ultimoTique = resta; bip([[660, 0, 0.09, 'sine']]);
 }
+/** O descanso fica anotado à parte (não faz parte dos treinos nem do backup): se o celular fechar o app, a contagem continua ao abrir de novo. */
+export const CHAVE_DESCANSO = 'meutreino:descanso';
+function guardarDescanso() { if (desc) gravarLS(CHAVE_DESCANSO, JSON.stringify({ fim: desc.fim, total: desc.total })); else try { localStorage.removeItem(CHAVE_DESCANSO); } catch { /* sem acesso */ } }
 export const RAIO_ANEL = 46, CIRC_ANEL = 2 * Math.PI * RAIO_ANEL;
 export function iniciarDescanso(segundos) {
   if (!(segundos >= 1)) return;
   audio();
   desc = { fim: Date.now() + segundos * 1000, total: segundos, avisou: false };
-  tickDescanso();
+  guardarDescanso(); tickDescanso();
 }
-export function fecharDescanso() { desc = null; redefinirPular(); tickDescanso(); }
+export function fecharDescanso() { desc = null; guardarDescanso(); redefinirPular(); tickDescanso(); }
 // "Pular" pede confirmação: o 1º toque vira "Confirmar?" (contorno, sem preenchimento) e só o 2º toque pula; sem o 2º toque em 3 s, volta ao normal.
 let pularTimer = null;
 function redefinirPular() {
@@ -255,7 +258,7 @@ function pedirPular(ev) {
   const sr = document.querySelector('#descanso .so-leitor'); if (sr) sr.textContent = 'Toque de novo para pular o descanso.';
   pularTimer = setTimeout(redefinirPular, 3000);
 }
-export function ajustarDescanso(ms) { if (!desc) return; desc.fim += ms; desc.total = Math.max(desc.total, Math.ceil((desc.fim - Date.now()) / 1000)); tickDescanso(); }
+export function ajustarDescanso(ms) { if (!desc) return; desc.fim += ms; desc.total = Math.max(desc.total, Math.ceil((desc.fim - Date.now()) / 1000)); guardarDescanso(); tickDescanso(); }
 /** Contagem em tela cheia: para ler de longe, com o celular no chão ou no banco. Vale para os próximos descansos até a pessoa diminuir. */
 let descGrande = false;
 function mudarTamanhoDoDescanso(grande) { descGrande = grande; tickDescanso(); }
@@ -569,7 +572,8 @@ async function iniciar() {
   const lidos = await lerArquivos({ grupos: 'dados/grupos.json', tecnicas: 'dados/como-fazer.json', biblioteca: 'dados/biblioteca.json', cardio: 'dados/cardio.json' }, { aoChegar: (nome, v) => { lidos[nome] = v; usarDados(lidos); atualizarSemAtrapalhar(); } });
   usarDados(lidos);
   if (!location.hash) location.hash = '#/';
-  desenhar(true);
+  if (!desc && L.sessaoTemMarcas(estado.sessao)) desc = descansoGuardado(lerLS(CHAVE_DESCANSO)); // o celular fechou o app no meio do descanso
+  desenhar(true); if (desc) tickDescanso();
   guardarAgora('dia'); // por trás, sem segurar a abertura
   document.documentElement.dataset.app = 'ok'; try { sessionStorage.removeItem('socorro'); } catch { /* sem sessionStorage */ } // o app abriu (index.html vigia isto)
   if (avisoInicial) { avisar(avisoInicial.texto, avisoInicial.ms, avisoInicial.acao); avisoInicial = null; }
