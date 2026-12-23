@@ -1,6 +1,6 @@
 # Manual do MeuTreino
 
-Vale para a versão 0.19.0. O número da sua versão aparece em **Mais → Sobre o app**.
+Vale para a versão 0.20.0. O número da sua versão aparece em **Mais → Sobre o app**.
 
 ## Seus dados
 Tudo fica **só no seu iPhone**: fichas, histórico, peso, notas e nome. Nada vai para a internet. Por isso, a única proteção contra perder o aparelho ou apagar o app é o **backup** (veja em *Mais*). Salve um de vez em quando.
@@ -20,6 +20,7 @@ Quando houver novidade, aparece no topo a faixa **Nova versão disponível — t
 - Mostra os dias da sua ficha, com o recomendado em destaque e o tempo que o treino costuma levar, e o anel da **meta da semana**. Batendo a meta várias semanas seguidas, aparece a sequência.
 - Toque num dia para ver os exercícios e comece a treinar.
 - Aparelho ocupado? O botão de troca ao lado do exercício abre **Trocar hoje**: vale só para aquele treino, a ficha não muda.
+- **+ Exercício só hoje** põe um extra no treino, sem mexer na ficha.
 - **Concluir treino** grava no histórico e mostra o resumo.
 
 ## Durante o exercício
@@ -47,8 +48,8 @@ Duração, séries, volume (carga × repetições somadas), recordes, conquistas
 - **Treino de cada dia**: escolha o treino de cada dia da semana.
 - Toque num treino para editar. Segure e arraste para mudar a ordem, ou use as setas.
 - **+ Novo exercício** cria do zero. **+ Da biblioteca** traz exercícios prontos, com animação e explicação; busque pelo nome ou filtre pelo músculo.
-- Em **Editar** você muda séries, repetições, carga, descanso e aquecimento, e pode **Fazer junto com o próximo** (supersérie).
-- **Compartilhar ficha** gera um link e um QR code só com a ficha. Quem abre escolhe entre **Substituir** e **Adicionar como novos dias**.
+- Em **Editar** você muda séries, repetições, carga, descanso e aquecimento, e pode **Fazer junto com o próximo** (supersérie) ou **Copiar para outro dia**.
+- **Compartilhar ficha** gera um link e um QR code só com a ficha. Quem abre escolhe entre **Substituir** e **Adicionar como novos dias**. **Copiar em texto** serve para mandar por mensagem.
 - **Trocar para a ficha masculina/feminina** muda os treinos e mantém o histórico. A ficha anterior fica guardada em Mais.
 
 ## Mais

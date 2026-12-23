@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.0 - 2026-12-23
+- "+ Exercício só hoje" na tela do dia: escolhe na Biblioteca um extra para o treino em andamento, já com a carga da última vez. A ficha não muda; o histórico guarda. Dá para tirar (com "Desfazer") antes de marcar séries. Campo opcional `extras` na sessão e `extra` no registro; o esquema continua 3.
+- "Copiar para outro dia" na edição do exercício, com "Desfazer".
+- "Copiar em texto" em Compartilhar ficha, para mandar por mensagem. Não leva carga, nome nem anotação.
+- Em Hoje, há quantos dias cada treino foi feito.
+- Correção: com o descanso correndo, o painel cobria o "Concluir treino" e não dava para rolar além dele.
+
 ## 0.19.0 - 2026-12-22
 - Meta de carga por exercício, na Evolução: barra, quanto falta, "Meta batida" no resumo do treino. Guardada no campo opcional `metas` (esquema continua 3) e no backup.
 - Aviso discreto quando um exercício está há 4 treinos ou mais sem subir (nem carga nem repetições).

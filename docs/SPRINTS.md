@@ -94,6 +94,9 @@ Motivo: reinstalar o app na tela de início apaga o armazenamento no iOS; quem n
 ## Sprint 20: metas e retrospectiva (0.19.0)
 - **Meta de carga**, **carga parada** e **imagem do mês** (`js/metas.js`); **Resumo do mês** com sinal certo e comparação até o mesmo dia.
 
+## Sprint 21: dia a dia (0.20.0)
+- **Exercício só hoje**, **copiar para outro dia**, **ficha em texto**, **há quantos dias** cada treino foi feito.
+
 ## Depois, só quando o usuário pedir ou decidir
 - Efeito Liquid Glass.
 - Versão oficial da academia: nome e logo da PulseOn. É decisão do usuário e do dono.
