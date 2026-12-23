@@ -1961,6 +1961,18 @@ await passo('Voltar no mesmo ponto: do exercício para o dia e de uma tela para 
   await tamanhoTela(430, 932);
 });
 
+await passo('Escolher o mês direto: no resumo do histórico e no calendário, com quantos treinos cada mês teve', async () => {
+  const d = new Date(), mes = (n) => iso(new Date(d.getFullYear(), d.getMonth() - n, 1)), rot = (n) => js(`new Date(${d.getFullYear()}, ${d.getMonth()} - ${n}, 1).toLocaleDateString('pt-BR', { month: 'long' })`);
+  await seed([registro('a1', mes(0)), registro('a2', mes(9), 30, '08'), registro('a3', mes(9), 30, '10'), registro('a4', mes(14), 30)]); await recarregar();
+  await pagina('#/historico'); await tocar('#resumo-mes .cal-escolher'); await ate('document.querySelectorAll("#folha.aberta .mes-op").length >= 24', 'meses'); await esperar(450); await foto('c29-meses');
+  await semVazar('#folha', 'escolher o mês'); const alvo = `document.querySelector('.mes-op[aria-label="${(await rot(9)).replace(/^./, (c) => c.toUpperCase())} de ${mes(9).slice(0, 4)}: 2 treinos"]')`;
+  if (!await js(`!!${alvo}`)) throw new Error('faltou o mês com 2 treinos'); if (!await js('[...document.querySelectorAll(".mes-op")].some((x) => x.disabled)')) throw new Error('meses fora do limite deviam estar desligados');
+  await js(`${alvo}.click(); 0`); await folhaFechada(); const t = await js('document.querySelector("#resumo-mes").innerText'); if (!t.toLowerCase().includes(await rot(9)) || !/2\s+treinos/.test(t)) throw new Error('resumo não foi ao mês: ' + t.slice(0, 120)); await foto('c29-resumo-mes');
+  await pagina('#/calendario'); await tocar('.cal .cal-escolher'); await ate(alvo, 'meses no calendário'); await js(`${alvo}.click(); 0`); await folhaFechada();
+  if (!(await js('document.querySelector(".cal .cal-mes").textContent')).toLowerCase().startsWith(await rot(9)) || await js('document.querySelectorAll(".cal-dia.treinou").length') !== 1) throw new Error('calendário não foi ao mês');
+  await seed([registro('a1', mes(0))]); await recarregar(); await pagina('#/calendario'); await ate('document.querySelector(".cal .cal-mes")', 'calendário'); if (await js('!!document.querySelector(".cal-escolher")')) throw new Error('com um mês só, não há o que escolher');
+});
+
 await passo('Nenhum botão ou cartão colado em outro (mínimo de 8 px entre eles, em todas as telas visitadas)', async () => {
   if (colados.size) throw new Error(colados.size + ' par(es):\n         ' + [...colados].map(([t, onde]) => t + ' — ' + onde).join('\n         '));
 });

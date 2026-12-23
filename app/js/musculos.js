@@ -107,6 +107,13 @@ export function limitesDeMeses(historico, hojeIso) {
   const min = a * 12 + m - 1 < max.ano * 12 + max.mes ? { ano: a, mes: m - 1 } : max;
   return { min, max };
 }
+/** Para escolher o mês direto: os anos, do mais novo ao mais antigo, com os 12 meses, quantos treinos cada um tem e se dá para abrir. */
+export function mesesParaEscolher(historico, hojeIso) {
+  const { min, max } = limitesDeMeses(historico, hojeIso), conta = new Map(), i = (a, m) => a * 12 + m;
+  for (const r of historico || []) { const k = String(r.data || '').slice(0, 7); conta.set(k, (conta.get(k) || 0) + 1); }
+  return Array.from({ length: max.ano - min.ano + 1 }, (_, n) => max.ano - n).map((ano) => ({ ano, meses: Array.from({ length: 12 }, (_, mes) => (
+    { mes, treinos: conta.get(`${ano}-${String(mes + 1).padStart(2, '0')}`) || 0, pode: i(ano, mes) >= i(min.ano, min.mes) && i(ano, mes) <= i(max.ano, max.mes) })) }));
+}
 
 /** Séries com vírgula: 12, 12,5. */
 export const formatarSeriesGrupo = (n) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10).replace('.', ','));

@@ -157,3 +157,11 @@ test('arquivos novos existem e estão no cache offline', () => {
   const sw = readFileSync(new URL('../app/sw.js', import.meta.url), 'utf8');
   assert.match(sw, /js\/musculos\.js/); assert.match(sw, /dados\/grupos\.json/);
 });
+
+test('mesesParaEscolher: anos do mais novo ao mais antigo, contagem e limites', () => {
+  const a = M.mesesParaEscolher([{ data: '2025-11-03' }, { data: '2025-11-20' }, { data: '2026-02-01' }], '2026-03-10');
+  assert.deepEqual(a.map((x) => x.ano), [2026, 2025]); assert.equal(a[0].meses.length, 12);
+  assert.deepEqual(a[1].meses[10], { mes: 10, treinos: 2, pode: true }); assert.equal(a[1].meses[9].pode, false, 'antes do primeiro treino');
+  assert.deepEqual(a[0].meses[2], { mes: 2, treinos: 0, pode: true }); assert.equal(a[0].meses[3].pode, false, 'mês que ainda não chegou');
+  assert.deepEqual(M.mesesParaEscolher([], '2026-03-10').map((x) => x.meses.filter((m) => m.pode).length), [1]);
+});

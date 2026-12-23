@@ -47,6 +47,19 @@ function blocoMusculos(alvo) {
 function setaDif(sentido) {
   return sentido === 'igual' ? h('span', { class: 'dif-igual', 'aria-hidden': 'true' }, '=') : ico(sentido === 'subiu' ? 'cima' : 'baixo', 'dif-seta');
 }
+/** O nome do mês no alto do resumo e do calendário. Com mais de um mês de treinos, tocar abre a lista para ir direto. */
+function nomeDoMes(atual, texto, aoEscolher) {
+  const hoje = L.dataLocal(), lim = MU.limitesDeMeses(estado.historico, hoje), varios = lim.min.ano !== lim.max.ano || lim.min.mes !== lim.max.mes;
+  return h('div', { class: 'cal-mes', 'aria-live': 'polite' }, varios ? h('button', { class: 'cal-escolher', type: 'button', 'aria-label': `${texto}. Escolher outro mês`, onclick: () => abrirMeses(atual, hoje, aoEscolher) }, texto, ico('baixo')) : texto);
+}
+function abrirMeses(atual, hoje, aoEscolher) {
+  const anos = MU.mesesParaEscolher(estado.historico, hoje).map(({ ano, meses }) => [h('h3', {}, String(ano)), h('div', { class: 'grade-meses', role: 'group', 'aria-label': String(ano) }, meses.map(({ mes, treinos, pode }) => {
+    const aqui = ano === atual.ano && mes === atual.mes;
+    return h('button', { type: 'button', class: 'mes-op' + (aqui ? ' sel' : ''), disabled: !pode, 'aria-pressed': String(aqui), 'aria-label': `${L.MESES[mes]} de ${ano}: ${treinos === 1 ? '1 treino' : `${treinos} treinos`}`, onclick: () => { fecharFolha(); aoEscolher({ ano, mes }); } },
+      L.MESES[mes], h('small', {}, treinos ? (treinos === 1 ? '1 treino' : `${treinos} treinos`) : '—'));
+  }))]);
+  montarFolha('Escolher o mês', anos.flat(), h('button', { class: 'sec grande', onclick: fecharFolha }, 'Cancelar'));
+}
 function blocoResumoMes(alvo) {
   const hoje = L.dataLocal(), lim = MU.limitesDeMeses(estado.historico, hoje);
   if (!mesResumo) mesResumo = { ...lim.max };
@@ -65,7 +78,7 @@ function blocoResumoMes(alvo) {
       h('div', { class: 'card' },
         h('div', { class: 'cal-cab' },
           h('button', { class: 'sec mini so-ico', id: 'mes-ant', 'aria-label': 'Mês anterior', disabled: idx(mesResumo) <= idx(lim.min), onclick: () => mudar(-1) }, ico('voltar')),
-          h('div', { class: 'cal-mes', 'aria-live': 'polite' }, r.nome),
+          nomeDoMes(mesResumo, r.nome, (m) => { mesResumo = m; desenhar(); }),
           h('button', { class: 'sec mini so-ico', id: 'mes-prox', 'aria-label': 'Próximo mês', disabled: idx(mesResumo) >= idx(lim.max), onclick: () => mudar(1) }, ico('seta'))),
         r.vazio ? h('div', { class: 'vazio-mes mudo' }, 'Nenhum treino neste mês.')
           : h('div', { class: 'rm-grade' },
@@ -323,7 +336,7 @@ function telaCalendario(alvo) {
   const cal = h('div', { class: 'cal' },
     h('div', { class: 'cal-cab' },
       h('button', { class: 'sec mini so-ico', 'aria-label': 'Mês anterior', onclick: () => mudar(-1) }, ico('voltar')),
-      h('div', { class: 'cal-mes', 'aria-live': 'polite' }, `${L.MESES[mes]} ${ano}`),
+      nomeDoMes(mesCal, `${L.MESES[mes]} ${ano}`, (m) => { mesCal = m; redesenhar(); }),
       h('button', { class: 'sec mini so-ico', 'aria-label': 'Próximo mês', disabled: !pode, onclick: () => mudar(1) }, ico('seta'))),
     h('div', { class: 'cal-grade' }, L.DIAS_CURTOS.map((d) => h('div', { class: 'cal-sem' }, d)),
       grade.map((c) => {
