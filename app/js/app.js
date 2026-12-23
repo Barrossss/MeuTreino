@@ -12,7 +12,7 @@ import { cartaoInstalar, telaAjuda } from './tela-inicio.js';
 import { abrirNovidades, confirmarFolha, definirBiblioteca, definirGruposMusc, definirTecnicas, fecharFolha, gruposMusc, importarArquivo, lembreteAtual, salvarBackup, telaMais } from './tela-mais.js';
 import { PAGINA_HISTORICO, definirBuscaHistorico, definirQuantosHistorico, telaConquistas, telaProgresso, telaRecordes } from './tela-progresso.js';
 import { pararTempoTotal, telaDia, telaExercicio, telaResumo } from './tela-treino.js';
-import { CHAVE_CONFORTO, corDoTema, lerConforto, temaEfetivo, tripla } from './conforto.js';
+import { CHAVE_CONFORTO, corDoTema, fatorDaLetra, lerConforto, temaEfetivo, tripla } from './conforto.js';
 import { telaAparencia } from './tela-conforto.js';
 
 // para os outros módulos trocarem o valor (eles só enxergam a variável)
@@ -108,6 +108,7 @@ const celularClaro = matchMedia('(prefers-color-scheme: light)');
 function aplicarConforto() {
   const raiz = document.documentElement, tema = raiz.dataset.tema = temaEfetivo(conforto.tema, celularClaro.matches);
   if (conforto.cor === 'laranja') { raiz.style.removeProperty('--laranja'); raiz.style.removeProperty('--l'); } else { const c = corDoTema(conforto.cor, tema); raiz.style.setProperty('--laranja', c); raiz.style.setProperty('--l', tripla(c)); }
+  raiz.style.fontSize = ''; const f = fatorDaLetra(conforto.letra); if (f !== 1) raiz.style.fontSize = `${Math.round(parseFloat(getComputedStyle(raiz).fontSize) * f * 10) / 10}px`;
 }
 export function mudarConforto(campo, valor) { conforto = { ...conforto, [campo]: valor }; try { localStorage.setItem(CHAVE_CONFORTO, JSON.stringify(conforto)); } catch { /* sem espaço: vale até fechar */ } aplicarConforto(); }
 celularClaro.addEventListener('change', aplicarConforto);

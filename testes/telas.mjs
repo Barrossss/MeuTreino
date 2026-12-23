@@ -1546,6 +1546,12 @@ await passo('Cor de destaque: muda botões e barras na hora, lembra ao reabrir, 
   await pagina('#/aparencia'); await tocar('[data-opcao="cor:laranja"]'); await tocar('[data-opcao="tema:escuro"]'); if (await cor() !== 'rgb(247, 148, 67)') throw new Error('não voltou ao laranja');
 });
 
+await passo('Tamanho do texto: aumenta, lembra, e nada vaza na largura nem em 375 px', async () => {
+  const px = () => js('parseFloat(getComputedStyle(document.documentElement).fontSize)'); const p0 = await px(); await pagina('#/aparencia'); await ate("document.querySelector('[data-opcao=\"letra:maior\"]')", 'tamanhos'); await tocar('[data-opcao="letra:maior"]'); const p1 = await px(); if (Math.abs(p1 / p0 - 1.25) > 0.02) throw new Error(p0 + ' → ' + p1); await parado(); await foto('c-letra'); await recarregar(); if (Math.abs(await px() - p1) > 0.2) throw new Error('não lembrou');
+  await tamanhoTela(375, 667); for (const r of [...TELAS_CONFORTO, '#/ex/' + await exId(1), '#/guiado/dia-1']) { await pagina(r); await esperar(200); await parado(); const v = await js('[...document.querySelectorAll("#tela button, #tela a.btn, #tela select, #tela h1, #tela .card")].filter((e) => { const b = e.getBoundingClientRect(); return b.width && !e.closest(".pilulas") && (b.right > innerWidth + 1 || b.left < -1); }).map((e) => (e.id || e.className) + " " + e.textContent.slice(0, 20)).slice(0, 4).join("; ")'); if (v) throw new Error('vaza em ' + r + ': ' + v); }
+  await tamanhoTela(430, 932); await js("localStorage.removeItem('meutreino:conforto'); 0"); await recarregar(); if (await px() !== p0) throw new Error('não voltou ao normal');
+});
+
 await passo('Nenhum confirm()/alert() nativo no app', async () => {
   const src = fs.readdirSync(new URL('../app/js/', import.meta.url)).map((f) => fs.readFileSync(new URL('../app/js/' + f, import.meta.url), 'utf8')).join('\n').split('\n').filter((l) => !l.trim().startsWith('//'));
   const achou = src.filter((l) => /(^|[^.\w])(confirm|alert|prompt)\s*\(|window\.(confirm|alert|prompt)\b/.test(l.replace(/\/\/.*$/, '')));

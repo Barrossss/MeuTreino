@@ -11,3 +11,4 @@ test('cores de destaque: legíveis como texto no fundo e nos cartões, e com o t
   for (const [v, , escura, clara] of C.CORES) { for (const f of ['#000000', '#151515', '#1A1A1A']) assert.ok(C.contraste(escura, f) >= 4.5, v + ' no escuro ' + f); assert.ok(C.contraste(escura, '#000000') >= 4.5); for (const f of ['#F6F4F1', '#FFFFFF']) assert.ok(C.contraste(clara, f) >= 4.5, v + ' no claro ' + C.contraste(clara, f)); }
   assert.equal(C.corDoTema('azul', 'claro'), '#1B5AAE'); assert.equal(C.corDoTema('nada', 'escuro'), '#F79443'); assert.equal(C.tripla('#F79443'), '247 148 67'); assert.equal(C.lerConforto('{"cor":"rosa"}').cor, 'rosa');
 });
+test('tamanho do texto', () => { assert.equal(C.fatorDaLetra('normal'), 1); assert.ok(C.fatorDaLetra('maior') > C.fatorDaLetra('grande')); assert.equal(C.fatorDaLetra('x'), 1); assert.equal(C.lerConforto('{"letra":"maior"}').letra, 'maior'); });

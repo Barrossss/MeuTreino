@@ -3,6 +3,7 @@ export const NOVIDADES = [
   { versao: '0.27.0', itens: [
     'Aparência e conforto, em Mais: tema claro, escuro ou igual ao celular.',
     'Escolha a cor de destaque do app.',
+    'Tamanho do texto: normal, grande ou maior.',
   ] },
   { versao: '0.26.0', itens: [
     'Ajuda dentro do app, em Mais, com busca.',
