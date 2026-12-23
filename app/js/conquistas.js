@@ -1,6 +1,6 @@
 // Sprint 16: sequência de semanas batendo a meta e conquistas.
 // Tudo é calculado a partir do histórico (nada é gravado): apagar ou editar um treino pode fazer uma conquista deixar de valer.
-import { diaNum, lerMeta, volumeTotal, recordesDoDia, valorDoRegistro, formatarVolume, dataCompleta } from './logica.js';
+import { diaNum, lerMeta, volumeTotal, recordesPorTreino, valorDoRegistro, formatarVolume, dataCompleta } from './logica.js';
 
 const mod = (a, b) => ((a % b) + b) % b;
 const segundaDe = (n) => n - mod(n + 3, 7); // semana = segunda a domingo (mesmo critério do resto do app)
@@ -84,7 +84,7 @@ function fatos(historico, { meta, diasFicha = 0, idsFicha = null } = {}) {
     nT++; vol += volumeTotal(r);
     for (const a of TREINOS) if (nT >= a && !dataTreino[a]) dataTreino[a] = r.data;
     for (const t of VOLUMES_T) if (vol >= t * 1000 && !dataVolume[t]) dataVolume[t] = r.data;
-    nR += recordesDoDia(historico, r).length;
+    nR += recordesPorTreino(historico).get(r).length;
     for (const a of RECORDES) if (nR >= a && !dataRecorde[a]) dataRecorde[a] = r.data;
   }
   // semanas: dias distintos e treinos distintos da ficha

@@ -118,7 +118,13 @@ const JS_COLADOS = `(() => {
   }
   return achou;
 })()`;
-const conferirEspaco = async (onde) => { let l = []; try { l = await js(JS_COLADOS); } catch { return; } for (const t of l || []) if (!colados.has(t)) colados.set(t, onde + ' ' + String(await js('location.hash')).slice(0, 40)); };
+// Leitor de tela: todo botão, link e campo visível precisa de nome (texto, rótulo ligado ao campo ou aria-label) e toda imagem de alt.
+const semNome = new Map();
+const JS_SEM_NOME = `(() => { const vis = (e) => { const r = e.getBoundingClientRect(); return r.width && r.height && getComputedStyle(e).visibility !== 'hidden'; };
+  const l = [...document.querySelectorAll('button,a[href],input:not([type=file]),select,textarea,summary,[role=button],[role=switch]')].filter((e) => vis(e) && !(e.getAttribute('aria-label') || [...(e.labels || [])].map((x) => x.innerText).join('') || e.textContent.trim() || '').trim());
+  return [...l, ...[...document.images].filter((i) => !i.hasAttribute('alt'))].map((e) => e.outerHTML.slice(0, 100)); })()`;
+const conferirNomes = async (onde) => { let l = []; try { l = await js(JS_SEM_NOME); } catch { return; } for (const t of l || []) if (!semNome.has(t)) semNome.set(t, onde + ' ' + String(await js('location.hash')).slice(0, 40)); };
+const conferirEspaco = async (onde) => { await conferirNomes(onde); let l = []; try { l = await js(JS_COLADOS); } catch { return; } for (const t of l || []) if (!colados.has(t)) colados.set(t, onde + ' ' + String(await js('location.hash')).slice(0, 40)); };
 const resultados = [];
 // PARTE=1 a 7: roda só uma parte dos passos (cada parte recria os dados de que precisa). testes/telas-paralelo.mjs roda todas ao mesmo tempo.
 let bloco = 1;
@@ -287,7 +293,7 @@ await passo('Versão nova: faixa só com sw novo esperando; toque recarrega uma 
   await tocar('#nova-versao');
   await ate('window.__marca === undefined', 'recarregou depois do toque', 10000);
   await ate('document.querySelector("#tela").children.length', 'app de volta');
-  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.17.0. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
+  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.18.0. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
   const guardada = await js('JSON.parse(localStorage.getItem("meutreino-copia-atualizacao"))');
   if (!guardada || guardada.conferida !== true || !JSON.parse(guardada.dados).treinos.length || !guardada.versaoOrigem) throw new Error('cópia de antes da atualização não ficou guardada e conferida');
   await esperar(2500);
@@ -985,7 +991,7 @@ await passo('Peso corporal: seletor de 30 a 200 kg (0,5), registros por data, gr
 
 await passo('Atualização 0.12.x → 0.13.0 sem reinstalar: dados do esquema 2 abrem, ficam no esquema 3, e a cópia do esquema 2 restaura', async () => {
   await seed([registro('u1', diasAtras(2))]);
-  await alterar(`(e) => { e.versao = 2; delete e.peso; delete e.config.metaSemanal; }`); await js(`localStorage.removeItem('${COPIA}'); localStorage.removeItem('meutreino:versao-app'); 0`); await P('Page.reload'); await ate(avisoTem('Atualizado para 0.17.0'), 'aviso de atualização', 8000);
+  await alterar(`(e) => { e.versao = 2; delete e.peso; delete e.config.metaSemanal; }`); await js(`localStorage.removeItem('${COPIA}'); localStorage.removeItem('meutreino:versao-app'); 0`); await P('Page.reload'); await ate(avisoTem('Atualizado para 0.18.0'), 'aviso de atualização', 8000);
   let e = await estadoLS(); if (e.versao !== 3 || e.config.metaSemanal !== 3 || !Array.isArray(e.peso) || e.nome !== 'Ana' || e.historico.length !== 1) throw new Error('dados do esquema 2 não migraram: ' + JSON.stringify(e).slice(0, 160));
   const c = await js(`JSON.parse(localStorage.getItem('${COPIA}'))`); if (!c || JSON.parse(c.dados).versao !== 2) throw new Error('a cópia de antes da atualização deveria guardar o esquema 2 original');
   // dados quebrados na atualização: restaura a cópia (esquema 2) já migrada
@@ -1231,7 +1237,7 @@ await passo('Série por série: marca com um toque, círculos não saem do lugar
   const e0 = await estadoLS(), dia = e0.treinos[0].id, ex = e0.treinos[0].exercicios[0];
   await pagina('#/dia/' + dia); await ate(tem('button', 'Concluir treino'), 'dia'); await parado(); await tocar('a.ex-link'); await ate('document.querySelector("#ajustar-series")', 'exercício'); await parado();
   if (!await js('document.querySelector("#ajustar-series").disabled && document.querySelector("#ajustar-series").innerText.includes("Toque na série")')) throw new Error('sem série feita, a linha só orienta');
-  const semDescanso = async () => { await tocar('#descanso .pular'); await tocar('#descanso .pular'); await ate('!document.querySelector("#descanso.aberto")', 'descanso pulado'); await esperar(300); }; // o painel cobre os círculos
+  const semDescanso = async () => { for (let i = 0; i < 6 && await js('!!document.querySelector("#descanso.aberto")'); i++) await tocar('#descanso .pular'); await ate('!document.querySelector("#descanso.aberto")', 'descanso pulado'); await esperar(300); }; // o painel cobre os círculos
   const topo = () => js('document.querySelector("#tela .serie:last-child").getBoundingClientRect().top'); // a última: a marcada tem a animação de "pop"
   await definirSelect('#carga', 40); const y0 = await topo();
   await tocar('#tela .serie:nth-child(1)'); await ate(tem('#ajustar-series', '1 série · 40'), 'primeira série na linha');
@@ -1320,9 +1326,39 @@ await passo('Desfazer: treino, exercício e dia apagados voltam pelo aviso, no m
   await ate(`JSON.parse(localStorage.getItem('${LS}')).treinos.length === ${e0.treinos.length}`, 'dia voltou'); const e1 = await estadoLS(); if (JSON.stringify([e1.semana, e1.treinos.map((t) => t.id)]) !== JSON.stringify([e0.semana, e0.treinos.map((t) => t.id)])) throw new Error('semana ou ordem dos dias mudou');
 });
 await passo('Novidades: depois de atualizar, o aviso oferece "Ver novidades" desde a versão anterior; em Mais ficam todas', async () => {
-  await js("localStorage.setItem('meutreino:versao-app', '0.15.1'); localStorage.removeItem('meutreino-copia-atualizacao'); 0"); await recarregar(); await ate(avisoTem('Atualizado para 0.17.0'), 'aviso de atualização');
-  await tocar('#aviso button', 'Ver novidades'); await ate(tem('#folha.aberta h3', 'Versão 0.17.0'), 'novidades'); if (!await js(tem('#folha h3', 'Versão 0.16.0')) || await js(tem('#folha h3', 'Versão 0.15.0'))) throw new Error('só o que veio depois da 0.15.1'); await esperar(400); await foto('s18-novidades');
+  await js("localStorage.setItem('meutreino:versao-app', '0.15.1'); localStorage.removeItem('meutreino-copia-atualizacao'); 0"); await recarregar(); await ate(avisoTem('Atualizado para 0.18.0'), 'aviso de atualização');
+  await tocar('#aviso button', 'Ver novidades'); await ate(tem('#folha.aberta h3', 'Versão 0.18.0'), 'novidades'); if (!await js(tem('#folha h3', 'Versão 0.16.0')) || await js(tem('#folha h3', 'Versão 0.15.0'))) throw new Error('só o que veio depois da 0.15.1'); await esperar(400); await foto('s18-novidades');
   await tocar('#folha button', 'Entendi'); await folhaFechada(); await pagina('#/mais'); await ate('document.querySelector("#ver-novidades")', 'Mais'); await tocar('#ver-novidades'); await ate(tem('#folha.aberta h3', 'Versão 0.15.0'), 'todas em Mais'); await tocar('#folha button', 'Entendi'); await folhaFechada();
+});
+
+// ===================== Sprint 19 (0.18.0) =====================
+await passo('Sem internet: abre inteiro mesmo com outra versão publicada pela metade; arquivo faltando mostra ajuda, nunca tela em branco', async () => {
+  const quieto = async (f) => { const n = erros.length; try { return await f(); } finally { await esperar(300); erros.length = n; } }; // falha de rede aparece no console: aqui é de propósito
+  const reabrir = async () => { await P('Page.reload'); await ate('document.documentElement?.dataset.app === "ok"', 'app aberto', 12000); };
+  await seed([registro('o1', diasAtras(1), 45)]); await pagina('#/'); await reabrir(); await ate('navigator.serviceWorker.controller', 'controlado pelo service worker', 12000);
+  await quieto(async () => {
+    // publicaram uma versão com um módulo novo; a pessoa abre com internet, sem tocar na faixa, e depois fica sem sinal
+    opcoes.trocar = { '/js/app.js': "import './modulo-que-so-existe-na-nova.js';" }; await reabrir(); await esperar(1200);
+    opcoes.fora = true; await reabrir();
+    await pagina('#/dia/dia-1'); await ate(tem('button', 'Concluir treino'), 'treino sem internet'); await tocar('a.ex-link'); await ate('document.querySelector("#ajustar-series")', 'exercício sem internet');
+    await pagina('#/historico'); await ate('document.querySelector("a.reg-link")', 'histórico sem internet'); await pagina('#/fichas/dia-1/biblioteca'); await ate('document.querySelectorAll("#lista-bib .item-bib").length > 20', 'biblioteca sem internet');
+    await ate('[...document.querySelectorAll("#lista-bib .item-bib")].slice(0, 6).every((e) => { const i = e.querySelector("img"); return i && i.complete && i.naturalWidth > 0; })', 'miniaturas sem internet'); await foto('s19-biblioteca-sem-internet');
+    // pior caso: falta um arquivo do app e não há internet
+    opcoes.trocar = {}; await pagina('#/'); await js('caches.keys().then((ks) => Promise.all(ks.map((k) => caches.open(k).then((c) => c.delete("js/forca.js")))))');
+    await P('Page.reload'); await ate('document.querySelector("#socorro-tentar")', 'ajuda em vez de tela em branco', 12000); if (!await js('document.querySelector("#socorro").innerText.includes("guardados neste aparelho")')) throw new Error('a ajuda não tranquiliza sobre os dados'); await foto('s19-socorro');
+    opcoes.fora = false; await tocar('#socorro-tentar'); await ate('document.documentElement?.dataset.app === "ok" && document.querySelector("#tela").children.length', 'voltou com internet', 12000);
+  }).finally(() => { opcoes.fora = false; opcoes.trocar = {}; });
+  if ((await estadoLS()).historico.length !== 1) throw new Error('os dados mudaram');
+});
+
+await passo('Histórico longo: abre 20, "Mostrar mais", busca por exercício/mês/nota; ao voltar de um treino, continua na busca e no mesmo ponto', async () => {
+  await seed(Array.from({ length: 45 }, (_, i) => registro('l' + i, diasAtras(i + 1), 40)), "e.historico[30].nota = 'joelho reclamou'; e.historico[41].exercicios.push({ exId: 'x', nome: 'Remada curvada', carga: 30, seriesFeitas: 3, seriesTotal: 3, reps: '10' });"); await recarregar();
+  await pagina('#/historico'); await ate('document.querySelectorAll("#lista-historico .card").length === 20', 'primeiros 20'); await tocar('#mais-historico'); await ate('document.querySelectorAll("#lista-historico .card").length === 40', 'mais 20'); if (!await js(tem('#mais-historico', '(5)'))) throw new Error('faltam 5');
+  await digitar('#busca-historico', 'JOELHO'); await ate('document.querySelectorAll("#lista-historico .card").length === 1', 'busca pela nota'); await js('document.querySelector("#busca-historico").scrollIntoView({ block: "start" }); 0'); await foto('s19-historico-busca');
+  await digitar('#busca-historico', 'zzz'); await ate(tem('#lista-historico', 'Nenhum treino encontrado'), 'nada'); await digitar('#busca-historico', 'curvada'); await ate('document.querySelectorAll("#lista-historico .card").length === 1', 'busca pelo exercício');
+  await tocar('#lista-historico a.reg-link'); await ate('document.querySelector("#editar-treino")', 'resumo'); await tocar('#tela .topo a'); await ate('document.querySelector("#busca-historico")?.value === "curvada" && document.querySelectorAll("#lista-historico .card").length === 1', 'voltou na busca');
+  await pagina('#/'); await pagina('#/historico'); await ate('document.querySelector("#busca-historico")?.value === "" && document.querySelectorAll("#lista-historico .card").length === 20', 'saiu do Histórico: começa do zero');
+  await seed([registro('m1', diasAtras(1), 45)]); await recarregar(); await pagina('#/historico'); await ate('document.querySelector("a.reg-link")', 'poucos treinos'); if (await js('!!document.querySelector("#busca-historico")')) throw new Error('com poucos treinos a busca só atrapalha');
 });
 
 await passo('Nenhum confirm()/alert() nativo no app', async () => {
@@ -1333,6 +1369,9 @@ await passo('Nenhum confirm()/alert() nativo no app', async () => {
 
 await passo('Nenhum botão ou cartão colado em outro (mínimo de 8 px entre eles, em todas as telas visitadas)', async () => {
   if (colados.size) throw new Error(colados.size + ' par(es):\n         ' + [...colados].map(([t, onde]) => t + ' — ' + onde).join('\n         '));
+});
+await passo('Nenhum botão, link, campo ou imagem sem nome para o leitor de tela, em todas as telas visitadas', async () => {
+  if (semNome.size) throw new Error(semNome.size + ' sem nome:\n         ' + [...semNome].map(([t, onde]) => t + ' — ' + onde).join('\n         '));
 });
 
 const falhas = resultados.filter((r) => !r[0]);

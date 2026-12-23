@@ -733,6 +733,34 @@ export function recordesDoDia(historico, registro) {
   return recordes;
 }
 
+/**
+ * Recordes de todos os treinos de uma vez: Map(registro → a mesma lista de recordesDoDia). Percorre o histórico uma vez só, em ordem do tempo
+ * (chamar recordesDoDia para cada treino relê tudo a cada um e pesa com centenas de treinos). O resultado fica guardado enquanto a lista for a
+ * mesma: o app sempre troca `estado.historico` por uma lista nova quando algo muda.
+ */
+const recordesGuardados = new WeakMap();
+export function recordesPorTreino(historico) {
+  const guardado = recordesGuardados.get(historico);
+  if (guardado && guardado.size === historico.length && historico.every((r) => guardado.has(r))) return guardado; // lista mexida no lugar: refaz
+  const quando = (r) => r.concluidoEm || r.data, saida = new Map(), maior = new Map();
+  const ordem = [...historico].sort((a, b) => (quando(a) < quando(b) ? -1 : quando(a) > quando(b) ? 1 : 0));
+  for (let i = 0; i < ordem.length;) {
+    let j = i; while (j < ordem.length && quando(ordem[j]) === quando(ordem[i])) j++;
+    const grupo = ordem.slice(i, j); i = j; // treinos do mesmo instante não contam como anteriores um do outro
+    for (const r of grupo) {
+      const recs = [];
+      for (const e of r.exercicios || []) {
+        const v = valorDoRegistro(e), antes = maior.get(e.nome);
+        if (typeof v === 'number' && v > 0 && antes !== undefined && v > antes) recs.push({ nome: e.nome, carga: v, anterior: antes, ...(e.tipo === 'tempo' ? { tipo: 'tempo' } : {}) });
+      }
+      saida.set(r, recs);
+    }
+    for (const r of grupo) for (const e of r.exercicios || []) { const v = valorDoRegistro(e); if (typeof v === 'number' && (!maior.has(e.nome) || v > maior.get(e.nome))) maior.set(e.nome, v); }
+  }
+  recordesGuardados.set(historico, saida);
+  return saida;
+}
+
 /** Ícone do cartão do dia: campo opcional `icone` da ficha ('perna' | 'braco' | 'halter') ou palpite pelo nome e descrição. */
 export function iconeDoTreino(treino) {
   if (['perna', 'braco', 'halter'].includes(treino.icone)) return treino.icone;
@@ -984,7 +1012,7 @@ export function recordesRecentes(historico, limite = Infinity) {
   const quando = (r) => r.concluidoEm || r.data;
   const mais = new Map();
   for (const r of [...historico].sort((a, b) => quando(a).localeCompare(quando(b)))) {
-    for (const x of recordesDoDia(historico, r)) mais.set(x.nome, { nome: x.nome, carga: x.carga, anterior: x.anterior, ...(x.tipo ? { tipo: x.tipo } : {}), data: r.data, quando: quando(r) });
+    for (const x of recordesPorTreino(historico).get(r)) mais.set(x.nome, { nome: x.nome, carga: x.carga, anterior: x.anterior, ...(x.tipo ? { tipo: x.tipo } : {}), data: r.data, quando: quando(r) });
   }
   return [...mais.values()].sort((a, b) => b.quando.localeCompare(a.quando)).slice(0, limite).map(({ quando: _q, ...x }) => x);
 }
@@ -1294,6 +1322,17 @@ const quandoReg = (r) => r.concluidoEm || r.data;
 /** Histórico do mais recente para o mais antigo (data do treino e, no mesmo dia, o instante de conclusão). */
 export function historicoOrdenado(historico) {
   return [...historico].sort((a, b) => (b.data || '').localeCompare(a.data || '') || quandoReg(b).localeCompare(quandoReg(a)));
+}
+const semAcento = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+/** Filtra o histórico: todas as palavras precisam aparecer no dia, nos exercícios, nas notas, na data (dd/mm/aaaa) ou no mês ("dezembro 2026"). Sem acento nem maiúscula; vazio = tudo. */
+export function buscarHistorico(historico, busca) {
+  const palavras = semAcento(busca).split(/\s+/).filter(Boolean);
+  if (!palavras.length) return historico;
+  return historico.filter((r) => {
+    const [a, m] = String(r.data).split('-');
+    const texto = semAcento([r.treinoNome, r.nota, dataCompleta(r.data), `${MESES[m - 1] || ''} ${a}`, ...(r.exercicios || []).flatMap((e) => [e.nome, e.nota])].filter(Boolean).join(' '));
+    return palavras.every((p) => texto.includes(p));
+  });
 }
 const dataReal = (t) => { if (!dataValida(t)) return false; const [a, m, d] = t.split('-').map(Number); const x = new Date(Date.UTC(a, m - 1, d)); return x.getUTCFullYear() === a && x.getUTCMonth() === m - 1 && x.getUTCDate() === d; };
 /** Data de treino aceita: AAAA-MM-DD real, de 2000 em diante e não depois de hoje. Devolve null se estiver certa, ou a mensagem de erro. */

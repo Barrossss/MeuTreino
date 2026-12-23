@@ -616,3 +616,5 @@ button.link-barra::after{content:"";position:absolute;inset:-14px -8px -12px}
 .barra-lado{text-align:center;font-weight:700;font-size:1.059rem;margin:4px 0}
 .pilulas.quebra{flex-wrap:wrap;overflow:visible;padding-top:4px}
 .pilulas.quebra .pilula{min-width:52px;padding:0 12px}
+/* Sprint 19: busca no Histórico */
+#busca-historico{margin:0 0 12px}

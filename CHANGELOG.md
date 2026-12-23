@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.18.0 - 2026-12-22
+- Correção importante: os arquivos do app de cada versão são baixados todos juntos e não mudam mais. Antes, abrir o app com internet depois de uma publicação e, na vez seguinte, sem internet, podia dar tela em branco (existe até a 0.17.0).
+- Rede de segurança: se faltar um arquivo, o app usa a versão nova já baixada ou explica o que fazer, em vez de ficar em branco.
+- Ao atualizar, as animações já baixadas passam para a versão nova (não gastam internet de novo). O app procura versão nova já na abertura.
+- Miniaturas paradas nas listas: 120 KB no total, no lugar de uns 10 MB de animações. Funcionam sem internet.
+- Histórico: 20 treinos por vez, "Mostrar mais" e busca por exercício, dia, mês, data ou nota (com 10 treinos ou mais).
+- Recordes calculados numa passada só: com 600 treinos, Evolução e Resumo abrem de 3 a 4 vezes mais rápido.
+- Leitor de tela: campos da edição de ficha com nome. Os testes de tela agora cobram isso em todas as telas.
+
 ## 0.17.0 - 2026-12-22
 - Resumo do treino: comparação com o último treino do mesmo dia da ficha (volume, séries e exercícios em que a carga, o tempo ou as repetições subiram).
 - Tempo previsto em Hoje e na tela do dia: mediana dos últimos treinos daquele dia ou, sem eles, uma estimativa pela ficha.

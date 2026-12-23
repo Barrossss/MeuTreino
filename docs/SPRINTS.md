@@ -87,6 +87,10 @@ Motivo: reinstalar o app na tela de início apaga o armazenamento no iOS; quem n
 - **Comparação** com o último treino igual, **tempo previsto**, **cargas de aquecimento** e **montar barra** (`js/treino.js`, sem dado novo no estado).
 - **Desfazer** ao apagar e **novidades** por versão (`js/novidades.js`: escrever as da versão nova a cada publicação; um teste cobra).
 
+## Sprint 19: leve, rápido e confiável sem internet (0.18.0)
+- **Service worker** com arquivos do app imutáveis por versão, migração das animações e tela de ajuda. Um teste cobra que todo módulo esteja no `BASE` do `sw.js`.
+- **Miniaturas** (`ferramentas/gerar-miniaturas.mjs`, rodar ao criar ou trocar animação), **Histórico em páginas com busca**, **recordes numa passada**.
+
 ## Depois, só quando o usuário pedir ou decidir
 - Efeito Liquid Glass.
 - Versão oficial da academia: nome e logo da PulseOn. É decisão do usuário e do dono.

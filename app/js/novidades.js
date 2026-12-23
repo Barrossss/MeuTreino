@@ -1,5 +1,10 @@
 // "O que há de novo": aparece no aviso depois de atualizar e em Mais > Sobre o app. Texto para quem usa, sem termo técnico.
 export const NOVIDADES = [
+  { versao: '0.18.0', itens: [
+    'O app abre sem internet mesmo se uma atualização ficar pela metade.',
+    'Busca no Histórico: exercício, dia, mês ou nota.',
+    'Listas de exercícios mais leves e telas mais rápidas.',
+  ] },
   { versao: '0.17.0', itens: [
     'No resumo do treino, a comparação com o último treino daquele dia.',
     'Quanto tempo o treino costuma levar, em Hoje e na tela do dia.',

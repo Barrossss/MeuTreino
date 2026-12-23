@@ -10,7 +10,7 @@ import { NOVIDADES, novidadesDesde } from './novidades.js';
 
 const CHAVE = 'meutreino:v1';
 const CHAVE_BACKUP = 'meutreino:ultimo-backup'; // AAAA-MM-DD do último backup exportado (fora do estado: o esquema não muda)
-const VERSAO_APP = '0.17.0'; // mostrada em Mais > Sobre
+const VERSAO_APP = '0.18.0'; // mostrada em Mais > Sobre
 const CHAVE_BACKUP_EM = 'meutreino:ultimo-backup-em'; // instante (ISO) do último backup: separa o que é novo depois dele
 const CHAVE_CARTAO = 'meutreino:cartao-backup-dispensado'; // AAAA-MM-DD em que o cartão de Hoje foi dispensado (some por 3 dias)
 const CHAVE_COPIA = 'meutreino-copia-atualizacao'; // última cópia de segurança feita antes de atualizar (só uma)
@@ -287,7 +287,7 @@ window.addEventListener('hashchange', () => {
   const nova = rota();
   if (nova[0] !== 'evolucao' || !nova[1]) detalheDoHistorico = false;
   desenhar(true); tela.scrollTop = nova[0] === 'historico' && rolagemHistorico !== null ? rolagemHistorico : 0;
-  if (!['evolucao', 'resumo', 'editar'].includes(nova[0])) rolagemHistorico = null;
+  if (!['evolucao', 'resumo', 'editar'].includes(nova[0])) { rolagemHistorico = null; if (nova[0] !== 'historico') { quantosHistorico = PAGINA_HISTORICO; buscaHistorico = ''; } }
 });
 // Histórico → exercício ou resumo → voltar: a lista volta no mesmo ponto; o detalhe do exercício sabe de onde foi aberto.
 let rolagemHistorico = null, detalheDoHistorico = false;
@@ -899,16 +899,31 @@ function telaHistorico(alvo = tela) {
   blocoMusculos(alvo); blocoResumoMes(alvo);
   alvo.append(h('a', { class: 'btn sec grande', id: 'adicionar-passado', style: 'margin-bottom:12px', href: '#/treino-passado' }, '+ Adicionar treino passado'));
   if (!estado.historico.length) { alvo.append(h('div', { class: 'vazio' }, 'Nada por aqui ainda. Conclua um treino para ele aparecer.')); return; }
-  for (const reg of L.historicoOrdenado(estado.historico)) {
-    alvo.append(h('div', { class: 'card' },
+  // lista longa: abre os 20 mais recentes e cresce sob demanda; com 10 treinos ou mais aparece a busca. A busca e o tamanho continuam ao voltar de um treino.
+  const lista = h('div', { id: 'lista-historico' }), mais = h('div', {}), todos = L.historicoOrdenado(estado.historico);
+  const campo = todos.length >= 10 ? h('input', { id: 'busca-historico', type: 'search', autocomplete: 'off', placeholder: 'Buscar exercício, dia, mês ou nota', 'aria-label': 'Buscar no histórico', value: buscaHistorico,
+    oninput: (e) => { buscaHistorico = e.target.value; quantosHistorico = PAGINA_HISTORICO; pintar(); } }) : null;
+  if (!campo) buscaHistorico = '';
+  const pintar = () => {
+    const achados = L.buscarHistorico(todos, buscaHistorico);
+    lista.replaceChildren(...(achados.length ? achados.slice(0, quantosHistorico).map(cartaoDoHistorico) : [h('div', { class: 'vazio' }, 'Nenhum treino encontrado.')]));
+    const resto = achados.length - quantosHistorico;
+    mais.replaceChildren(...(resto > 0 ? [h('button', { class: 'sec grande', id: 'mais-historico', onclick: () => { quantosHistorico += PAGINA_HISTORICO; pintar(); } }, `Mostrar mais (${resto})`)] : []));
+  };
+  pintar();
+  alvo.append(...[campo, lista, mais].filter(Boolean));
+}
+const PAGINA_HISTORICO = 20;
+let quantosHistorico = PAGINA_HISTORICO, buscaHistorico = '';
+function cartaoDoHistorico(reg) {
+  return h('div', { class: 'card' },
       h('div', { class: 'linha' }, h('a', { class: 'cresce reg-link', href: '#/resumo/' + encodeURIComponent(reg.id), 'aria-label': 'Ver resumo de ' + reg.treinoNome, onclick: () => { resumoVoltar = '#/historico'; guardarRolagem(); } },
           h('div', { class: 'nome' }, reg.treinoNome), h('div', { class: 'mudo' }, dataBonita(reg.data))),
         h('button', { class: 'sec perigo mini', 'aria-label': 'Excluir registro', onclick: async () => {
           if (!(await confirmarFolha('Excluir este treino?', 'Ele sai do histórico, dos recordes e dos gráficos.', 'Excluir', true))) return;
           estado.historico = L.removerRegistro(estado.historico, reg.id); salvar(); redesenhar(); avisarDesfazer('Treino apagado.', desfazerTreino(reg)); } }, ico('lixo'))),
       reg.nota ? h('p', { class: 'reg-nota' }, reg.nota) : null,
-      h('div', { class: 'reg-exs' }, reg.exercicios.map(linhaDoHistorico))));
-  }
+      h('div', { class: 'reg-exs' }, reg.exercicios.map(linhaDoHistorico)));
 }
 // Um exercício do treino no Histórico: toca e abre a evolução dele. Sem carga nem tempo registrado não há o que mostrar, então fica só o texto.
 function linhaDoHistorico(e) {
@@ -1287,7 +1302,7 @@ function telaFichas(r) {
       estado.treinos.map((t) => h('option', { value: t.id, selected: estado.semana[d] === t.id }, t.nome))))));
   tela.append(h('h2', {}, 'Treinos'));
   estado.treinos.forEach((t, i) => tela.append(h('div', { class: 'card linha' },
-    h('a', { class: 'cresce', href: '#/fichas/' + encodeURIComponent(t.id), style: 'color:inherit;text-decoration:none' }, h('div', { class: 'nome' }, t.nome), h('div', { class: 'mudo' }, `${t.descricao} · ${t.exercicios.length} exercícios`)),
+    h('a', { class: 'cresce', href: '#/fichas/' + encodeURIComponent(t.id), style: 'color:inherit;text-decoration:none;min-height:44px;display:flex;flex-direction:column;justify-content:center' }, h('div', { class: 'nome' }, t.nome), h('div', { class: 'mudo' }, `${t.descricao} · ${t.exercicios.length} exercícios`)),
     h('button', { class: 'sec mini', 'aria-label': 'Subir', disabled: i === 0, onclick: () => { estado.treinos = L.mover(estado.treinos, i, -1); salvar(); redesenhar(); } }, ico('cima')),
     h('button', { class: 'sec mini', 'aria-label': 'Descer', disabled: i === estado.treinos.length - 1, onclick: () => { estado.treinos = L.mover(estado.treinos, i, 1); salvar(); redesenhar(); } }, ico('baixo')))));
   tela.append(h('button', { class: 'grande', onclick: () => {
@@ -1311,7 +1326,7 @@ async function trocarDeFicha() {
 function telaTreino(r) {
   const t = L.acharTreino(estado, r[1]);
   if (!t) { ir(['fichas']); return; }
-  const campo = (rot, k) => [h('label', {}, rot), h('input', { value: t[k], onchange: (e) => { t[k] = e.target.value.trim(); salvar(); } })];
+  const campo = (rot, k) => [h('label', { for: 'dia-' + k }, rot), h('input', { id: 'dia-' + k, value: t[k], onchange: (e) => { t[k] = e.target.value.trim(); salvar(); } })];
   tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/fichas' }, ico('voltar'), 'Fichas')), h('h1', { class: 'h1-menor' }, 'Editar treino'),
     ...campo('Nome do treino', 'nome'), ...campo('Descrição', 'descricao'), h('h2', {}, 'Exercícios'));
   if (!t.exercicios.length) tela.append(h('div', { class: 'vazio' }, 'Nenhum exercício ainda.'));
@@ -1402,9 +1417,10 @@ function semSessao(t) {
   if (estado.sessao?.treinoId === t.id && !L.sessaoTemMarcas(estado.sessao)) estado.sessao = null;
   salvar();
 }
+// Um quadro parado (animacoes/mini, gerado por ferramentas/gerar-miniaturas.mjs): a lista fica leve e sem dezenas de animações ao mesmo tempo. Sem miniatura, usa a animação.
 function miniaturaAnim(id) {
   const caixa = h('span', { class: 'mini-anim' });
-  if (id) caixa.append(h('img', { src: `animacoes/${id}.webp`, alt: '', loading: 'lazy', onerror: (ev) => ev.target.remove() }));
+  if (id) caixa.append(h('img', { src: `animacoes/mini/${id}.webp`, alt: '', loading: 'lazy', onerror: (ev) => { const i = ev.target; if (i.dataset.inteira) i.remove(); else { i.dataset.inteira = '1'; i.src = `animacoes/${id}.webp`; } } }));
   else caixa.append(ico('halter'));
   return caixa;
 }
@@ -1418,7 +1434,7 @@ function telaFormExercicio(r) {
   if (!e) { ir(['fichas', t.id]); return; }
   const f = {};
   let anim = e.anim || '', tipo = L.ehTempo(e) ? 'tempo' : 'reps', junta = e.superserie === true;
-  const campo = (rot, k, extra = {}) => [h('label', {}, rot), (f[k] = h('input', { value: k === 'carga' ? L.numeroParaCampo(e[k]) : (e[k] ?? ''), ...extra }))];
+  const campo = (rot, k, extra = {}) => [h('label', { for: 'ex-' + k }, rot), (f[k] = h('input', { id: 'ex-' + k, value: k === 'carga' ? L.numeroParaCampo(e[k]) : (e[k] ?? ''), ...extra }))];
   const erro = h('div', { class: 'erro', role: 'alert' });
   const botaoAnim = h('button', { type: 'button', class: 'sec escolhe-anim', onclick: () => escolherAnimacao(anim, (id) => { anim = id; pintaAnim(); }) });
   const pintaAnim = () => botaoAnim.replaceChildren(miniaturaAnim(anim), h('span', { class: 'cresce' }, h('b', {}, nomeAnim(anim)), h('small', {}, tecnicas?.[anim] ? 'Mostra a animação e o "Como fazer?"' : 'Toque para escolher')), ico('seta'));
@@ -1427,8 +1443,8 @@ function telaFormExercicio(r) {
     [60, 90, 120].map((n) => h('button', { type: 'button', class: 'sec mini', onclick: () => { f.descanso.value = n; } }, `${n} s`)));
   // tipo do exercício: repetições ou tempo (s)
   const blocoReps = h('div', {}, ...campo('Repetições', 'reps', { placeholder: '10-12' }));
-  f.tempo = h('input', { value: e.tempo ?? L.TEMPO_PADRAO, inputmode: 'numeric', placeholder: 'ex.: 30', 'aria-label': 'Tempo por série em segundos' });
-  const blocoTempo = h('div', {}, h('label', {}, 'Tempo por série (s)'), f.tempo);
+  f.tempo = h('input', { id: 'ex-tempo', value: e.tempo ?? L.TEMPO_PADRAO, inputmode: 'numeric', placeholder: 'ex.: 30', 'aria-label': 'Tempo por série em segundos' });
+  const blocoTempo = h('div', {}, h('label', { for: 'ex-tempo' }, 'Tempo por série (s)'), f.tempo);
   // carga: o mesmo seletor nativo da tela do exercício (0 a 300 kg, de 1 em 1; valor antigo quebrado entra no lugar certo)
   f.carga = h('select', { id: 'carga-ficha', class: 'sel-fino', 'aria-label': 'Carga em kg' }, h('option', { value: '' }, '— kg'), L.opcoesCarga(e.carga).map((v) => h('option', { value: String(v) }, `${L.numeroParaCampo(v)}\u00a0kg`)));
   f.carga.value = typeof e.carga === 'number' ? String(Math.round(e.carga * 100) / 100) : '';
@@ -1769,6 +1785,7 @@ function vigiarVersaoNova(reg) {
     if (L.mostrarAvisoVersao({ temControlador: !!navigator.serviceWorker.controller, temEsperando: !!reg.waiting })) mostrarFaixaVersao(reg);
   };
   checar();
+  if (navigator.onLine) reg.update().catch(() => {}); // procura versão nova já na abertura, sem esperar o navegador decidir
   reg.addEventListener('updatefound', () => {
     const novo = reg.installing;
     novo?.addEventListener('statechange', () => { if (novo.state === 'installed') checar(); });
@@ -1797,6 +1814,7 @@ async function iniciar() {
   try { biblioteca = B.comGrupos((await (await fetch('dados/biblioteca.json')).json()).exercicios, gruposMusc); } catch { biblioteca = null; } // sem o arquivo, a Biblioteca avisa
   if (!location.hash) location.hash = '#/';
   desenhar(true);
+  document.documentElement.dataset.app = 'ok'; try { sessionStorage.removeItem('socorro'); } catch { /* sem sessionStorage */ } // o app abriu (index.html vigia isto)
   if (avisoInicial) { avisar(avisoInicial.texto, avisoInicial.ms, avisoInicial.acao); avisoInicial = null; }
   if ('serviceWorker' in navigator) {
     try {

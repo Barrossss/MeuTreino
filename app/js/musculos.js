@@ -1,7 +1,7 @@
 // Sprint 16: músculos da semana e resumo do mês. Lógica pura (sem DOM), calculada só a partir do histórico.
 // O histórico guarda séries de trabalho (o aquecimento nunca entra no registro) e a data do treino; por isso um
 // treino editado ou adicionado depois conta na semana/mês da sua data, com as séries que ele tem agora.
-import { diaNum, isoDeDiaNum, volumeTotal, recordesDoDia, somarMes, MESES } from './logica.js';
+import { diaNum, isoDeDiaNum, volumeTotal, recordesPorTreino, somarMes, MESES } from './logica.js';
 
 export const OUTROS = 'Outros';
 export const META_SECUNDARIO = 0.5; // grupo secundário conta meia série
@@ -79,7 +79,7 @@ export function totaisDoMes(historico, ano, mes) {
   for (const r of regs) {
     for (const e of r.exercicios || []) series += nSeries(e);
     volume += volumeTotal(r);
-    recordes += recordesDoDia(historico, r).length;
+    recordes += recordesPorTreino(historico).get(r).length;
   }
   return { ano, mes, treinos: regs.length, series, volume: Math.round(volume * 100) / 100, recordes };
 }

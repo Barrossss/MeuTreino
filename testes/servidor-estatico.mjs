@@ -8,12 +8,15 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'a
 const tipos = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
   '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 
-export const opcoes = { sufixoSw: '' }; // os testes mudam isto para simular uma versão nova do service worker
+// os testes mudam isto: sufixoSw simula uma versão nova do service worker; fora = sem internet; trocar = { '/js/x.js': 'conteúdo' ou null (404) }
+export const opcoes = { sufixoSw: '', fora: false, trocar: {} };
 
 export function iniciarServidor(porta = 0) {
   const srv = http.createServer((req, res) => {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (p.endsWith('/')) p += 'index.html';
+    if (opcoes.fora) { req.socket.destroy(); return; }
+    if (p in opcoes.trocar) { const t = opcoes.trocar[p]; res.writeHead(t === null ? 404 : 200, { 'content-type': tipos[path.extname(p)], 'cache-control': 'no-store' }).end(t ?? 'nao achei'); return; }
     const arq = path.join(RAIZ, p);
     if (!arq.startsWith(RAIZ) || !fs.existsSync(arq) || fs.statSync(arq).isDirectory()) { res.writeHead(404).end('nao achei'); return; }
     res.writeHead(200, { 'content-type': tipos[path.extname(arq)] || 'application/octet-stream', 'cache-control': 'no-store' });
