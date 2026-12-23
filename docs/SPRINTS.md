@@ -116,6 +116,11 @@ Motivo: reinstalar o app na tela de início apaga o armazenamento no iOS; quem n
 ## Sprint 27: primeiros passos (0.26.0)
 - **Instalar o app** (`comoInstalar`), **Ajuda** (`js/ajuda.js`: atualizar ao mudar nome de botão) e **resumo completo**.
 
+## Conforto (0.27.0), um commit por melhoria
+- Tema, cor, tamanho do texto e som do descanso em `#/aparencia` (`js/conforto.js`, `js/tela-conforto.js`). Preferências na chave `meutreino:conforto`, fora do estado e do backup. Cor nova: pôr em `CORES` (um teste cobra o contraste) e, no CSS, usar as variáveis, nunca a cor fixa.
+- − e + na carga, deslizar entre exercícios, cabeçalho que acompanha a rolagem, tocar na aba volta ao topo.
+- Página com antes e depois: `docs/novidades-madrugada.html`, gerada por `ferramentas/novidades/` (`fotos.mjs` nas duas versões, depois `gerar.mjs`).
+
 ## Código (desde a 0.26.0)
 - `app.js`: base (dados, navegação, descanso, Hoje e início). Telas em `tela-treino`, `tela-guiado`, `tela-progresso`, `tela-analises`, `tela-editar`, `tela-fichas`, `tela-mais` e `tela-inicio`. Regras de negócio, sem tela, nos outros módulos (`logica`, `treino`, `guiado`, `forca`, `metas`, `musculos`, `analises`, `conquistas`, `copias`, `montador`, `agenda`, `ajuda`).
 - As telas importam `estado` do `app.js` só para ler; para trocar o objeto inteiro, `definirEstado(novo)`. Nada de usar a base ao carregar o módulo, só dentro de funções.

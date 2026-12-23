@@ -1,6 +1,6 @@
 # Manual do MeuTreino
 
-Vale para a versão 0.26.0. O número da sua versão aparece em **Mais → Sobre o app**.
+Vale para a versão 0.27.0. O número da sua versão aparece em **Mais → Sobre o app**.
 
 ## Seus dados
 Tudo fica **só no seu iPhone**: fichas, histórico, peso, notas e nome. Nada vai para a internet. O app guarda sozinho uma cópia por dia, mas ela também fica no aparelho. A única proteção contra perder o iPhone ou apagar o app é o **backup em arquivo** (veja em *Mais*). Salve um de vez em quando.
@@ -24,7 +24,7 @@ Quando houver novidade, aparece no topo a faixa **Nova versão disponível — t
 - **Concluir treino** grava no histórico e mostra o resumo.
 
 ## Durante o exercício
-- Escolha a **carga** na lista e toque no **número da série** ao terminar. O descanso começa sozinho; dá para somar ou tirar 15 segundos, ou **Pular**.
+- Escolha a **carga** na lista, ou use **−** e **+** (1 kg por toque), e toque no **número da série** ao terminar. O descanso começa sozinho; dá para somar ou tirar 15 segundos, ou **Pular**.
 - Acima dos números aparece o que você fez, por exemplo **40 × 12 · 40 × 10 · 35 × 8** (carga × repetições). O app anota a carga escolhida e as repetições da ficha. **Fez diferente? Toque nessa linha** e corrija a carga ou as repetições de cada série. Dá para fazer isso durante o descanso.
 - Mudou a carga no meio? As séries já marcadas ficam como foram.
 - **Última vez** mostra o que você fez no treino anterior. Se cumpriu todas as séries com a mesma carga, o app sugere um pouco mais.
@@ -33,6 +33,7 @@ Quando houver novidade, aparece no topo a faixa **Nova versão disponível — t
 - **Montar barra** (exercícios com barra ou Smith): mostra as anilhas de cada lado. Marque as que a sua academia tem.
 - **Supersérie**: dois exercícios alternados (A1 e A2), com um descanso só no fim da volta.
 - **Exercício por tempo** (prancha): use o cronômetro e toque na série no fim.
+- Deslize o dedo na animação para ir ao próximo exercício ou voltar.
 
 ## Treino guiado
 Na tela do dia, toque em **Treino guiado**. O app mostra uma série por vez: confira a carga, ajuste as repetições com **−** e **+** e toque em **Série feita**. O descanso ocupa a tela e diz o que vem a seguir; no fim, a próxima série aparece sozinha.
@@ -66,6 +67,7 @@ Duração, séries, volume (carga × repetições somadas), recordes, conquistas
 - **Restaurar…**: aparece quando o app guardou uma cópia antes de atualizar, trocar a ficha ou importar.
 - **Exportar histórico (planilha)**: abre no Numbers ou no Excel, com uma linha por série. Leva as suas notas; não leva nome nem peso corporal. Não serve como backup.
 - **Meta semanal**, **som e vibração**, **manter a tela acesa** e **modo uma mão** (botões na metade de baixo da tela).
+- **Aparência e conforto**: tema claro ou escuro, cor, tamanho do texto e som do fim do descanso. Não muda os treinos.
 - **Ajuda**: respostas curtas, com busca.
 - **O que há de novo**: as novidades de cada versão.
 - **Zona de risco**: apaga tudo, com duas confirmações.

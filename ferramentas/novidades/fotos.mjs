@@ -41,6 +41,7 @@ for (const f of FOTOS.filter((x) => !so.length || so.includes(x.nome))) {
   if (f.passaPelo) { await P('Page.navigate', { url: base + '#/dia/' + f.passaPelo }); await dorme(900); await js(`location.hash = ${JSON.stringify(rota)}; 0`); await dorme(1200); } else { await P('Page.navigate', { url: base + rota }); await dorme(f.espera || 1700); }
   if (f.faz) { await js(`(async () => { const dorme = (ms) => new Promise((ok) => setTimeout(ok, ms)); const q = (s, t) => [...document.querySelectorAll(s)].find((e) => !t || e.textContent.includes(t)); ${f.faz} })()`); await dorme(f.depois || 700); }
   if (f.ver) await js(`(() => { const e = document.querySelector(${JSON.stringify(f.ver)}); e?.scrollIntoView({ block: ${JSON.stringify(f.bloco || 'center')} }); const a = document.querySelector('#aviso'); if (a && ${!f.comAviso}) a.hidden = true; return 0; })()`);
+  if (!f.comAviso) await js(`(() => { const a = document.querySelector('#aviso'); if (a) a.hidden = true; return 0; })()`); // o aviso de atualização taparia o título
   await dorme(250); const { data } = await P('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(saida, f.nome + '.png'), Buffer.from(data, 'base64'));
 }
 console.log('fotos em', saida, fs.readdirSync(saida).length);
