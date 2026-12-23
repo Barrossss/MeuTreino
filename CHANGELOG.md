@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.19.0 - 2026-12-23
+## 0.19.0 - 2026-12-22
 - Meta de carga por exercício, na Evolução: barra, quanto falta, "Meta batida" no resumo do treino. Guardada no campo opcional `metas` (esquema continua 3) e no backup.
 - Aviso discreto quando um exercício está há 4 treinos ou mais sem subir (nem carga nem repetições).
 - "Compartilhar o mês": imagem com treinos, séries, volume, recordes e o que mais subiu, com prévia. Leva só o nome escolhido no app.

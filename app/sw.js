@@ -1,7 +1,7 @@
 // Service worker do MeuTreino: guarda o app e as animações para uso offline.
 // Regra (0.18.0): os arquivos do app (BASE) de uma versão são baixados todos juntos na instalação e NÃO mudam mais. Antes, eles eram
 // atualizados um a um em segundo plano; com a internet caindo no meio, sobravam arquivos de versões diferentes e o app abria em branco.
-const VERSAO = 'meutreino-v31';
+const VERSAO = 'meutreino-v32';
 const BASE = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/app.js', 'js/logica.js', 'js/forca.js', 'js/exportar.js', 'js/treino.js', 'js/metas.js', 'js/novidades.js', 'js/conquistas.js', 'js/qr.js', 'js/biblioteca.js', 'dados/biblioteca.json', 'js/musculos.js', 'dados/grupos.json', 'dados/ficha-inicial.json', 'dados/ficha-masculina.json', 'dados/como-fazer.json',
   'icones/icone-192.png', 'icones/icone-512.png', 'icones/apple-touch-icon.png'];
 const caminho = (u) => new URL(u, self.registration.scope).pathname;

@@ -1,6 +1,6 @@
 // Sprint 18 (0.17.0): treinar melhor. Comparação com o último treino igual, tempo previsto, cargas de aquecimento e anilhas da barra.
 // Lógica pura, sem tela: tudo sai da ficha e do histórico, nada novo é guardado.
-import { duracaoSegundos, volumeTotal, seriesDoRegistro, seriesDoExercicio, valorDoRegistro, repsDeCima, ehTempo, paresSuperserie, numeroParaCampo, TEMPO_PADRAO } from './logica.js';
+import { duracaoSegundos, volumeTotal, seriesDoRegistro, seriesDoExercicio, valorDoRegistro, repsDeCima, ehTempo, paresSuperserie, numeroParaCampo, TEMPO_PADRAO, DIAS, diaNum, rotulosSuperserie, descricaoSeries } from './logica.js';
 
 const quando = (r) => r.concluidoEm || r.data;
 const somaReps = (e) => seriesDoExercicio(e).reduce((n, s) => n + s.reps, 0);
@@ -54,6 +54,25 @@ export function minutosPrevistos(treino, historico) {
 export function textoPrevisto(min) {
   if (min === null) return '';
   return `cerca de ${min < 60 ? `${min}\u00a0min` : min % 60 ? `${Math.floor(min / 60)}\u00a0h\u00a0${String(min % 60).padStart(2, '0')}` : `${min / 60}\u00a0h`}`;
+}
+
+/** Dias desde a última vez que o dia da ficha foi feito: "feito hoje", "último ontem", "último há 8 dias"; nunca feito: "". */
+export function textoUltimoDia(historico, treinoId, hojeIso) {
+  const datas = (historico || []).filter((r) => r.treinoId === treinoId).map((r) => r.data).sort();
+  if (!datas.length) return '';
+  const n = diaNum(hojeIso) - diaNum(datas[datas.length - 1]);
+  return n <= 0 ? 'feito hoje' : n === 1 ? 'último ontem' : `último há ${n} dias`;
+}
+
+/** A ficha em texto simples, para mandar por mensagem. Não leva carga, histórico nem anotação. */
+export function fichaEmTexto(estado) {
+  const dia = (t) => {
+    const rot = rotulosSuperserie(t.exercicios), dias = (estado.semana || []).map((id, i) => (id === t.id ? DIAS[i] : null)).filter(Boolean);
+    return [`${t.nome}${t.descricao ? ` — ${t.descricao}` : ''}${dias.length ? ` (${dias.join(', ')})` : ''}`,
+      ...t.exercicios.map((e, i) => `${i + 1}. ${rot.has(e.id) ? `[${rot.get(e.id)}] ` : ''}${e.nome}: ${descricaoSeries(e)}, descanso ${e.descanso} s${e.aquecimento ? `, ${e.aquecimento} de aquecimento` : ''}`)].join('\n');
+  };
+  const temPar = (estado.treinos || []).some((t) => rotulosSuperserie(t.exercicios).size);
+  return ['Minha ficha de treino', ...(estado.treinos || []).map(dia), ...(temPar ? ['A1 e A2: faça os dois seguidos e descanse no fim.'] : [])].join('\n\n').replace(/\u00a0/g, ' ');
 }
 
 // ---------- aquecimento ----------

@@ -61,7 +61,7 @@ const js = async (expr) => {
   return r.result.value;
 };
 const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
-const ate = async (expr, rot, ms = 5000) => {
+const ate = async (expr, rot, ms = 10000) => { // folga para várias partes ao mesmo tempo; só pesa quando falha
   const t0 = Date.now();
   while (Date.now() - t0 < ms) { if (await js(`!!(${expr})`)) return; await esperar(60); }
   throw new Error('não apareceu: ' + rot);
@@ -296,7 +296,7 @@ await passo('Versão nova: faixa só com sw novo esperando; toque recarrega uma 
   await tocar('#nova-versao');
   await ate('window.__marca === undefined', 'recarregou depois do toque', 10000);
   await ate('document.querySelector("#tela").children.length', 'app de volta');
-  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.19.0. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
+  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.20.0. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
   const guardada = await js('JSON.parse(localStorage.getItem("meutreino-copia-atualizacao"))');
   if (!guardada || guardada.conferida !== true || !JSON.parse(guardada.dados).treinos.length || !guardada.versaoOrigem) throw new Error('cópia de antes da atualização não ficou guardada e conferida');
   await esperar(2500);
@@ -994,7 +994,7 @@ await passo('Peso corporal: seletor de 30 a 200 kg (0,5), registros por data, gr
 
 await passo('Atualização 0.12.x → 0.13.0 sem reinstalar: dados do esquema 2 abrem, ficam no esquema 3, e a cópia do esquema 2 restaura', async () => {
   await seed([registro('u1', diasAtras(2))]);
-  await alterar(`(e) => { e.versao = 2; delete e.peso; delete e.config.metaSemanal; }`); await js(`localStorage.removeItem('${COPIA}'); localStorage.removeItem('meutreino:versao-app'); 0`); await P('Page.reload'); await ate(avisoTem('Atualizado para 0.19.0'), 'aviso de atualização', 8000);
+  await alterar(`(e) => { e.versao = 2; delete e.peso; delete e.config.metaSemanal; }`); await js(`localStorage.removeItem('${COPIA}'); localStorage.removeItem('meutreino:versao-app'); 0`); await P('Page.reload'); await ate(avisoTem('Atualizado para 0.20.0'), 'aviso de atualização', 8000);
   let e = await estadoLS(); if (e.versao !== 3 || e.config.metaSemanal !== 3 || !Array.isArray(e.peso) || e.nome !== 'Ana' || e.historico.length !== 1) throw new Error('dados do esquema 2 não migraram: ' + JSON.stringify(e).slice(0, 160));
   const c = await js(`JSON.parse(localStorage.getItem('${COPIA}'))`); if (!c || JSON.parse(c.dados).versao !== 2) throw new Error('a cópia de antes da atualização deveria guardar o esquema 2 original');
   // dados quebrados na atualização: restaura a cópia (esquema 2) já migrada
@@ -1329,8 +1329,8 @@ await passo('Desfazer: treino, exercício e dia apagados voltam pelo aviso, no m
   await ate(`JSON.parse(localStorage.getItem('${LS}')).treinos.length === ${e0.treinos.length}`, 'dia voltou'); const e1 = await estadoLS(); if (JSON.stringify([e1.semana, e1.treinos.map((t) => t.id)]) !== JSON.stringify([e0.semana, e0.treinos.map((t) => t.id)])) throw new Error('semana ou ordem dos dias mudou');
 });
 await passo('Novidades: depois de atualizar, o aviso oferece "Ver novidades" desde a versão anterior; em Mais ficam todas', async () => {
-  await js("localStorage.setItem('meutreino:versao-app', '0.15.1'); localStorage.removeItem('meutreino-copia-atualizacao'); 0"); await recarregar(); await ate(avisoTem('Atualizado para 0.19.0'), 'aviso de atualização');
-  await tocar('#aviso button', 'Ver novidades'); await ate(tem('#folha.aberta h3', 'Versão 0.19.0'), 'novidades'); if (!await js(tem('#folha h3', 'Versão 0.16.0')) || await js(tem('#folha h3', 'Versão 0.15.0'))) throw new Error('só o que veio depois da 0.15.1'); await esperar(400); await foto('s18-novidades');
+  await js("localStorage.setItem('meutreino:versao-app', '0.15.1'); localStorage.removeItem('meutreino-copia-atualizacao'); 0"); await recarregar(); await ate(avisoTem('Atualizado para 0.20.0'), 'aviso de atualização');
+  await tocar('#aviso button', 'Ver novidades'); await ate(tem('#folha.aberta h3', 'Versão 0.20.0'), 'novidades'); if (!await js(tem('#folha h3', 'Versão 0.16.0')) || await js(tem('#folha h3', 'Versão 0.15.0'))) throw new Error('só o que veio depois da 0.15.1'); await esperar(400); await foto('s18-novidades');
   await tocar('#folha button', 'Entendi'); await folhaFechada(); await pagina('#/mais'); await ate('document.querySelector("#ver-novidades")', 'Mais'); await tocar('#ver-novidades'); await ate(tem('#folha.aberta h3', 'Versão 0.15.0'), 'todas em Mais'); await tocar('#folha button', 'Entendi'); await folhaFechada();
 });
 
@@ -1384,6 +1384,29 @@ await passo('Resumo do mês: sinal certo na queda, compara até o mesmo dia e co
   if (!/1\s+treino\s+−1/.test(t) || !/6\s+séries\s+−6/.test(t) || !/recorde\s+\+1/.test(t) || !t.includes('até o mesmo dia')) throw new Error('queda com sinal errado: ' + t.replace(/\s+/g, ' '));
   await tocar('#compartilhar-mes'); await ate('document.querySelector("#previa-mes")?.naturalWidth === 1080', 'prévia da imagem'); await esperar(500); await foto('s20-meu-mes');
   await tocar('#enviar-mes'); await ate('window.__compart14 || window.__baixou14', 'compartilhou'); await tocar('#folha .fechar'); await folhaFechada();
+});
+
+// ===================== Sprint 21 (0.20.0) =====================
+await passo('Exercício só hoje: entra pela biblioteca, treina, histórico guarda, ficha não muda; tirar e desfazer; continua depois de reabrir', async () => {
+  await seed([registro('e1', diasAtras(3), 40)]); await recarregar(); const e0 = await estadoLS();
+  await pagina('#/'); await ate(tem('.ultimo-dia', 'Último há 3 dias'), 'há quantos dias, em Hoje'); await foto('s21-hoje');
+  await pagina('#/dia/dia-1'); await ate('document.querySelector("#so-hoje")', 'botão'); await js('document.querySelector("#so-hoje").scrollIntoView({ block: "center" }); 0'); await tocar('#so-hoje'); await ate('document.querySelectorAll("#lista-bib .item-bib").length > 20', 'biblioteca');
+  if (!await js(tem('.sub', 'só para o treino de hoje'))) throw new Error('não explica que vale só hoje'); await digitar('#busca-bib', 'voador'); await tocar('#lista-bib .item-bib', 'Voador'); await ate(tem('#adicionar-bib', 'Fazer hoje'), 'prévia'); await tocar('#adicionar-bib'); await folhaFechada();
+  await ate(tem('.ex-dia .trocado', 'Só hoje'), 'entrou no dia'); await js('[...document.querySelectorAll(".ex-dia")].at(-1).scrollIntoView({ block: "center" }); 0'); await foto('s21-so-hoje');
+  await tocar('button[aria-label="Tirar de hoje: Voador"]'); await ate('!document.querySelector(".ex-dia .trocado")', 'saiu'); await tocar('#aviso button', 'Desfazer'); await ate(tem('.ex-dia .trocado', 'Só hoje'), 'voltou'); await recarregar(); await ate(tem('.ex-dia .trocado', 'Só hoje'), 'continua depois de reabrir');
+  await tocar('a.ex-link', 'Voador'); await ate('document.querySelector("#ajustar-series")', 'exercício extra'); await definirSelect('#carga', 25); await digitar('#desc', '45'); await tocar('.serie'); await ate(tem('#ajustar-series', '1 série · 25'), 'marcou');
+  await pagina('#/dia/dia-1'); await ate(tem('button', 'Concluir treino'), 'dia'); if (!await js('document.querySelector(\'button[aria-label="Tirar de hoje: Voador"]\').disabled')) throw new Error('com série marcada não dá para tirar');
+  await tocar('button', 'Concluir treino'); await ate('document.querySelector("#folha.aberta")', 'confirma'); await tocar('#folha button', 'Concluir'); await ate('document.querySelector("#compartilhar-treino")', 'resumo');
+  const e1 = await estadoLS(), reg = e1.historico[0].exercicios; if (reg.length !== 1 || reg[0].nome !== 'Voador' || reg[0].carga !== 25 || !reg[0].extra) throw new Error('histórico sem o extra: ' + JSON.stringify(reg)); if (JSON.stringify(e1.treinos) !== JSON.stringify(e0.treinos)) throw new Error('a ficha mudou');
+  await pagina('#/dia/dia-1'); await ate(tem('button', 'Concluir treino'), 'novo treino'); if (await js('!!document.querySelector(".ex-dia .trocado")')) throw new Error('o extra só valia para aquele treino');
+});
+await passo('Copiar exercício para outro dia (com desfazer) e copiar a ficha em texto', async () => {
+  await seed([]); await recarregar(); const e0 = await estadoLS(), id = e0.treinos[0].exercicios[0].id;
+  await pagina(`#/fichas/dia-1/ex/${id}`); await ate('document.querySelector("#copiar-dia")', 'botão'); await js('document.querySelector("#copiar-dia").scrollIntoView({ block: "center" }); 0'); await foto('s21-copiar'); await tocar('#copiar-dia'); await ate('document.querySelectorAll("#folha.aberta .copia-dia").length === 2', 'os outros dias'); await tocar('#folha .copia-dia', e0.treinos[1].nome); await folhaFechada();
+  const e1 = await estadoLS(), novo = e1.treinos[1].exercicios.at(-1); if (e1.treinos[1].exercicios.length !== e0.treinos[1].exercicios.length + 1 || novo.nome !== e0.treinos[0].exercicios[0].nome || novo.id === id) throw new Error('não copiou'); await tocar('#aviso button', 'Desfazer'); await ate(`JSON.parse(localStorage.getItem('${LS}')).treinos[1].exercicios.length === ${e0.treinos[1].exercicios.length}`, 'desfez');
+  await pagina('#/compartilhar-ficha'); await ate('document.querySelector("#ficha-texto")', 'copiar em texto'); if (await js('document.querySelector(".compartilhar").innerText.includes("null")')) throw new Error('"null" solto na tela');
+  await js("window.__txt = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { window.__txt = t; return Promise.resolve(); } } }); 0"); await tocar('#ficha-texto'); await ate('window.__txt.includes("1. Leg press 45°: 4 × 10-12")', 'texto da ficha');
+  if (await js('/\\bkg\\b|Ana/.test(window.__txt)')) throw new Error('o texto não deveria levar carga nem nome');
 });
 
 await passo('Nenhum confirm()/alert() nativo no app', async () => {

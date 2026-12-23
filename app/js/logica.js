@@ -228,16 +228,31 @@ export function passoDepoisDeMarcar(exercicios, sessao, exId) {
 }
 
 // ---------- Trocar exercício só hoje ----------
-/** O dia com as trocas de hoje aplicadas (nome, animação, tipo, tempo e repetições do exercício feito de verdade). A ficha não muda. */
+/** O dia como ele é hoje: com as trocas aplicadas (nome, animação, tipo, tempo e repetições do exercício feito de verdade) e os exercícios extras no fim. A ficha não muda. */
 export function treinoEfetivo(treino, sessao) {
-  const trocas = sessao?.trocas || {};
-  if (!Object.keys(trocas).length) return treino;
-  return { ...treino, exercicios: treino.exercicios.map((e) => {
+  const trocas = sessao?.trocas || {}, extras = sessao?.extras || [];
+  if (!Object.keys(trocas).length) return extras.length ? { ...treino, exercicios: [...treino.exercicios, ...extras.map((e) => ({ ...e, extra: true }))] } : treino;
+  return { ...treino, exercicios: [...treino.exercicios.map((e) => {
     const t = trocas[e.id];
     if (!t) return e;
     const { nota: _n, ...base } = e;
     return { ...base, ...t, id: e.id, trocado: true, nomeDaFicha: e.nome };
-  }) };
+  }), ...extras.map((e) => ({ ...e, extra: true }))] };
+}
+
+// ---------- Exercício só hoje (Sprint 21) ----------
+/** Põe um exercício no fim do treino de hoje, sem mexer na ficha. */
+export function adicionarExtra(sessao, exercicio) {
+  const e = { ...normalizarExercicio(exercicio), superserie: false };
+  return sessaoComExercicio({ ...sessao, extras: [...(sessao.extras || []), e] }, e);
+}
+/** Tira um exercício extra do treino de hoje. Com série marcada, não tira (devolve a mesma sessão). */
+export function tirarExtra(sessao, exId) {
+  if (!sessao.extras?.some((e) => e.id === exId) || sessao.feitas[exId]?.some(Boolean)) return sessao;
+  const sem = (o) => { const { [exId]: _x, ...resto } = o || {}; return resto; };
+  const s = { ...sessao, extras: sessao.extras.filter((e) => e.id !== exId) };
+  for (const k of ['feitas', 'cargas', 'aquec', 'tempos', 'porSerie']) s[k] = sem(sessao[k]);
+  return s;
 }
 
 /** Exercício que entra no lugar: as opções da ficha do dia (menos ele mesmo) e as animações conhecidas. */
@@ -437,6 +452,7 @@ export function concluirSessao(estado, agora = new Date()) {
     if (aquecidas) reg.aquecFeitas = aquecidas;
     if (e.nota && !e.trocado) reg.nota = e.nota;
     if (e.trocado) reg.trocado = true;
+    if (e.extra) reg.extra = true;
     exercicios.push(reg);
   }
   const registro = {
@@ -525,7 +541,9 @@ export function migrar(o) {
 function normalizarSessao(s, treinos) {
   const t = treinos.find((x) => x.id === s.treinoId);
   const out = { treinoId: s.treinoId, data: s.data, iniciadoEm: s.iniciadoEm, feitas: s.feitas, cargas: s.cargas, aquec: {}, tempos: {}, trocas: {}, porSerie: {} };
-  for (const e of t?.exercicios || []) {
+  const extras = (Array.isArray(s.extras) ? s.extras : []).filter((e) => e && typeof e.id === 'string' && typeof e.nome === 'string' && Array.isArray(s.feitas[e.id])).map(normalizarExercicio);
+  if (extras.length) out.extras = extras;
+  for (const e of [...(t?.exercicios || []), ...extras]) {
     const n = Array.isArray(s.feitas[e.id]) ? s.feitas[e.id].length : 0;
     out.aquec[e.id] = Array.from({ length: e.aquecimento }, (_, i) => s.aquec?.[e.id]?.[i] === true);
     out.tempos[e.id] = Array.from({ length: n }, (_, i) => (typeof s.tempos?.[e.id]?.[i] === 'number' ? s.tempos[e.id][i] : null));

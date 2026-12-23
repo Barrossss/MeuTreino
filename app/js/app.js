@@ -11,7 +11,7 @@ import * as ME from './metas.js';
 
 const CHAVE = 'meutreino:v1';
 const CHAVE_BACKUP = 'meutreino:ultimo-backup'; // AAAA-MM-DD do último backup exportado (fora do estado: o esquema não muda)
-const VERSAO_APP = '0.19.0'; // mostrada em Mais > Sobre
+const VERSAO_APP = '0.20.0'; // mostrada em Mais > Sobre
 const CHAVE_BACKUP_EM = 'meutreino:ultimo-backup-em'; // instante (ISO) do último backup: separa o que é novo depois dele
 const CHAVE_CARTAO = 'meutreino:cartao-backup-dispensado'; // AAAA-MM-DD em que o cartão de Hoje foi dispensado (some por 3 dias)
 const CHAVE_COPIA = 'meutreino-copia-atualizacao'; // última cópia de segurança feita antes de atualizar (só uma)
@@ -397,7 +397,7 @@ function telaInicio() {
       h('span', { class: 'musculo' }, ico(L.iconeDoTreino(t))),
       h('div', { class: 'cresce' }, eh ? h('div', { class: 'etiqueta' }, 'Recomendado hoje') : null,
         h('div', { class: 'nome grande-nome' }, t.nome), h('div', { class: 'mudo' }, t.descricao),
-        h('div', { class: 'mudo' }, resumoDoDia(t))), lado));
+        h('div', { class: 'mudo' }, resumoDoDia(t)), (() => { const u = T.textoUltimoDia(estado.historico, t.id, L.dataLocal()); return u ? h('div', { class: 'mudo pequeno ultimo-dia' }, u[0].toUpperCase() + u.slice(1)) : null; })()), lado));
   }
   const lemb = lembreteAtual(true);
   if (lemb.mostrar) tela.append(h('div', { class: 'lembrete cartao-backup', id: 'cartao-backup', role: 'status' },
@@ -431,6 +431,7 @@ const resumoDoDia = (t) => [`${t.exercicios.length} exercício${t.exercicios.len
 
 // ---------- Treino escolhido ----------
 function telaDia(r) {
+  if (r[2] === 'extra') { telaBiblioteca(r, true); return; }
   const t0 = L.acharTreino(estado, r[1]);
   if (!t0) { irSemHistorico(['']); return; }
   if (!abrirSessao(t0)) { pedirTrocaDeTreino(t0); return; }
@@ -445,11 +446,12 @@ function telaDia(r) {
     if (g.superserie) tela.append(h('div', { class: 'superserie', role: 'group', 'aria-label': `Supersérie ${g.superserie}` }, h('div', { class: 'etiqueta' }, `Supersérie ${g.superserie}`), ...cartoes));
     else tela.append(...cartoes);
   }
-  tela.append(h('button', { class: 'grande', style: 'margin-top:8px', disabled: p.feitas === 0, onclick: concluir }, 'Concluir treino'),
+  tela.append(h('a', { class: 'btn sec grande', id: 'so-hoje', style: 'margin-top:8px', href: `#/dia/${encodeURIComponent(t0.id)}/extra` }, '+ Exercício só hoje'),
+    h('button', { class: 'grande', style: 'margin-top:10px', disabled: p.feitas === 0, onclick: concluir }, 'Concluir treino'),
     h('button', { class: 'sec perigo grande', style: 'margin-top:10px', disabled: p.feitas === 0, onclick: async () => {
       if (!(await confirmarFolha('Limpar marcações?', 'Todas as séries marcadas neste treino serão desmarcadas.', 'Limpar', true))) return;
       const antes = estado.sessao;
-      estado.sessao = L.iniciarSessao(t0); ultimaBarra.delete('dia-' + t0.id); salvar(); redesenhar();
+      estado.sessao = (antes.extras || []).reduce(L.adicionarExtra, L.iniciarSessao(t0)); ultimaBarra.delete('dia-' + t0.id); salvar(); redesenhar();
       avisarDesfazer('Marcações limpas.', () => { if (!estado.sessao || (estado.sessao.treinoId === antes.treinoId && !L.sessaoTemMarcas(estado.sessao))) estado.sessao = antes; }); } }, 'Limpar marcações'));
 }
 function cartaoDoDia(t0, e, rotulo, s) {
@@ -460,12 +462,15 @@ function cartaoDoDia(t0, e, rotulo, s) {
   const acoes = [];
   if (e.trocado && !feitas) acoes.push(h('button', { class: 'sec mini', onclick: () => { estado.sessao = L.desfazerTrocaHoje(estado.sessao, e.id, t0.exercicios.find((x) => x.id === e.id)); salvar(); redesenhar(); } }, 'Voltar ao da ficha'));
   const botaoTroca = h('button', { class: 'sec troca-hoje', type: 'button', 'aria-label': `Trocar hoje: ${e.nome}`, disabled: feitas > 0, title: feitas > 0 ? 'Só dá para trocar antes de marcar séries' : 'Trocar hoje', onclick: () => abrirTroca(t0, e) }, ico('troca'));
+  const botaoTirar = e.extra ? h('button', { class: 'sec troca-hoje', type: 'button', 'aria-label': `Tirar de hoje: ${e.nome}`, disabled: feitas > 0, title: feitas > 0 ? 'Só dá para tirar antes de marcar séries' : 'Tirar de hoje', onclick: () => {
+    const antes = estado.sessao; estado.sessao = L.tirarExtra(estado.sessao, e.id); salvar(); redesenhar();
+    avisarDesfazer(`${e.nome} saiu de hoje.`, () => { if (estado.sessao?.treinoId === antes.treinoId) estado.sessao = L.adicionarExtra(estado.sessao, e); }); } }, ico('fechar')) : null;
   return h('div', { class: 'card ex-dia' + (rotulo ? ' em-super' : '') },
     h('a', { class: 'linha ex-link', href: '#/ex/' + encodeURIComponent(e.id) },
       h('div', { class: 'cresce' }, h('div', { class: 'nome' }, rotulo ? h('span', { class: 'rot-super' }, rotulo) : null, e.nome), h('div', { class: 'mudo' }, detalhe),
-        e.trocado ? h('div', { class: 'mudo trocado' }, `Trocado hoje (na ficha: ${e.nomeDaFicha})`) : null),
+        e.trocado ? h('div', { class: 'mudo trocado' }, `Trocado hoje (na ficha: ${e.nomeDaFicha})`) : e.extra ? h('div', { class: 'mudo trocado' }, 'Só hoje') : null),
       h('span', { class: 'chip' }, completo ? [ico('check'), 'feito'] : `${feitas}/${marcas.length}`)),
-    botaoTroca, acoes.length ? h('div', { class: 'ex-dia-acoes' }, acoes) : null);
+    botaoTirar || botaoTroca, acoes.length ? h('div', { class: 'ex-dia-acoes' }, acoes) : null);
 }
 // Folha "Trocar hoje": os outros exercícios da ficha do dia e as animações conhecidas. Vale só para este treino.
 function abrirTroca(t0, ex) {
@@ -692,7 +697,7 @@ function telaExercicio(r) {
   const t = t0 && L.treinoEfetivo(t0, s);
   const idx = t ? t.exercicios.findIndex((e) => e.id === r[1]) : -1;
   if (idx < 0) { irSemHistorico(['']); return; }
-  const e = t.exercicios[idx], eFicha = t0.exercicios[idx]; // e = o exercício de hoje (com a troca); eFicha = o da ficha (descanso e anotação vivem nele)
+  const e = t.exercicios[idx], eFicha = t0.exercicios[idx] || s.extras.find((x) => x.id === r[1]); // e = o exercício de hoje (com a troca); eFicha = o da ficha, ou o extra de hoje (descanso e anotação vivem nele)
   const marcas = s.feitas[e.id], aquec = s.aquec?.[e.id] || [];
   const tempo = L.ehTempo(e), umaMao = !!estado.config.umaMao;
   const rotulo = L.rotulosSuperserie(t.exercicios).get(e.id) || null;
@@ -759,7 +764,7 @@ function telaExercicio(r) {
     h('h1', { class: 'ex-titulo' }, e.nome),
     e.nota && !e.trocado ? h('div', { class: 'ex-nota mudo' }, e.nota) : null,
     h('div', { class: 'ex-sub-linha' }, h('p', { class: 'sub ex-sub' }, sub),
-      h('span', { class: 'ex-botoes' }, e.trocado ? null : h('button', { class: 'sec como-fazer so-ico', 'aria-label': 'Anotação', onclick: () => abrirNota(eFicha) }, ico('lapis')),
+      h('span', { class: 'ex-botoes' }, e.trocado || e.extra ? null : h('button', { class: 'sec como-fazer so-ico', 'aria-label': 'Anotação', onclick: () => abrirNota(eFicha) }, ico('lapis')),
         tecnicas?.[e.anim] ? h('button', { class: 'sec como-fazer', onclick: () => abrirTecnica(e) }, ico('ajuda'), 'Como fazer?') : null)),
     ultima ? h('div', { class: 'ex-ultima' }, h('span', { class: 'mudo' }, `Última vez: ${L.dataCurta(ultima.data)} · ${ultima.tipo === 'tempo' ? L.formatarValor(ultima.tempo, 'tempo') : ultima.series ? L.resumoSeries(ultima.series) : L.formatarCarga(ultima.carga)} · ${ultima.seriesFeitas}/${ultima.seriesTotal}`),
       sug !== null ? h('button', { class: 'sec sugestao', onclick: (ev) => { campoCarga.value = String(sug); campoCarga.dispatchEvent(new Event('change')); ev.currentTarget.remove(); } }, `Que tal ${L.numeroParaCampo(sug)} kg hoje? (+${L.numeroParaCampo(Math.round((sug - ultima.carga) * 100) / 100)} kg)`) : null) : null,
@@ -1517,15 +1522,26 @@ function telaFormExercicio(r) {
         aquecimento: parseInt(f.aq.value, 10) || 0, tipo, tempo: tempo ? seg : null, superserie: junta && podeJuntar });
       if (novo) t.exercicios.push(e);
       semSessao(t);
-      ir(['fichas', t.id]); } }, 'Salvar'));
+      ir(['fichas', t.id]); } }, 'Salvar'),
+    !novo && estado.treinos.length > 1 ? h('button', { class: 'sec grande', id: 'copiar-dia', style: 'margin-top:10px', onclick: () => copiarParaDia(t, e) }, ico('copia'), 'Copiar para outro dia') : null);
   pintaTipo();
 }
+// Copia o exercício (como está salvo) para o fim de outro dia da ficha.
+function copiarParaDia(t, e) {
+  montarFolha('Copiar para outro dia', [h('p', { class: 'mudo' }, `${e.nome}, com as mesmas séries, carga e descanso.`),
+    ...estado.treinos.filter((x) => x.id !== t.id).map((x) => h('button', { type: 'button', class: 'sec grande copia-dia', style: 'margin-top:10px', onclick: () => {
+      const novo = { ...L.normalizarExercicio(e), id: L.novoId('ex'), superserie: false };
+      x.exercicios.push(novo); semSessao(x); fecharFolha();
+      avisarDesfazer(`Copiado para ${x.nome}.`, () => { const d = L.acharTreino(estado, x.id); if (d) { d.exercicios = d.exercicios.filter((q) => q.id !== novo.id); semSessao(d); } }); } }, x.nome))]);
+}
 // ---------- Biblioteca de exercícios (Sprint 16): #/fichas/<dia>/biblioteca ----------
-function telaBiblioteca(r) {
+// soHoje: escolhe para o treino em andamento (a ficha não muda); senão, para o dia da ficha.
+function telaBiblioteca(r, soHoje = false) {
   const t = L.acharTreino(estado, r[1]);
   if (!t) { ir(['fichas']); return; }
+  if (soHoje && estado.sessao?.treinoId !== t.id) { irSemHistorico(['dia', t.id]); return; }
   const ficha = estado.config.ficha;
-  const topo = h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/fichas/' + encodeURIComponent(t.id) }, ico('voltar'), t.nome));
+  const topo = h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: (soHoje ? '#/dia/' : '#/fichas/') + encodeURIComponent(t.id) }, ico('voltar'), t.nome));
   if (!biblioteca) { tela.append(topo, h('h1', { class: 'h1-menor' }, 'Biblioteca'), h('div', { class: 'vazio' }, 'Não consegui abrir a biblioteca. Confira a internet e tente de novo.')); return; }
   let busca = '', grupo = '';
   const lista = h('div', { class: 'lista-bib', id: 'lista-bib' }), contagem = h('div', { class: 'mudo', id: 'conta-bib' });
@@ -1535,16 +1551,21 @@ function telaBiblioteca(r) {
   const pintar = () => {
     const achados = B.filtrarBiblioteca(biblioteca, { busca, grupo });
     contagem.textContent = achados.length === 1 ? '1 exercício' : achados.length + ' exercícios';
-    lista.replaceChildren(...(achados.length ? achados.map((e) => h('button', { type: 'button', class: 'card item-bib', onclick: () => previaBiblioteca(e, t, ficha) },
+    lista.replaceChildren(...(achados.length ? achados.map((e) => h('button', { type: 'button', class: 'card item-bib', onclick: () => previaBiblioteca(e, t, ficha, soHoje) },
       miniaturaAnim(B.animDaFicha(e, ficha)), h('span', { class: 'cresce' }, h('b', {}, e.nome), h('small', {}, [...e.grupo, e.equipamento].join(' · '))), ico('seta'))) : [h('div', { class: 'vazio' }, 'Nenhum exercício encontrado.')]));
   };
   pintaPilulas(); pintar();
-  tela.append(topo, h('h1', { class: 'h1-menor' }, 'Biblioteca'), h('p', { class: 'sub' }, 'Escolha um exercício para o ' + t.nome), campo, pilulas, contagem, lista);
+  tela.append(topo, h('h1', { class: 'h1-menor' }, 'Biblioteca'), h('p', { class: 'sub' }, soHoje ? 'Escolha um exercício extra. Vale só para o treino de hoje.' : 'Escolha um exercício para o ' + t.nome), campo, pilulas, contagem, lista);
 }
-function previaBiblioteca(e, t, ficha) {
+function previaBiblioteca(e, t, ficha, soHoje = false) {
   const anim = B.animDaFicha(e, ficha), guia = tecnicas?.[anim];
   const adicionar = async () => {
-    if (B.jaNoDia(t, e) && !(await confirmarFolha('Já está neste dia', `"${e.nome}" já está no ${t.nome}. Adicionar de novo?`, 'Adicionar mesmo'))) return;
+    if (B.jaNoDia(soHoje ? L.treinoEfetivo(t, estado.sessao) : t, e) && !(await confirmarFolha('Já está neste dia', `"${e.nome}" já está no ${t.nome}. Adicionar de novo?`, 'Adicionar mesmo'))) return;
+    if (soHoje) {
+      const ultima = L.ultimaVez(estado.historico, e.nome); // já vem com a carga da última vez
+      estado.sessao = L.adicionarExtra(estado.sessao, { ...B.exercicioDaBiblioteca(e, { ficha, id: L.novoId('hoje') }), carga: ultima?.carga ?? null }); salvar();
+      fecharFolha(); avisar(`${e.nome} entrou no treino de hoje.`); irSemHistorico(['dia', t.id]); return;
+    }
     t.exercicios.push(L.normalizarExercicio(B.exercicioDaBiblioteca(e, { ficha, id: L.novoId('ex') }))); semSessao(t);
     fecharFolha(); avisar(`Adicionado ao ${t.nome}. Ajuste séries e carga em Editar.`, 3500); irSemHistorico(['fichas', t.id]);
   };
@@ -1553,7 +1574,7 @@ function previaBiblioteca(e, t, ficha) {
     for (const [chave, rotulo] of SECOES) corpo.push(h('h3', {}, rotulo), h('ul', { class: 'lista-tec' }, guia[chave].map((x) => h('li', {}, x))));
     corpo.push(h('h3', {}, 'Respiração'), h('p', { class: 'resp' }, guia.respiracao));
   }
-  montarFolha(e.nome, corpo, h('button', { class: 'grande', id: 'adicionar-bib', onclick: adicionar }, 'Adicionar ao ' + t.nome));
+  montarFolha(e.nome, corpo, h('button', { class: 'grande', id: 'adicionar-bib', onclick: adicionar }, soHoje ? 'Fazer hoje' : 'Adicionar ao ' + t.nome));
 }
 function escolherAnimacao(atual, aoEscolher) {
   const opcao = (id, nome) => h('button', { type: 'button', class: 'op-anim' + (id === atual ? ' sel' : ''), 'aria-pressed': String(id === atual), onclick: () => { fecharFolha(); aoEscolher(id); } },
@@ -1581,14 +1602,15 @@ function telaCompartilharFicha() {
     try { qrSvg = qrParaSvg(gerarQR(link)); } catch (er) { qrErro = er.message; }
     const caixaQr = h('div', { class: 'qr-caixa', id: 'qr-ficha' });
     if (qrSvg) caixaQr.innerHTML = qrSvg; else caixaQr.append(h('p', { class: 'mudo centro' }, qrErro));
-    area.replaceChildren(
+    area.replaceChildren(...[
       qrSvg ? h('div', { class: 'qr-moldura' }, caixaQr, h('p', { class: 'mudo centro' }, 'Peça para a pessoa apontar a câmera do celular para o código.')) : caixaQr,
       h('div', { class: 'mudo centro' }, `${res.dias} ${res.dias === 1 ? 'dia' : 'dias'} · ${res.exercicios} ${res.exercicios === 1 ? 'exercício' : 'exercícios'}`),
       h('label', { for: 'link-ficha' }, 'Link'), campo,
       h('button', { class: 'grande', id: 'copiar-link', style: 'margin-top:12px', onclick: async () => avisar(await copiarTexto(link, campo) ? 'Link copiado.' : 'Não consegui copiar. Segure no link e escolha copiar.') }, ico('copia'), 'Copiar link'),
       navigator.share ? h('button', { class: 'sec grande', id: 'compartilhar-link', style: 'margin-top:10px', onclick: async () => {
         try { await navigator.share({ title: 'Ficha de treino', text: 'Ficha de treino para abrir no MeuTreino', url: link }); } catch (er) { if (er.name !== 'AbortError') avisar('Não consegui abrir o compartilhar. Use "Copiar link".'); }
-      } }, ico('compartilhar'), 'Compartilhar') : null);
+      } }, ico('compartilhar'), 'Compartilhar') : null,
+      h('button', { class: 'sec grande', id: 'ficha-texto', style: 'margin-top:10px', onclick: async () => avisar(await copiarTexto(T.fichaEmTexto(estado)) ? 'Ficha copiada. É só colar na mensagem.' : 'Não consegui copiar.') }, ico('copia'), 'Copiar em texto')].filter(Boolean));
   }).catch(() => { if (area.isConnected) area.replaceChildren(h('div', { class: 'erro' }, 'Não consegui gerar o link. Tente de novo.')); });
 }
 
