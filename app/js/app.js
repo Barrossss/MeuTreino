@@ -114,6 +114,7 @@ const celularClaro = matchMedia('(prefers-color-scheme: light)');
 function aplicarConforto() {
   const raiz = document.documentElement, tema = raiz.dataset.tema = temaEfetivo(conforto.tema, celularClaro.matches);
   if (conforto.cor === 'laranja') { raiz.style.removeProperty('--laranja'); raiz.style.removeProperty('--l'); } else { const c = corDoTema(conforto.cor, tema); raiz.style.setProperty('--laranja', c); raiz.style.setProperty('--l', tripla(c)); }
+  if (conforto.movimento === 'menos') raiz.dataset.movimento = 'menos'; else delete raiz.dataset.movimento;
   raiz.style.fontSize = ''; const f = fatorDaLetra(conforto.letra); if (f !== 1) raiz.style.fontSize = `${Math.round(parseFloat(getComputedStyle(raiz).fontSize) * f * 10) / 10}px`;
 }
 export function mudarConforto(campo, valor) { conforto = { ...conforto, [campo]: valor }; try { localStorage.setItem(CHAVE_CONFORTO, JSON.stringify(conforto)); } catch { /* sem espaço: vale até fechar */ } aplicarConforto(); }
@@ -379,7 +380,7 @@ export let rolagemHistorico = null, detalheDoHistorico = false;
 export const guardarRolagem = () => { rolagemHistorico = tela.scrollTop; };
 export const redesenhar = () => { const y = tela.scrollTop; desenhar(); tela.scrollTop = y; };
 // Tocar na aba em que já se está volta ao topo da lista, como nos apps do celular.
-document.querySelector('#abas').addEventListener('click', (ev) => { const x = ev.target.closest('a'); if (x && x.classList.contains('ativa') && tela.scrollTop > 0 && (x.getAttribute('href') === location.hash || (x.dataset.aba === 'progresso' && ['historico', 'evolucao', 'calendario'].includes(rota()[0]) && !rota()[1]))) { ev.preventDefault(); tela.scrollTo({ top: 0, behavior: 'smooth' }); } });
+document.querySelector('#abas').addEventListener('click', (ev) => { const x = ev.target.closest('a'); if (x && x.classList.contains('ativa') && tela.scrollTop > 0 && (x.getAttribute('href') === location.hash || (x.dataset.aba === 'progresso' && ['historico', 'evolucao', 'calendario'].includes(rota()[0]) && !rota()[1]))) { ev.preventDefault(); tela.scrollTo({ top: 0, behavior: conforto.movimento === 'menos' ? 'auto' : 'smooth' }); } });
 
 // Sair do treino com séries marcadas (voltar ou trocar de aba): pergunta antes. As marcas ficam guardadas.
 document.addEventListener('click', (ev) => {

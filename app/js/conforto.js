@@ -17,8 +17,10 @@ export const CONTAGEM = [['nao', 'Só no fim'], ['sim', 'Contar 3, 2, 1']];
 /** Notas de cada som: [frequência, começo (s), duração (s), tipo de onda]. */
 export const notasDoSom = (som) => ({ duplo: [[880, 0, 0.16, 'sine'], [880, 0.24, 0.16, 'sine']], sino: [[1047, 0, 0.9, 'triangle'], [1568, 0.02, 0.7, 'sine']] }[som] || [[880, 0, 0.3, 'sine']]);
 export const ganhoDoVolume = (v) => (VOLUMES.find(([x]) => x === v) || VOLUMES[0])[2];
+/** Menos movimento: as telas trocam sem deslizar. (Quem já pediu isso no celular continua atendido pelo próprio celular.) */
+export const MOVIMENTO = [['normal', 'Normal'], ['menos', 'Menos movimento']];
 /** Campos e valores aceitos; o primeiro é o padrão (o app como sempre foi). */
-const CAMPOS = { tema: TEMAS.map(([v]) => v), cor: CORES.map(([v]) => v), letra: LETRAS.map(([v]) => v), som: SONS.map(([v]) => v), volume: VOLUMES.map(([v]) => v), contagem: CONTAGEM.map(([v]) => v) };
+const CAMPOS = { tema: TEMAS.map(([v]) => v), cor: CORES.map(([v]) => v), letra: LETRAS.map(([v]) => v), som: SONS.map(([v]) => v), volume: VOLUMES.map(([v]) => v), contagem: CONTAGEM.map(([v]) => v), movimento: MOVIMENTO.map(([v]) => v) };
 
 /** Lê as preferências guardadas; valor estranho ou ausente vira o padrão. */
 export function lerConforto(texto) {

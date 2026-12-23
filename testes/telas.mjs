@@ -1982,6 +1982,15 @@ await passo('Aparência: tema por horário (claro de dia, escuro à noite) troca
   } finally { await P('Page.removeScriptToEvaluateOnNewDocument', { identifier }); await js("localStorage.removeItem('meutreino:conforto'); 0"); await recarregar(); }
 });
 
+await passo('Aparência: "Menos movimento" tira os deslizes, vale depois de reabrir e volta ao normal', async () => {
+  await comecarDia1(); await pagina('#/aparencia'); await tocar('[data-opcao="movimento:menos"]'); if (parseFloat(await js('getComputedStyle(document.querySelector("#tela"), "::before").transitionDuration')) > 0.001) throw new Error('os efeitos ::before ficaram de fora'); await foto('c29-movimento'); await recarregar(); await pagina('#/dia/dia-1'); await ate('document.querySelector(".ex-link")', 'dia'); await esperar(60);
+  const andando = () => js('document.getAnimations().filter((a) => a.playState !== "finished" && !a.effect?.target?.closest?.("#descanso")).length'); if (await andando()) throw new Error('ainda há animação na tela');
+  if (await js('Number(getComputedStyle(document.querySelector(".ex-link")).opacity)') !== 1) throw new Error('a tela não terminou de aparecer');
+  await tocar('.ex-link'); await tocar('.series:not(.aquec) .serie'); await ate('document.querySelector("#descanso.aberto")', 'descanso'); await esperar(60); if (await js('new DOMMatrix(getComputedStyle(document.querySelector("#descanso")).transform).m42') !== 0) throw new Error('o painel de descanso ainda desliza');
+  await tocar('#ver-lista'); await ate('document.querySelector("#folha.aberta .ir-ex")', 'folha abre'); await tocar('#folha .fechar'); await esperar(60); if (await js('getComputedStyle(document.querySelector("#folha")).visibility') !== 'hidden') throw new Error('a folha não fechou na hora');
+  await tocar('#descanso .pular'); await tocar('#descanso .pular'); await pagina('#/aparencia'); await tocar('#folha button', 'Sair'); await tocar('[data-opcao="movimento:normal"]'); if (await js('document.documentElement.dataset.movimento')) throw new Error('não voltou ao normal'); await js("localStorage.removeItem('meutreino:conforto'); 0");
+});
+
 await passo('Nenhum botão ou cartão colado em outro (mínimo de 8 px entre eles, em todas as telas visitadas)', async () => {
   if (colados.size) throw new Error(colados.size + ' par(es):\n         ' + [...colados].map(([t, onde]) => t + ' — ' + onde).join('\n         '));
 });

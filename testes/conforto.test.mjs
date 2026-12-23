@@ -21,3 +21,7 @@ test('tema por horário: claro das 6h às 18h, escuro à noite, e não depende d
   for (const h of [0, 5, 18, 23]) assert.equal(C.temaEfetivo('horario', true, h), 'escuro');
   assert.equal(C.temaEfetivo('escuro', true, 12), 'escuro'); assert.equal(C.lerConforto('{"tema":"horario"}').tema, 'horario');
 });
+
+test('menos movimento: guardado à parte, desligado por padrão', () => {
+  assert.equal(C.lerConforto(null).movimento, 'normal'); assert.equal(C.lerConforto('{"movimento":"menos"}').movimento, 'menos'); assert.equal(C.lerConforto('{"movimento":"x"}').movimento, 'normal');
+});
