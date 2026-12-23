@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.30.0 - 2026-12-23
+Mais conforto no treino. O esquema de dados continua 3.
+- Exercício terminado: o botão principal passa a ser "Próximo: …" (o próximo que falta) ou "Tudo feito: ir concluir". "Descanso" continua ao lado. No modo uma mão nada muda: as setas já ficam embaixo.
+- Descanso do exercício com − e + (15 s por toque; segurar continua). Digitar ainda funciona.
+- Prancha: tempo para se posicionar (na hora, 5 ou 10 segundos), em Aparência e conforto. O padrão continua "Na hora".
+- "1 série" no singular na tela do exercício.
+
 ## 0.29.0 - 2026-12-23
 Conforto na academia. Nada muda nos dados: o esquema continua 3, e as preferências novas e o descanso guardado ficam em chaves à parte, fora do backup.
 - Abertura: os arquivos de dados do app são lidos ao mesmo tempo e com prazo de 4 s. Um pedido que não responde não prende mais o app na tela de abertura; quando ele chega, a tela se completa.

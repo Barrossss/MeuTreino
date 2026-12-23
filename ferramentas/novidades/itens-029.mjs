@@ -1,11 +1,11 @@
 // Página de antes e depois da 0.29.0 (conforto, esperando o "sim") e da 0.28.0 (publicada em 23/12/2026). Uso: node ferramentas/novidades/gerar.mjs itens-029
 // Fotos em ferramentas/saida/novidades-029/{antes,depois}.
-const T = 'Testado no computador. Falta o iPhone.', c = (commit) => ({ versao: '0.29.0', grupo: '0.29.0', commit, testado: T }), a = (commit) => ({ versao: '0.28.0', grupo: '0.28.0', commit, testado: T });
+const T = 'Testado no computador. Falta o iPhone.', c = (commit) => ({ versao: '0.29.0', grupo: '0.29.0', commit, testado: T }), d = (commit) => ({ versao: '0.30.0', grupo: '0.30.0', commit, testado: T }), a = (commit) => ({ versao: '0.28.0', grupo: '0.28.0', commit, testado: T });
 const gesto = 'É um gesto: não aparece em foto.';
 export const PASTA = 'ferramentas/saida/novidades-029', SAIDA = 'docs/novidades-0.29.html', CHAVE = 'meutreino-novidades-029';
 export const TITULO = 'MeuTreino: antes e depois';
-export const INTRO = (n) => `<p><b>A 0.28.0 já está no ar</b>, publicada em 23/12/2026. <b>A 0.29.0 ainda não</b>: é só de conforto e espera a sua resposta. São ${n} melhorias ao todo.</p><p>As telas usam dados inventados. Toque numa imagem para ampliar.</p><p>Se quiser tirar alguma, marque "Sai", copie no fim e cole no chat.</p>`;
-export const GRUPOS = { '0.29.0': ['0.29.0: conforto na academia', 'Ainda não está no ar. Não muda nada nos seus dados.'], '0.28.0': ['0.28.0: academia cheia, férias e cardio', 'Já está no ar.'] };
+export const INTRO = (n) => `<p><b>A 0.28.0 já está no ar</b>, publicada em 23/12/2026. <b>A 0.29.0 e a 0.30.0 ainda não</b>: são só de conforto e esperam a sua resposta. A 0.29.0 pode sair sozinha. São ${n} melhorias ao todo.</p><p>As telas usam dados inventados. Toque numa imagem para ampliar.</p><p>Se quiser tirar alguma, marque "Sai", copie no fim e cole no chat.</p>`;
+export const GRUPOS = { '0.30.0': ['0.30.0: mais conforto no treino', 'Ainda não está no ar. Foi feita em cima da 0.29.0 e sai junto ou depois dela.'], '0.29.0': ['0.29.0: conforto na academia', 'Ainda não está no ar. Não muda nada nos seus dados.'], '0.28.0': ['0.28.0: academia cheia, férias e cardio', 'Já está no ar.'] };
 export const ITENS = [
   { nome: 'Descanso em tela cheia', muda: 'Toque no relógio e leia a contagem de longe, com a próxima série embaixo. Fica assim nos próximos descansos até você tocar em "Diminuir".', onde: 'Painel do descanso', ...c('929005b'), antes: 'descanso', depois: ['descanso-grande', 'descanso-fim'] },
   { nome: 'Descanso que não se perde', muda: 'Se o celular fechar o app no meio do descanso, a contagem continua quando você voltar. Antes ela sumia.', onde: 'Ao reabrir o app', ...c('0083f8d'), antes: null, depois: [], semFoto: 'É o mesmo painel de sempre, só que agora ele volta.', dados: 'acrescenta', nota: 'O horário do descanso fica guardado à parte, só neste aparelho, e some quando o descanso acaba.' },
@@ -19,6 +19,10 @@ export const ITENS = [
   { nome: 'Menos movimento', muda: 'As telas trocam sem deslizar, para quem se incomoda com animação. As dos exercícios continuam.', onde: 'Mais, Aparência e conforto', ...c('e06286f'), antes: null, depois: ['movimento'] },
   { nome: 'Abertura que não fica presa', muda: 'Se um arquivo do app demorar a responder, o app abre assim mesmo e completa a tela depois.', onde: 'Ao abrir o app', ...c('489362f'), antes: null, depois: [], semFoto: 'Só aparece quando algo falha.', testado: 'Falha simulada no computador: o app abriu em 4 segundos.', nota: 'O defeito era raro: apareceu 1 vez em 500 aberturas, com o computador sobrecarregado.' },
   { nome: 'Legenda certa no tema claro', muda: 'Dizia "Traço branco", mas no tema claro o traço é escuro. Agora diz "Traço fino".', onde: 'Análises e Músculos da semana', ...c('9f636a2'), antes: null, depois: [], semFoto: 'Mudou uma palavra na legenda.' },
+
+  { nome: 'Direto ao próximo exercício', muda: 'Terminou todas as séries? O botão principal leva ao próximo que falta ou, no fim, à tela para concluir. "Descanso" fica ao lado.', onde: 'Tela do exercício', ...d('2567e8f'), antes: 'acabou', depois: ['acabou'] },
+  { nome: 'Descanso sem teclado', muda: 'Mude o descanso do exercício com − e +, de 15 em 15 segundos. Digitar ainda funciona.', onde: 'Tela do exercício', ...d('0daf1d4'), antes: 'exercicio', depois: ['exercicio-30'] },
+  { nome: 'Tempo para se posicionar na prancha', muda: 'Escolha 5 ou 10 segundos entre tocar em Iniciar e o tempo começar. Um bipe avisa. Quem não mexer continua começando na hora.', onde: 'Mais, Aparência e conforto', ...d('8273729'), antes: null, depois: ['preparo', 'preparo-opcao'] },
 
   { nome: 'Máquina ocupada', muda: '"Trocar hoje" mostra primeiro o mesmo músculo, com a carga que você usou da última vez.', onde: 'Tela do dia e treino guiado', ...a('697445b'), antes: 'trocar', depois: ['s28-trocar-hoje'] },
   { nome: 'Volta sem exagero', muda: 'Depois de 14 dias sem fazer um exercício, sugere uns 10% a menos de carga. Você decide se aceita.', onde: 'Tela do exercício', ...a('c4b3bcd'), antes: null, depois: ['s28-volta-leve'], nota: 'Os 14 dias e os 10% são uma regra geral: vale confirmar com um professor.' },

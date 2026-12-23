@@ -19,6 +19,7 @@ Cada sprint vira uma versão. Uma sessão por sprint, porque todas mexem em `app
 | 28: academia cheia, férias e volta | 0.28.0 | publicada em 23/12/2026 |
 | 29: exercícios novos e animações de cardio | 0.28.0 | publicada junto com a 28 em 23/12/2026, a pedido |
 | Conforto (sem sprint) | 0.29.0 | pronta na branch `conforto-0.29`, em cima da 0.28.0; não publicada |
+| Conforto, 2ª rodada | 0.30.0 | pronta na branch `conforto-0.30`, em cima da 0.29.0; não publicada |
 
 ## Sprint 7: acabamento e enfeites (0.7.0), publicada
 Enfeites, cronômetro em anel (−15 s, +15 s, pular), tela acesa durante o treino, resumo ao concluir e remoção do diagnóstico.

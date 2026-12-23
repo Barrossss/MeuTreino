@@ -1,5 +1,10 @@
 // "O que há de novo": aparece no aviso depois de atualizar e em Mais > Sobre o app. Texto para quem usa, sem termo técnico.
 export const NOVIDADES = [
+  { versao: '0.30.0', itens: [
+    'Terminou o exercício? O botão principal já leva ao próximo que falta.',
+    'Mude o descanso com − e +, de 15 em 15 segundos, sem abrir o teclado.',
+    'Prancha: escolha 5 ou 10 segundos para se posicionar, em Aparência e conforto.',
+  ] },
   { versao: '0.29.0', itens: [
     'Descanso em tela cheia: toque no relógio e leia de longe, com a próxima série embaixo.',
     'Se o celular fechar o app no meio do descanso, a contagem continua quando você voltar.',

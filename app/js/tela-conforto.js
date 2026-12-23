@@ -13,7 +13,7 @@ export function telaAparencia() {
     ...opcoes('Cor de destaque', 'cor', CORES.map(([v, t]) => [v, [h('i', { class: 'amostra-cor', style: `background:${corDoTema(v, document.documentElement.dataset.tema)}`, 'aria-hidden': 'true' }), t]])),
     ...opcoes('Tamanho do texto', 'letra', LETRAS, 'Se você já aumentou a letra no celular, o app soma os dois.'),
     ...opcoes('Movimento das telas', 'movimento', MOVIMENTO, 'Tira os deslizes e efeitos ao trocar de tela. As animações dos exercícios continuam.'),
-    ...opcoes('Som do fim do descanso', 'som', SONS), ...opcoes('Volume', 'volume', VOLUMES), ...opcoes('Fim do descanso', 'contagem', CONTAGEM, estado.config.som ? null : 'O som está desligado em Mais.'),
     ...opcoes('Começo da prancha', 'preparo', PREPARO, 'Tempo para se posicionar depois de tocar em Iniciar. Um bipe avisa quando começa.'),
+    ...opcoes('Som do fim do descanso', 'som', SONS), ...opcoes('Volume', 'volume', VOLUMES), ...opcoes('Fim do descanso', 'contagem', CONTAGEM, estado.config.som ? null : 'O som está desligado em Mais.'),
     h('button', { class: 'sec grande', id: 'ouvir-som', onclick: () => { audio(); bip(); } }, 'Ouvir'));
 }

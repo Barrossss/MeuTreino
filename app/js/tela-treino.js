@@ -405,7 +405,7 @@ export function telaExercicio(r) {
     guardarDescansoDoEx(n); avisar('Descanso salvo para este exercício.'); } });
   const passoDescanso = (d) => repetirAoSegurar(h('button', { class: 'sec', type: 'button', 'aria-label': d < 0 ? '15 segundos a menos de descanso' : '15 segundos a mais de descanso' }, d < 0 ? '−' : '+'), () => guardarDescansoDoEx(L.passoDoDescanso(eFicha.descanso, d)));
   const falta = marcas.indexOf(false), painelCron = tempo ? painelCronometro(e, falta >= 0 ? () => marcarSerie(falta) : null) : null;
-  const sub = [rotulo ? `Supersérie ${rotulo}` : null, `${e.series} séries × ${tempo ? e.tempo + ' s' : e.reps}`].filter(Boolean).join(' · ');
+  const sub = [rotulo ? `Supersérie ${rotulo}` : null, `${e.series} ${e.series === 1 ? 'série' : 'séries'} × ${tempo ? e.tempo + ' s' : e.reps}`].filter(Boolean).join(' · ');
   const dock = umaMao ? h('div', { class: 'ex-dock' }, grupoSeries, h('div', { class: 'dock-botoes' }, vizinho(-1, 'voltar', 'Exercício anterior'), iniciarBtn, vizinho(1, 'seta', 'Próximo exercício'))) : null;
   tela.append(
     h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/dia/' + encodeURIComponent(t.id) }, ico('voltar'), 'Voltar'), contador,
