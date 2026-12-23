@@ -1949,6 +1949,18 @@ await passo('Descanso em tela cheia: abre, mostra o que vem a seguir, trava o qu
   await tocar('#descanso .pular'); await tocar('#descanso .pular'); await js("localStorage.removeItem('meutreino:conforto'); 0");
 });
 
+await passo('Voltar no mesmo ponto: do exercício para o dia e de uma tela para a aba Mais; entrar de novo começa no alto', async () => {
+  await comecarDia1(); await tamanhoTela(375, 667); await esperar(200);
+  const y = () => js('Math.round(document.querySelector("#tela").scrollTop)'), rolar = (n) => js('document.querySelector("#tela").scrollTop = ' + n + '; Math.round(document.querySelector("#tela").scrollTop)');
+  await parado(); await js('document.querySelector("#tela").scrollTop = 9999; 0'); const max = await y(); if (max < 200) throw new Error('a lista do dia não rola: ' + max);
+  const onde = await rolar(Math.min(260, max)); await js('[...document.querySelectorAll(".ex-link")].at(-1).click(); 0'); await ate('document.querySelector(".ex-titulo")', 'exercício'); if (await y() !== 0) throw new Error('o exercício não começou no alto');
+  await tocar('a[aria-label="Exercício anterior"]'); await esperar(300); await tocar('.topo a', 'Voltar'); await ate('document.querySelector(".ex-link")', 'dia'); if (Math.abs(await y() - onde) > 2) throw new Error('o dia voltou em ' + await y() + ', estava em ' + onde);
+  await pagina('#/'); await ate('!document.querySelector(".ex-link")', 'início'); await pagina('#/dia/dia-1'); await ate('document.querySelector(".ex-link")', 'dia de novo'); if (await y() !== 0) throw new Error('entrar de novo devia começar no alto');
+  await pagina('#/mais'); await ate(tem('h1', 'Mais'), 'Mais'); await parado(); const m = await rolar(300); if (m < 100) throw new Error('Mais não rola');
+  await pagina('#/ajuda'); await ate(tem('h1', 'Ajuda'), 'Ajuda'); if (await y() !== 0) throw new Error('Ajuda não começou no alto'); await tocar('.topo a', 'Mais'); await ate(tem('h1', 'Mais') + ' && !' + tem('h1', 'Ajuda'), 'voltou a Mais'); await esperar(150); if (Math.abs(await y() - m) > 2) throw new Error('Mais voltou em ' + await y() + ', estava em ' + m);
+  await tamanhoTela(430, 932);
+});
+
 await passo('Nenhum botão ou cartão colado em outro (mínimo de 8 px entre eles, em todas as telas visitadas)', async () => {
   if (colados.size) throw new Error(colados.size + ' par(es):\n         ' + [...colados].map(([t, onde]) => t + ' — ' + onde).join('\n         '));
 });

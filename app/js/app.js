@@ -6,6 +6,7 @@ import * as L from './logica.js';
 import { novidadesDesde } from './novidades.js';
 import * as PA from './pausas.js';
 import * as T from './treino.js';
+import { criarTrilha } from './trilha.js';
 import { telaAnalises } from './tela-analises.js';
 import { animacoesDoCardio, definirAnimCardio } from './tela-cardio.js';
 import { telaEditar, telaPeso, telaTreinoPassado } from './tela-editar.js';
@@ -353,6 +354,7 @@ function animarEntrada(dir) {
 }
 // Rota que está na tela (para o gesto/botão voltar do sistema pedir a mesma confirmação dos links).
 let rotaVista = '', hashVisto = '#/', saidaLiberada = false;
+const mudarDeTela = criarTrilha();
 const liberarSaida = (destino) => { saidaLiberada = true; setTimeout(() => { saidaLiberada = false; }, 600); location.hash = destino; };
 window.addEventListener('hashchange', () => {
   if (saidaLiberada) saidaLiberada = false;
@@ -364,9 +366,9 @@ window.addEventListener('hashchange', () => {
     return;
   }
   if (folha.classList.contains('aberta')) fecharFolha();
-  const nova = rota();
+  const nova = rota(), ponto = mudarDeTela(hashVisto || '#/', location.hash || '#/', tela.scrollTop);
   if (nova[0] !== 'evolucao' || !nova[1]) detalheDoHistorico = false;
-  desenhar(true); tela.scrollTop = nova[0] === 'historico' && rolagemHistorico !== null ? rolagemHistorico : 0;
+  desenhar(true); tela.scrollTop = nova[0] === 'historico' && rolagemHistorico !== null ? rolagemHistorico : ponto;
   if (!['evolucao', 'resumo', 'editar'].includes(nova[0])) { rolagemHistorico = null; if (nova[0] !== 'historico') { definirQuantosHistorico(PAGINA_HISTORICO); definirBuscaHistorico(''); } }
 });
 // Histórico → exercício ou resumo → voltar: a lista volta no mesmo ponto; o detalhe do exercício sabe de onde foi aberto.
