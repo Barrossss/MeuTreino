@@ -8,10 +8,11 @@ import * as EX from './exportar.js';
 import * as T from './treino.js';
 import { NOVIDADES, novidadesDesde } from './novidades.js';
 import * as ME from './metas.js';
+import * as G from './guiado.js';
 
 const CHAVE = 'meutreino:v1';
 const CHAVE_BACKUP = 'meutreino:ultimo-backup'; // AAAA-MM-DD do último backup exportado (fora do estado: o esquema não muda)
-const VERSAO_APP = '0.20.0'; // mostrada em Mais > Sobre
+const VERSAO_APP = '0.21.0'; // mostrada em Mais > Sobre
 const CHAVE_BACKUP_EM = 'meutreino:ultimo-backup-em'; // instante (ISO) do último backup: separa o que é novo depois dele
 const CHAVE_CARTAO = 'meutreino:cartao-backup-dispensado'; // AAAA-MM-DD em que o cartão de Hoje foi dispensado (some por 3 dias)
 const CHAVE_COPIA = 'meutreino-copia-atualizacao'; // última cópia de segurança feita antes de atualizar (só uma)
@@ -139,7 +140,7 @@ async function carregar() {
 // ---------- tela acesa durante o treino (Screen Wake Lock) ----------
 let wake = null, pedindoTela = false;
 function querTelaAcesa() {
-  return !!(estado && estado.config.telaAcesa && L.sessaoTemMarcas(estado.sessao) && document.visibilityState === 'visible');
+  return !!(estado && estado.config.telaAcesa && (L.sessaoTemMarcas(estado.sessao) || rota()[0] === 'guiado') && document.visibilityState === 'visible');
 }
 async function atualizarTela() {
   if (pedindoTela) return;
@@ -194,6 +195,7 @@ const textoTempo = (s) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).pad
 // O tempo vem sempre da hora de término (Date.now), nunca de contagem de ticks: não atrasa com a tela apagada.
 function tickDescanso() {
   const el = $('#descanso');
+  if (desc && document.body.classList.contains('guiado')) { tickGuiado(); return; }
   if (!desc) { el.classList.remove('aberto'); el.dataset.modo = ''; return; }
   const resta = Math.ceil((desc.fim - Date.now()) / 1000);
   if (resta <= 0) {
@@ -229,7 +231,7 @@ const rota = () => location.hash.replace(/^#\/?/, '').split('/').map(decodificar
 const ir = (caminho) => { location.hash = '#/' + caminho.map(encodeURIComponent).join('/'); };
 const irSemHistorico = (caminho) => location.replace('#/' + caminho.map(encodeURIComponent).join('/'));
 // Profundidade das telas do treino: início 0 > treino 1 > exercício 2. Define o lado de onde a tela entra.
-const NIVEL = { '': 0, dia: 1, ex: 2 };
+const NIVEL = { '': 0, dia: 1, ex: 2, guiado: 2 };
 let nivelAnterior = 0;
 let dirPedida = null; // anterior/próximo escolhe sozinho o lado
 let opcaoProgresso = 'historico'; // lembrada durante a sessão
@@ -242,20 +244,22 @@ function desenhar(animar = false) {
   if (r[0] === 'backup') { irSemHistorico(['mais']); return; } // a antiga tela de Backup virou a página Mais
   const prog = L.rotaProgresso(r[0], opcaoProgresso);
   if (prog.progresso && !detalheDoHistorico) opcaoProgresso = prog.opcao; // lembra a última opção usada (o exercício aberto pelo Histórico não conta: voltar cai no Histórico)
-  abaAtual = prog.progresso ? 'progresso' : ({ '': 'hoje', dia: 'hoje', ex: 'hoje', fichas: 'fichas', 'compartilhar-ficha': 'fichas', 'importar-ficha': 'fichas', mais: 'mais', resumo: 'progresso', recordes: 'progresso', calendario: 'progresso', editar: 'progresso', 'treino-passado': 'progresso', peso: 'progresso', conquistas: 'progresso' }[r[0]] || 'hoje');
+  abaAtual = prog.progresso ? 'progresso' : ({ '': 'hoje', dia: 'hoje', ex: 'hoje', guiado: 'hoje', fichas: 'fichas', 'compartilhar-ficha': 'fichas', 'importar-ficha': 'fichas', mais: 'mais', resumo: 'progresso', recordes: 'progresso', calendario: 'progresso', editar: 'progresso', 'treino-passado': 'progresso', peso: 'progresso', conquistas: 'progresso' }[r[0]] || 'hoje');
   marcarAba();
   const semNome = !L.nomeValido(estado.nome); // sem nome o app fica bloqueado na tela do nome
   const semFicha = !semNome && L.precisaEscolherFicha(estado); // depois do nome, na 1ª abertura, a pessoa escolhe a ficha
   document.body.classList.toggle('sem-nome', semNome || semFicha);
-  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, progresso: telaProgresso, historico: telaProgresso, evolucao: telaProgresso, fichas: telaFichas, 'compartilhar-ficha': telaCompartilharFicha, 'importar-ficha': telaImportarFicha, mais: telaMais, resumo: telaResumo, recordes: telaRecordes, calendario: telaProgresso, editar: telaEditar, 'treino-passado': telaTreinoPassado, peso: telaPeso, conquistas: telaConquistas };
+  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, guiado: telaGuiado, progresso: telaProgresso, historico: telaProgresso, evolucao: telaProgresso, fichas: telaFichas, 'compartilhar-ficha': telaCompartilharFicha, 'importar-ficha': telaImportarFicha, mais: telaMais, resumo: telaResumo, recordes: telaRecordes, calendario: telaProgresso, editar: telaEditar, 'treino-passado': telaTreinoPassado, peso: telaPeso, conquistas: telaConquistas };
   const pedida = dirPedida; dirPedida = null;
   pararTempoTotal();
   rotaVista = r[0]; hashVisto = location.hash;
   tela.replaceChildren();
   const bloqueado = semNome || semFicha;
   if (semNome) telaNome(); else if (semFicha) telaEscolherFicha(); else (telas[r[0]] || telaInicio)(r);
-  tela.classList.toggle('ex-fit', !bloqueado && r[0] === 'ex');
-  document.body.classList.toggle('no-exercicio', !bloqueado && r[0] === 'ex'); // no meio da série a faixa de versão nova não aparece (só aperta a tela); volta nas outras
+  const guiado = !bloqueado && r[0] === 'guiado' && !!document.querySelector('.guia');
+  document.body.classList.toggle('guiado', guiado); // no treino guiado o descanso ocupa a tela, não o painel de baixo
+  tela.classList.toggle('ex-fit', guiado || (!bloqueado && r[0] === 'ex'));
+  document.body.classList.toggle('no-exercicio', !bloqueado && (r[0] === 'ex' || r[0] === 'guiado')); // no meio da série a faixa de versão nova não aparece (só aperta a tela); volta nas outras
   tela.classList.toggle('uma-mao', !bloqueado && r[0] === 'ex' && !!estado.config.umaMao);
   tela.classList.remove('com-brilho'); // 0.12.4: sem brilho no topo de Hoje (a usuária prefere o fundo preto contínuo com a barra da hora)
   const nivel = r[0] in NIVEL ? NIVEL[r[0]] : -1;
@@ -441,6 +445,7 @@ function telaDia(r) {
       h('div', { class: 'mudo' }, resumoDoDia(t0)),
       barra(p.feitas, p.total, 'dia-' + t.id), h('div', { class: 'mudo' }, `${p.feitas} de ${p.total} séries feitas`)));
   iniciarTempoTotal(s.iniciadoEm);
+  if (t.exercicios.length && p.feitas < p.total) tela.append(h('a', { class: 'btn sec grande', id: 'ir-guiado', style: 'margin:2px 0 12px', href: '#/guiado/' + encodeURIComponent(t0.id) }, ico('play'), p.feitas ? 'Continuar no modo guiado' : 'Treino guiado'));
   for (const g of L.agruparTreino(t.exercicios)) {
     const cartoes = g.itens.map(({ ex: e, rotulo }) => cartaoDoDia(t0, e, rotulo, s));
     if (g.superserie) tela.append(h('div', { class: 'superserie', role: 'group', 'aria-label': `Supersérie ${g.superserie}` }, h('div', { class: 'etiqueta' }, `Supersérie ${g.superserie}`), ...cartoes));
@@ -690,6 +695,94 @@ function pintarCron() {
 }
 setInterval(() => { if (cron && cron.inicio) pintarCron(); }, 200);
 
+function painelCronometro(e) {
+  const c = cronDoExercicio(e);
+  return h('div', { class: 'cron', role: 'group', 'aria-label': 'Cronômetro do exercício' },
+    h('b', { id: 'cron-tempo', role: 'timer', 'aria-label': 'Tempo restante' }, L.formatarRelogio(Math.max(0, Math.ceil(c.alvo - cronDecorrido(c))))),
+    h('div', { class: 'cron-lado' }, h('span', { id: 'cron-msg', class: 'mudo' }, `Alvo: ${c.alvo} s`),
+      h('button', { id: 'cron-botao', class: 'cron-botao', type: 'button', onclick: cronAlternar }, ico('play'), 'Iniciar')));
+}
+
+// ---------- Treino guiado (Sprint 22): #/guiado/<dia> ----------
+// Uma coisa por vez: a série de agora (carga, repetições, "Feito"), depois o descanso com o que vem a seguir, e assim até o fim.
+// As marcas são as mesmas da tela do exercício: dá para sair e voltar, ou misturar os dois jeitos.
+let guia = { treinoId: null, pulados: new Set(), ultimo: null, passo: '', reps: null };
+function telaGuiado(r) {
+  const t0 = L.acharTreino(estado, r[1]);
+  if (!t0) { irSemHistorico(['']); return; }
+  if (!abrirSessao(t0)) { irSemHistorico(['dia', t0.id]); return; } // há outro treino em andamento: a tela do dia pergunta
+  if (guia.treinoId !== t0.id) guia = { treinoId: t0.id, pulados: new Set(), ultimo: null, passo: '', reps: null };
+  const s = estado.sessao, t = L.treinoEfetivo(t0, s), p = L.progresso(s), passo = G.proximoPasso(t.exercicios, s, guia.pulados);
+  const cab = h('div', { class: 'topo guia' }, h('a', { class: 'btn sec mini', href: '#/dia/' + encodeURIComponent(t0.id) }, ico('voltar'), 'Lista'), h('span', { class: 'mudo cresce contador' }, `${p.feitas} de ${p.total} séries`),
+    guia.ultimo ? h('button', { class: 'sec mini', id: 'g-desfazer', onclick: desfazerGuiado }, 'Desfazer') : null);
+  const andamento = barra(p.feitas, p.total, 'dia-' + t0.id);
+  if (passo.tipo === 'fim' || passo.tipo === 'pulados') { desc = null; tela.append(cab, andamento, ...telaFimGuiado(t, s, passo)); return; }
+  if (desc) { tela.append(cab, andamento, ...telaDescansoGuiado(passo, s)); tickGuiado(); return; }
+  const e = passo.ex, tempo = L.ehTempo(e), aquec = passo.tipo === 'aquecimento', chave = `${e.id}:${passo.tipo}:${passo.i}`;
+  if (guia.passo !== chave) { guia.passo = chave; guia.reps = G.repsSugeridas(s, e); }
+  const sel = tempo ? null : seletorCarga(s.cargas[e.id]);
+  const alvo = h('p', { class: 'sub ex-sub', id: 'g-alvo' });
+  const pintaAlvo = () => { alvo.textContent = `${G.tituloDoPasso(passo)} · ${G.alvoDoPasso(passo, sel ? L.lerCarga(sel.value) : null)}`; };
+  if (sel) { sel.id = 'carga'; sel.setAttribute('aria-label', 'Carga em kg'); sel.addEventListener('change', () => { estado.sessao = L.definirCarga(estado.sessao, e.id, sel.value); salvar(); pintaAlvo(); }); }
+  pintaAlvo();
+  const valor = h('b', { id: 'g-reps', 'aria-live': 'polite' }, String(guia.reps || '—'));
+  const muda = (d) => { guia.reps = Math.max(1, Math.min(L.REPS_MAX, (guia.reps || 0) + d)); valor.textContent = String(guia.reps); };
+  const ultima = L.ultimaVez(estado.historico, e.nome), rot = L.rotulosSuperserie(t.exercicios).get(e.id), podeTrocar = !e.extra && !(s.feitas[e.id] || []).some(Boolean);
+  const feito = () => {
+    guia.ultimo = { sessao: estado.sessao };
+    if (aquec) estado.sessao = L.alternarAquecimento(estado.sessao, e.id, passo.i).sessao;
+    else {
+      const base = tempo ? estado.sessao : L.definirCarga(estado.sessao, e.id, sel.value);
+      estado.sessao = L.alternarSerie(base, e.id, passo.i, tempo ? L.tempoDaSerie(cronDecorrido(cronDoExercicio(e)), e.tempo) : null, tempo ? null : guia.reps || 0).sessao;
+      if (tempo) cron = null;
+    }
+    salvar(); audio();
+    const seg = G.descansoDoPasso(t.exercicios, estado.sessao, passo, guia.pulados);
+    desc = seg > 0 ? { fim: Date.now() + seg * 1000, total: seg, avisou: false } : null;
+    desenhar(true); tela.scrollTop = 0;
+  };
+  tela.append(cab, andamento, h('h1', { class: 'ex-titulo', id: 'g-nome' }, rot ? `${rot} · ${e.nome}` : e.nome), alvo,
+    e.nota && !e.trocado ? h('div', { class: 'ex-nota mudo' }, e.nota) : null,
+    ultima ? h('div', { class: 'ex-ultima' }, h('span', { class: 'mudo' }, `Última vez: ${ultima.tipo === 'tempo' ? L.formatarValor(ultima.tempo, 'tempo') : ultima.series ? L.resumoSeries(ultima.series) : L.formatarCarga(ultima.carga)}`)) : null,
+    quadroAnimacao(e.anim),
+    tempo && !aquec ? painelCronometro(e) : null,
+    tempo || aquec ? (sel ? h('div', { class: 'ex-campos so-descanso' }, h('div', {}, h('label', { for: 'carga' }, 'Carga do treino (kg)'), sel)) : null)
+      : h('div', { class: 'ex-campos' }, h('div', {}, h('label', { for: 'carga' }, 'Carga (kg)'), sel),
+        h('div', {}, h('label', {}, 'Repetições'), h('div', { class: 'g-passos' }, h('button', { class: 'sec', type: 'button', 'aria-label': 'Uma repetição a menos', onclick: () => muda(-1) }, '−'), valor, h('button', { class: 'sec', type: 'button', 'aria-label': 'Uma repetição a mais', onclick: () => muda(1) }, '+')))),
+    h('button', { class: 'grande', id: 'g-feito', onclick: feito }, ico('check'), aquec ? 'Aquecimento feito' : 'Série feita'),
+    h('div', { class: 'g-extras' }, h('button', { class: 'sec', id: 'g-depois', onclick: () => { guia.pulados.add(e.id); desenhar(true); } }, 'Fazer depois'),
+      podeTrocar ? h('button', { class: 'sec', id: 'g-trocar', onclick: () => abrirTroca(t0, e) }, 'Trocar') : null,
+      tecnicas?.[e.anim] ? h('button', { class: 'sec', onclick: () => abrirTecnica(e) }, 'Como fazer?') : null));
+}
+function desfazerGuiado() {
+  if (!guia.ultimo || guia.ultimo.sessao.treinoId !== estado.sessao?.treinoId) return;
+  estado.sessao = guia.ultimo.sessao; guia.ultimo = null; guia.passo = ''; desc = null; cron = null; salvar(); desenhar(true); avisar('Última série desfeita.');
+}
+function telaDescansoGuiado(passo, s) {
+  const anel = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); anel.setAttribute('viewBox', '0 0 100 100'); anel.setAttribute('aria-hidden', 'true');
+  anel.innerHTML = `<circle class="anel-fundo" cx="50" cy="50" r="${RAIO_ANEL}"/><circle class="anel-resta" cx="50" cy="50" r="${RAIO_ANEL}" stroke-dasharray="${CIRC_ANEL}"/>`;
+  return [h('h1', { class: 'centro', id: 'g-descanso' }, 'Descanso'), h('div', { class: 'g-relogio', role: 'timer', 'aria-label': 'Tempo de descanso' }, anel, h('b', { id: 'g-tempo' })),
+    h('div', { class: 'acoes' }, h('button', { class: 'sec', onclick: () => ajustarDescanso(-15000) }, '−15\u00a0s'), h('button', { class: 'sec', onclick: () => ajustarDescanso(15000) }, '+15\u00a0s')),
+    h('div', { class: 'card linha g-seguir', id: 'g-seguir' }, miniaturaAnim(passo.ex.anim), h('div', { class: 'cresce' }, h('div', { class: 'mudo pequeno' }, 'A seguir'), h('div', { class: 'nome' }, G.textoASeguir(passo, s.cargas[passo.ex.id])))),
+    h('button', { class: 'grande', id: 'g-pular', onclick: () => { desc = null; desenhar(true); } }, 'Pular descanso')];
+}
+// Relógio do descanso na tela guiada: a mesma conta do painel (hora de término). No fim, avisa e já mostra a próxima série.
+function tickGuiado() {
+  if (!desc) return;
+  const resta = Math.ceil((desc.fim - Date.now()) / 1000);
+  if (resta <= 0) { if (estado.config.som) navigator.vibrate?.([300, 150, 300]); bip(); desc = null; if (folha.classList.contains('aberta')) return; desenhar(true); return; }
+  const n = document.getElementById('g-tempo'), a = document.querySelector('.g-relogio .anel-resta');
+  if (!n || !a) return;
+  n.textContent = textoTempo(resta); a.style.strokeDashoffset = String(CIRC_ANEL * (1 - Math.max(0, Math.min(1, (desc.fim - Date.now()) / (desc.total * 1000)))));
+}
+function telaFimGuiado(t, s, passo) {
+  const falta = passo.tipo === 'pulados';
+  return [h('h1', { id: 'g-fim' }, falta ? 'Falta o que ficou para depois' : 'Treino completo!'),
+    ...(falta ? passo.lista.map((e) => h('button', { class: 'card linha g-voltar', type: 'button', onclick: () => { guia.pulados.delete(e.id); desenhar(true); } }, miniaturaAnim(e.anim), h('span', { class: 'cresce nome' }, e.nome), h('span', { class: 'chip' }, 'Fazer agora')))
+      : [h('div', { class: 'card' }, G.resumoGuiado(t.exercicios, s, L.seriesDaSessao).map((x) => h('div', { class: 'reg-ex' }, h('span', { class: 'cresce' }, h('b', {}, x.nome), h('small', {}, x.texto)), x.completo ? ico('check') : null)))]),
+    h('button', { class: falta ? 'sec grande' : 'grande', id: 'g-concluir', disabled: !L.sessaoTemMarcas(s), onclick: concluir }, 'Concluir treino')];
+}
+
 function telaExercicio(r) {
   limparSessaoVelha();
   const s = estado.sessao;
@@ -748,14 +841,7 @@ function telaExercicio(r) {
     linhaFeitas, // acima dos círculos: o painel de descanso cobre os círculos, e é no descanso que se corrige a série
     h('div', { class: 'series', role: 'group', 'aria-label': 'Séries (toque ao terminar cada uma)' }, botoesSerie));
   const iniciarBtn = h('button', { class: (tempo ? 'sec ' : '') + 'ex-descanso' + (umaMao ? '-dock' : ''), onclick: () => iniciarDescanso(eFicha.descanso) }, `Iniciar descanso (${eFicha.descanso} s)`);
-  let painelCron = null;
-  if (tempo) {
-    const c = cronDoExercicio(e);
-    painelCron = h('div', { class: 'cron', role: 'group', 'aria-label': 'Cronômetro do exercício' },
-      h('b', { id: 'cron-tempo', role: 'timer', 'aria-label': 'Tempo restante' }, L.formatarRelogio(Math.max(0, Math.ceil(c.alvo - cronDecorrido(c))))),
-      h('div', { class: 'cron-lado' }, h('span', { id: 'cron-msg', class: 'mudo' }, `Alvo: ${c.alvo} s`),
-        h('button', { id: 'cron-botao', class: 'cron-botao', type: 'button', onclick: cronAlternar }, ico('play'), 'Iniciar')));
-  }
+  const painelCron = tempo ? painelCronometro(e) : null;
   const sub = [rotulo ? `Supersérie ${rotulo}` : null, `${e.series} séries × ${tempo ? e.tempo + ' s' : e.reps}`].filter(Boolean).join(' · ');
   const dock = umaMao ? h('div', { class: 'ex-dock' }, grupoSeries, h('div', { class: 'dock-botoes' }, vizinho(-1, 'voltar', 'Exercício anterior'), iniciarBtn, vizinho(1, 'seta', 'Próximo exercício'))) : null;
   tela.append(

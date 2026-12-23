@@ -629,3 +629,23 @@ button.link-barra::after{content:"";position:absolute;inset:-14px -8px -12px}
 /* com o descanso correndo, sobra espaço para rolar até o último botão (o painel cobria o "Concluir treino") */
 body:has(#descanso.aberto) #tela:not(.ex-fit){padding-bottom:calc(240px + var(--pad-nav))}
 .ultimo-dia{margin-top:2px}
+/* Sprint 22: treino guiado */
+.guiado #descanso{display:none}
+.guiado #tela.ex-fit{padding-bottom:12px}
+.guiado .barra{margin:2px 0 8px;height:8px}
+.guiado .ex-sub{color:var(--laranja);font-weight:700;font-size:0.941rem;white-space:normal}
+.g-passos{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;gap:6px;min-height:44px}
+.g-passos button{min-height:44px;height:44px;padding:0;font-size:1.294rem}
+.g-passos b{text-align:center;font-size:1.294rem;font-variant-numeric:tabular-nums}
+#g-feito{margin-top:12px;min-height:56px;font-size:1rem}
+.g-extras{display:flex;gap:8px;margin-top:10px}
+.g-extras button{flex:1;padding:0 8px;min-height:44px}
+.g-relogio{position:relative;width:min(64vw,34dvh);aspect-ratio:1;margin:8px auto 16px;display:grid;place-items:center}
+.g-relogio svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.g-relogio circle{fill:none;stroke-width:6;stroke:var(--linha)}
+.g-relogio .anel-resta{stroke:var(--laranja);stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.g-relogio b{font-size:3.2rem;font-weight:800;font-variant-numeric:tabular-nums}
+.guiado .acoes button{min-height:44px}
+.g-seguir{margin:14px 0}
+button.g-voltar{width:100%;min-height:72px;text-align:left;color:var(--txt);background:var(--card);letter-spacing:0;text-transform:none;border-radius:var(--r)}
+#g-concluir{margin-top:12px}

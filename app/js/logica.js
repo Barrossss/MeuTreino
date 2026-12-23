@@ -1116,7 +1116,7 @@ export function deveRecarregar({ pediu, jaRecarregou }) { return !!pediu && !jaR
 
 /** Pergunta antes de sair do treino (dia/exercício) para outra área com séries marcadas e treino não concluído. */
 export function precisaConfirmarSaida(rotaAtual, rotaDestino, sessao) {
-  const dentro = (r) => r === 'dia' || r === 'ex';
+  const dentro = (r) => r === 'dia' || r === 'ex' || r === 'guiado';
   return dentro(rotaAtual) && !dentro(rotaDestino) && sessaoTemMarcas(sessao);
 }
 

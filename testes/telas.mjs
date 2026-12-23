@@ -126,7 +126,7 @@ const JS_SEM_NOME = `(() => { const vis = (e) => { const r = e.getBoundingClient
 const conferirNomes = async (onde) => { let l = []; try { l = await js(JS_SEM_NOME); } catch { return; } for (const t of l || []) if (!semNome.has(t)) semNome.set(t, onde + ' ' + String(await js('location.hash')).slice(0, 40)); };
 const conferirEspaco = async (onde) => { await conferirNomes(onde); let l = []; try { l = await js(JS_COLADOS); } catch { return; } for (const t of l || []) if (!colados.has(t)) colados.set(t, onde + ' ' + String(await js('location.hash')).slice(0, 40)); };
 const resultados = [];
-// PARTE=1 a 7: roda só uma parte dos passos (cada parte recria os dados de que precisa). testes/telas-paralelo.mjs roda todas ao mesmo tempo.
+// PARTE=1 a 8: roda só uma parte dos passos (cada parte recria os dados de que precisa). testes/telas-paralelo.mjs roda todas ao mesmo tempo.
 let bloco = 1;
 async function passo(nome, fn) {
   if (process.env.PARTE && process.env.PARTE !== String(bloco) && !nome.startsWith('1ª abertura: pede') && !nome.startsWith('Nenhum ')) return;
@@ -296,7 +296,7 @@ await passo('Versão nova: faixa só com sw novo esperando; toque recarrega uma 
   await tocar('#nova-versao');
   await ate('window.__marca === undefined', 'recarregou depois do toque', 10000);
   await ate('document.querySelector("#tela").children.length', 'app de volta');
-  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.20.0. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
+  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.21.0. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
   const guardada = await js('JSON.parse(localStorage.getItem("meutreino-copia-atualizacao"))');
   if (!guardada || guardada.conferida !== true || !JSON.parse(guardada.dados).treinos.length || !guardada.versaoOrigem) throw new Error('cópia de antes da atualização não ficou guardada e conferida');
   await esperar(2500);
@@ -994,7 +994,7 @@ await passo('Peso corporal: seletor de 30 a 200 kg (0,5), registros por data, gr
 
 await passo('Atualização 0.12.x → 0.13.0 sem reinstalar: dados do esquema 2 abrem, ficam no esquema 3, e a cópia do esquema 2 restaura', async () => {
   await seed([registro('u1', diasAtras(2))]);
-  await alterar(`(e) => { e.versao = 2; delete e.peso; delete e.config.metaSemanal; }`); await js(`localStorage.removeItem('${COPIA}'); localStorage.removeItem('meutreino:versao-app'); 0`); await P('Page.reload'); await ate(avisoTem('Atualizado para 0.20.0'), 'aviso de atualização', 8000);
+  await alterar(`(e) => { e.versao = 2; delete e.peso; delete e.config.metaSemanal; }`); await js(`localStorage.removeItem('${COPIA}'); localStorage.removeItem('meutreino:versao-app'); 0`); await P('Page.reload'); await ate(avisoTem('Atualizado para 0.21.0'), 'aviso de atualização', 8000);
   let e = await estadoLS(); if (e.versao !== 3 || e.config.metaSemanal !== 3 || !Array.isArray(e.peso) || e.nome !== 'Ana' || e.historico.length !== 1) throw new Error('dados do esquema 2 não migraram: ' + JSON.stringify(e).slice(0, 160));
   const c = await js(`JSON.parse(localStorage.getItem('${COPIA}'))`); if (!c || JSON.parse(c.dados).versao !== 2) throw new Error('a cópia de antes da atualização deveria guardar o esquema 2 original');
   // dados quebrados na atualização: restaura a cópia (esquema 2) já migrada
@@ -1329,8 +1329,8 @@ await passo('Desfazer: treino, exercício e dia apagados voltam pelo aviso, no m
   await ate(`JSON.parse(localStorage.getItem('${LS}')).treinos.length === ${e0.treinos.length}`, 'dia voltou'); const e1 = await estadoLS(); if (JSON.stringify([e1.semana, e1.treinos.map((t) => t.id)]) !== JSON.stringify([e0.semana, e0.treinos.map((t) => t.id)])) throw new Error('semana ou ordem dos dias mudou');
 });
 await passo('Novidades: depois de atualizar, o aviso oferece "Ver novidades" desde a versão anterior; em Mais ficam todas', async () => {
-  await js("localStorage.setItem('meutreino:versao-app', '0.15.1'); localStorage.removeItem('meutreino-copia-atualizacao'); 0"); await recarregar(); await ate(avisoTem('Atualizado para 0.20.0'), 'aviso de atualização');
-  await tocar('#aviso button', 'Ver novidades'); await ate(tem('#folha.aberta h3', 'Versão 0.20.0'), 'novidades'); if (!await js(tem('#folha h3', 'Versão 0.16.0')) || await js(tem('#folha h3', 'Versão 0.15.0'))) throw new Error('só o que veio depois da 0.15.1'); await esperar(400); await foto('s18-novidades');
+  await js("localStorage.setItem('meutreino:versao-app', '0.15.1'); localStorage.removeItem('meutreino-copia-atualizacao'); 0"); await recarregar(); await ate(avisoTem('Atualizado para 0.21.0'), 'aviso de atualização');
+  await tocar('#aviso button', 'Ver novidades'); await ate(tem('#folha.aberta h3', 'Versão 0.21.0'), 'novidades'); if (!await js(tem('#folha h3', 'Versão 0.17.0')) || await js(tem('#folha h3', 'Versão 0.15.0'))) throw new Error('só o que veio depois da 0.15.1'); await esperar(400); await foto('s18-novidades');
   await tocar('#folha button', 'Entendi'); await folhaFechada(); await pagina('#/mais'); await ate('document.querySelector("#ver-novidades")', 'Mais'); await tocar('#ver-novidades'); await ate(tem('#folha.aberta h3', 'Versão 0.15.0'), 'todas em Mais'); await tocar('#folha button', 'Entendi'); await folhaFechada();
 });
 
@@ -1386,6 +1386,7 @@ await passo('Resumo do mês: sinal certo na queda, compara até o mesmo dia e co
   await tocar('#enviar-mes'); await ate('window.__compart14 || window.__baixou14', 'compartilhou'); await tocar('#folha .fechar'); await folhaFechada();
 });
 
+bloco = 8;
 // ===================== Sprint 21 (0.20.0) =====================
 await passo('Exercício só hoje: entra pela biblioteca, treina, histórico guarda, ficha não muda; tirar e desfazer; continua depois de reabrir', async () => {
   await seed([registro('e1', diasAtras(3), 40)]); await recarregar(); const e0 = await estadoLS();
@@ -1407,6 +1408,33 @@ await passo('Copiar exercício para outro dia (com desfazer) e copiar a ficha em
   await pagina('#/compartilhar-ficha'); await ate('document.querySelector("#ficha-texto")', 'copiar em texto'); if (await js('document.querySelector(".compartilhar").innerText.includes("null")')) throw new Error('"null" solto na tela');
   await js("window.__txt = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { window.__txt = t; return Promise.resolve(); } } }); 0"); await tocar('#ficha-texto'); await ate('window.__txt.includes("1. Leg press 45°: 4 × 10-12")', 'texto da ficha');
   if (await js('/\\bkg\\b|Ana/.test(window.__txt)')) throw new Error('o texto não deveria levar carga nem nome');
+});
+
+// ===================== Sprint 22 (0.21.0): treino guiado =====================
+await passo('Treino guiado: aquecimento, séries com carga e repetições, descanso com o que vem a seguir, supersérie alternada, desfazer, fazer depois e concluir', async () => {
+  // treino curto: A (1 aquecimento + 2 séries), B e C em supersérie (1 série cada), D por tempo (1 série)
+  await seed([registro('v0', diasAtras(2), 38)], "const x = e.treinos[0].exercicios; e.treinos[0].exercicios = x.slice(0, 4); x[0].series = 2; x[0].aquecimento = 1; x[0].carga = 40; x[0].descanso = 90; x[1].series = 1; x[1].superserie = true; x[1].carga = 20; x[2].series = 1; x[2].carga = 30; x[3].series = 1; x[3].tipo = 'tempo'; x[3].tempo = 30; x[3].carga = null;"); await recarregar();
+  const nomes = (await estadoLS()).treinos[0].exercicios.map((x) => x.nome), id = await exId(0);
+  const agora = (n, a) => ate(`document.querySelector("#g-nome")?.textContent.includes(${JSON.stringify(n)}) && document.querySelector("#g-alvo").textContent.includes(${JSON.stringify(a)})`, n + ' ' + a);
+  await pagina('#/dia/dia-1'); await ate('document.querySelector("#ir-guiado")', 'botão no dia'); await foto('s22-dia'); await tocar('#ir-guiado');
+  await agora(nomes[0], 'Aquecimento 1 de 1 · 20'); await parado(); await foto('s22-aquecimento'); if (await js('getComputedStyle(document.querySelector("#descanso")).display') !== 'none') throw new Error('painel de descanso por baixo');
+  await tocar('#g-feito'); await ate('document.querySelector("#g-tempo")', 'descanso na tela'); if (!await js(tem('#g-seguir', 'Série 1 de 2 · 40'))) throw new Error('a seguir: ' + await js('document.querySelector("#g-seguir").innerText')); await parado(); await foto('s22-descanso');
+  await tocar('#g-pular'); await agora(nomes[0], 'Série 1 de 2 · 10-12'); await parado(); await foto('s22-serie');
+  const cabe = await js('(() => { const b = document.querySelector(".g-extras").getBoundingClientRect().bottom, a = document.querySelector("#abas").getBoundingClientRect().top; return b <= a + 1; })()'); if (!cabe) throw new Error('não cabe sem rolar em 430×932');
+  await tocar('button[aria-label="Uma repetição a menos"]'); await tocar('button[aria-label="Uma repetição a menos"]'); await tocar('#g-feito'); await ate('document.querySelector("#g-tempo")', 'descanso'); let s = (await estadoLS()).sessao; if (JSON.stringify(s.porSerie[id][0]) !== '{"carga":40,"reps":10}') throw new Error('série errada: ' + JSON.stringify(s.porSerie[id]));
+  await tocar('#g-desfazer'); await agora(nomes[0], 'Série 1 de 2'); if ((await estadoLS()).sessao.feitas[id][0]) throw new Error('não desfez');
+  await tocar('#g-feito'); await tocar('#g-pular'); await agora(nomes[0], 'Série 2 de 2'); await definirSelect('#carga', 45); await tocar('#g-feito'); await ate(tem('#g-seguir', nomes[1]), 'próximo exercício'); await tocar('#g-pular');
+  await agora(nomes[1], 'Série 1 de 1'); if (!await js('document.querySelector("#g-nome").textContent.startsWith("A1")')) throw new Error('supersérie sem rótulo'); await tocar('#g-feito'); await agora(nomes[2], 'Série 1 de 1'); // A1 → A2 sem descanso
+  await tocar('#g-depois'); await agora(nomes[3], '30 s'); await ate('document.querySelector("#cron-botao")', 'cronômetro'); await tocar('#g-feito'); await ate(tem('#g-fim', 'ficou para depois'), 'pendente'); await parado(); await foto('s22-depois');
+  await tocar('.g-voltar'); await agora(nomes[2], 'Série 1 de 1'); await tocar('#g-feito'); await ate(tem('#g-fim', 'Treino completo'), 'fim'); await parado(); await foto('s22-fim');
+  await tocar('#g-concluir'); await ate('document.querySelector("#compartilhar-treino")', 'resumo'); const reg = (await estadoLS()).historico[0].exercicios; if (reg.length !== 4 || reg[0].aquecFeitas !== 1 || reg[0].porSerie.length !== 2 || reg[0].carga !== 45 || reg[3].tipo !== 'tempo') throw new Error('histórico: ' + JSON.stringify(reg));
+});
+await passo('Treino guiado: descanso acaba sozinho e mostra a próxima série; sair e voltar continua; cabe em 375×667', async () => {
+  await seed([], "const x = e.treinos[0].exercicios; e.treinos[0].exercicios = x.slice(0, 2); x[0].series = 2; x[0].descanso = 2; x[0].carga = 40;"); await recarregar();
+  await pagina('#/dia/dia-1'); await tocar('#ir-guiado'); await ate('document.querySelector("#g-feito")', 'guiado'); await tocar('#g-feito'); await ate('document.querySelector("#g-alvo")?.textContent.includes("Série 2 de 2")', 'próxima série sozinha');
+  await tocar('#tela .topo a'); await ate(tem('#ir-guiado', 'Continuar no modo guiado'), 'lista'); await tocar('#ir-guiado'); await ate('document.querySelector("#g-alvo")?.textContent.includes("Série 2 de 2")', 'continua de onde parou');
+  await tamanhoTela(375, 667); await esperar(200); await parado(); await foto('s22-serie'); const m = await js('(() => { const T = document.querySelector("#tela"); return { rola: T.scrollHeight - T.clientHeight, vaza: [...T.querySelectorAll("button,select")].some((e) => e.getBoundingClientRect().right > innerWidth + 1), feito: document.querySelector("#g-feito").getBoundingClientRect().bottom <= document.querySelector("#abas").getBoundingClientRect().top }; })()');
+  if (m.vaza || !m.feito || m.rola > 2) throw new Error('não cabe em 375×667: ' + JSON.stringify(m)); await tamanhoTela(430, 932);
 });
 
 await passo('Nenhum confirm()/alert() nativo no app', async () => {

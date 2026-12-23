@@ -1,4 +1,4 @@
-// Roda os testes de tela em sete partes ao mesmo tempo (cada uma com o seu navegador e o seu servidor). Uso: node testes/telas-paralelo.mjs
+// Roda os testes de tela em oito partes ao mesmo tempo (cada uma com o seu navegador e o seu servidor). Uso: node testes/telas-paralelo.mjs
 // Mostra só o que falhou e o total; sai com 1 se alguma parte falhar. Aceita as mesmas variáveis de telas.mjs (CAPTURAS, NAVEGADOR).
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -7,7 +7,7 @@ const rodar = async (parte, i) => { await new Promise((ok) => setTimeout(ok, i *
   const p = spawn(process.execPath, [alvo, ...process.argv.slice(2)], { env: { ...process.env, PARTE: parte }, stdio: ['ignore', 'pipe', 'inherit'] });
   let saida = ''; p.stdout.on('data', (d) => { saida += d; }); p.on('close', (cod) => ok({ parte, cod, saida, seg: Math.round((Date.now() - t0) / 1000) }));
 }); };
-const partes = await Promise.all(['1', '2', '6', '3', '4', '5', '7'].map(rodar));
+const partes = await Promise.all(['1', '2', '6', '3', '4', '5', '7', '8'].map(rodar));
 for (const { parte, saida, seg } of partes) console.log(`parte ${parte} (${seg} s):\n` + saida.split('\n').filter((l) => l.trim() && !l.startsWith('  ok ') && !l.startsWith('Testes de tela')).join('\n'));
 console.log(`${partes.every((p) => p.cod === 0) ? 'TUDO OK' : 'FALHOU'} em ${Math.round((Date.now() - t0) / 1000)} s`);
 process.exit(partes.every((p) => p.cod === 0) ? 0 : 1);

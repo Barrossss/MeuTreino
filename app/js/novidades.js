@@ -1,5 +1,9 @@
 // "O que há de novo": aparece no aviso depois de atualizar e em Mais > Sobre o app. Texto para quem usa, sem termo técnico.
 export const NOVIDADES = [
+  { versao: '0.21.0', itens: [
+    'Treino guiado: uma série por vez, com o descanso na tela e o que vem a seguir.',
+    'Aparelho ocupado? "Fazer depois" deixa o exercício para o fim.',
+  ] },
   { versao: '0.20.0', itens: [
     '"+ Exercício só hoje": um extra no treino, sem mexer na ficha.',
     'Copiar um exercício para outro dia da ficha.',
