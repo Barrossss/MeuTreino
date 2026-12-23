@@ -355,6 +355,8 @@ window.addEventListener('hashchange', () => {
 export let rolagemHistorico = null, detalheDoHistorico = false;
 export const guardarRolagem = () => { rolagemHistorico = tela.scrollTop; };
 export const redesenhar = () => { const y = tela.scrollTop; desenhar(); tela.scrollTop = y; };
+// Tocar na aba em que já se está volta ao topo da lista, como nos apps do celular.
+document.querySelector('#abas').addEventListener('click', (ev) => { const x = ev.target.closest('a'); if (x && x.classList.contains('ativa') && tela.scrollTop > 0 && (x.getAttribute('href') === location.hash || (x.dataset.aba === 'progresso' && ['historico', 'evolucao', 'calendario'].includes(rota()[0]) && !rota()[1]))) { ev.preventDefault(); tela.scrollTo({ top: 0, behavior: 'smooth' }); } });
 
 // Sair do treino com séries marcadas (voltar ou trocar de aba): pergunta antes. As marcas ficam guardadas.
 document.addEventListener('click', (ev) => {

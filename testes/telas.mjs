@@ -1574,6 +1574,11 @@ await passo('Cabeçalho com "voltar" fica à vista ao rolar', async () => {
   const r = await js('(() => { const b = document.querySelector("#tela .topo a").getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return { topo: b.top, livre: !!e?.closest(".topo") }; })()'); if (r.topo < -1 || r.topo > 80 || !r.livre) throw new Error(JSON.stringify(r)); await foto('c-cabecalho'); await tocar('#tela .topo a'); await ate(tem('h1', 'Progresso'), 'voltou');
 });
 
+await passo('Tocar na aba atual volta ao topo sem trocar de tela', async () => {
+  await pagina('#/fichas'); await ate('document.querySelector("#montar-ficha")', 'fichas'); await parado(); await js('document.querySelector("#tela").scrollTop = 700; 0'); await tocar('#abas [data-aba=fichas]'); await ate('document.querySelector("#tela").scrollTop < 5', 'topo'); if (await js('location.hash') !== '#/fichas') throw new Error('trocou de tela');
+  await pagina('#/evolucao'); await ate(tem('h1', 'Progresso'), 'evolução'); await js('document.querySelector("#tela").scrollTop = 400; 0'); const y = await js('document.querySelector("#tela").scrollTop'); await tocar('#abas [data-aba=progresso]'); await ate('document.querySelector("#tela").scrollTop < 5', 'topo'); if (y > 0 && await js('location.hash') !== '#/evolucao') throw new Error('saiu da Evolução');
+});
+
 await passo('Nenhum confirm()/alert() nativo no app', async () => {
   const src = fs.readdirSync(new URL('../app/js/', import.meta.url)).map((f) => fs.readFileSync(new URL('../app/js/' + f, import.meta.url), 'utf8')).join('\n').split('\n').filter((l) => !l.trim().startsWith('//'));
   const achou = src.filter((l) => /(^|[^.\w])(confirm|alert|prompt)\s*\(|window\.(confirm|alert|prompt)\b/.test(l.replace(/\/\/.*$/, '')));
