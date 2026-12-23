@@ -729,13 +729,14 @@ function painelCronometro(e) {
 // ---------- Treino guiado (Sprint 22): #/guiado/<dia> ----------
 // Uma coisa por vez: a série de agora (carga, repetições, "Feito"), depois o descanso com o que vem a seguir, e assim até o fim.
 // As marcas são as mesmas da tela do exercício: dá para sair e voltar, ou misturar os dois jeitos.
-let guia = { treinoId: null, pulados: new Set(), ultimo: null, passo: '', reps: null };
+let guia = { treino: null, pulados: new Set(), ultimo: null, passo: '', reps: null }; // treino = o início desta sessão: outro treino do mesmo dia começa do zero
 function telaGuiado(r) {
   const t0 = L.acharTreino(estado, r[1]);
   if (!t0) { irSemHistorico(['']); return; }
   if (!abrirSessao(t0)) { irSemHistorico(['dia', t0.id]); return; } // há outro treino em andamento: a tela do dia pergunta
-  if (guia.treinoId !== t0.id) guia = { treinoId: t0.id, pulados: new Set(), ultimo: null, passo: '', reps: null };
-  const s = estado.sessao, t = L.treinoEfetivo(t0, s), p = L.progresso(s), passo = G.proximoPasso(t.exercicios, s, guia.pulados);
+  const s = estado.sessao;
+  if (guia.treino !== s.iniciadoEm) guia = { treino: s.iniciadoEm, pulados: new Set(), ultimo: null, passo: '', reps: null };
+  const t = L.treinoEfetivo(t0, s), p = L.progresso(s), passo = G.proximoPasso(t.exercicios, s, guia.pulados);
   const cab = h('div', { class: 'topo guia' }, h('a', { class: 'btn sec mini', href: '#/dia/' + encodeURIComponent(t0.id) }, ico('voltar'), 'Lista'), h('span', { class: 'mudo cresce contador' }, `${p.feitas} de ${p.total} séries`),
     guia.ultimo ? h('button', { class: 'sec mini', id: 'g-desfazer', onclick: desfazerGuiado }, 'Desfazer') : null);
   const andamento = barra(p.feitas, p.total, 'dia-' + t0.id);
@@ -778,7 +779,7 @@ function telaGuiado(r) {
       tecnicas?.[e.anim] ? h('button', { class: 'sec', onclick: () => abrirTecnica(e) }, 'Como fazer?') : null));
 }
 function desfazerGuiado() {
-  if (!guia.ultimo || guia.ultimo.sessao.treinoId !== estado.sessao?.treinoId) return;
+  if (!guia.ultimo || guia.ultimo.sessao.iniciadoEm !== estado.sessao?.iniciadoEm) return;
   estado.sessao = guia.ultimo.sessao; guia.ultimo = null; guia.passo = ''; desc = null; cron = null; salvar(); desenhar(true); avisar('Última série desfeita.');
 }
 function telaDescansoGuiado(passo, s) {
@@ -793,7 +794,11 @@ function telaDescansoGuiado(passo, s) {
 function tickGuiado() {
   if (!desc) return;
   const resta = Math.ceil((desc.fim - Date.now()) / 1000);
-  if (resta <= 0) { if (estado.config.som) navigator.vibrate?.([300, 150, 300]); bip(); desc = null; if (folha.classList.contains('aberta')) return; desenhar(true); return; }
+  if (resta <= 0) {
+    if (!desc.avisou) { desc.avisou = true; if (estado.config.som) navigator.vibrate?.([300, 150, 300]); bip(); }
+    if (folha.classList.contains('aberta')) return; // com uma folha aberta, espera ela fechar para passar à próxima série
+    desc = null; desenhar(true); return;
+  }
   const n = document.getElementById('g-tempo'), a = document.querySelector('.g-relogio .anel-resta');
   if (!n || !a) return;
   n.textContent = textoTempo(resta); a.style.strokeDashoffset = String(CIRC_ANEL * (1 - Math.max(0, Math.min(1, (desc.fim - Date.now()) / (desc.total * 1000)))));
