@@ -114,7 +114,7 @@ const tamanhoTela = async (w, h2) => { tamanho = `${w}x${h2}`; await P('Emulatio
 // Espaçamento (botões e cartões): dois visíveis com caixa (fundo, contorno ou borda) lado a lado ou um embaixo do outro precisam de pelo menos 8 px entre si.
 const ESPACO_MIN = 8, colados = new Map();
 const JS_COLADOS = `(() => {
-  const vis = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && !e.closest('[hidden],#abas,[role=tablist]') ? r : null; };
+  const vis = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && !e.closest('[hidden],[inert],#abas,[role=tablist]') ? r : null; }; // inert = atrás da contagem em tela cheia
   const folha = [...document.querySelectorAll('.folha')].find((f) => getComputedStyle(f).visibility === 'visible'), raiz = folha || document;
   const els = [...raiz.querySelectorAll('button,a.btn,.card,.meta-batida,.lembrete')].map((e) => [e, vis(e)]).filter(([, r]) => r), achou = [];
   const caixa = (e) => { const c = getComputedStyle(e); return (c.backgroundColor !== 'rgba(0, 0, 0, 0)' && c.backgroundColor !== 'transparent') || c.boxShadow !== 'none' || parseFloat(c.borderTopWidth) > 0; };
@@ -490,6 +490,7 @@ await passo('Exercício por tempo: cronômetro regressivo, iniciar/pausar, aviso
   if (t0 !== 3) throw new Error('tempo feito deveria ser 3 s, veio ' + t0);
   if (await js('document.querySelector("#cron-tempo").textContent') !== '00:03') throw new Error('cronômetro não voltou ao alvo depois de marcar');
   // som desligado: não vibra
+  await tocar('#descanso .pular'); await tocar('#descanso .pular'); // o descanso continua depois de reabrir (0.29.0): pula antes
   await alterar('(e) => { e.config.som = false; }'); await recarregar(); await js('window.__vib = 0; navigator.vibrate = () => { window.__vib++; return true; }; 0');
   await pagina('#/ex/' + c); await ate('document.querySelector("#cron-tempo")', 'cronômetro de novo'); await tocar('#cron-botao'); await ate('document.querySelector(".cron.fim")', 'fim sem som', 6000);
   if (await js('window.__vib') !== 0) throw new Error('vibrou com o som desligado');

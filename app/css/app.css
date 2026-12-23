@@ -737,7 +737,7 @@ button.ultima-vez .mudo{text-decoration:underline dotted rgb(var(--l) / .6);text
 .carga-passos button,.g-passos button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button.contador{position:relative;background:none;box-shadow:none;color:var(--mudo);font-weight:400;letter-spacing:0;min-height:44px;padding:0 6px;gap:4px}
 button.contador .ico svg{width:1em;height:1em}
-.lista-treino{display:flex;flex-direction:column;gap:8px}
+.lista-treino{display:flex;flex-direction:column;gap:8px;padding-top:6px}
 .lista-treino .card{margin:0}
 .ir-ex .cresce{display:flex;flex-direction:column;gap:2px;min-width:0}.ir-ex small{font-weight:400}
 button.ir-ex.aqui{box-shadow:inset 0 0 0 1.5px var(--laranja)}
