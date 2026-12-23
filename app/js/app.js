@@ -12,6 +12,8 @@ import { cartaoInstalar, telaAjuda } from './tela-inicio.js';
 import { abrirNovidades, confirmarFolha, definirBiblioteca, definirGruposMusc, definirTecnicas, fecharFolha, gruposMusc, importarArquivo, lembreteAtual, salvarBackup, telaMais } from './tela-mais.js';
 import { PAGINA_HISTORICO, definirBuscaHistorico, definirQuantosHistorico, telaConquistas, telaProgresso, telaRecordes } from './tela-progresso.js';
 import { pararTempoTotal, telaDia, telaExercicio, telaResumo } from './tela-treino.js';
+import { CHAVE_CONFORTO, lerConforto, temaEfetivo } from './conforto.js';
+import { telaAparencia } from './tela-conforto.js';
 
 // para os outros módulos trocarem o valor (eles só enxergam a variável)
 export function definirEstado(v) { estado = v; }
@@ -22,7 +24,7 @@ export function definirOpcaoProgresso(v) { opcaoProgresso = v; }
 
 export const CHAVE = 'meutreino:v1';
 export const CHAVE_BACKUP = 'meutreino:ultimo-backup'; // AAAA-MM-DD do último backup exportado (fora do estado: o esquema não muda)
-export const VERSAO_APP = '0.26.0'; // mostrada em Mais > Sobre
+export const VERSAO_APP = '0.27.0'; // mostrada em Mais > Sobre
 export const CHAVE_BACKUP_EM = 'meutreino:ultimo-backup-em'; // instante (ISO) do último backup: separa o que é novo depois dele
 export const CHAVE_CARTAO = 'meutreino:cartao-backup-dispensado'; // AAAA-MM-DD em que o cartão de Hoje foi dispensado (some por 3 dias)
 export const CHAVE_COPIA = 'meutreino-copia-atualizacao'; // última cópia de segurança feita antes de atualizar (só uma)
@@ -99,6 +101,16 @@ export const dataBonita = (iso) => {
   const dt = new Date(a, m - 1, d);
   return `${L.DIAS_CURTOS[dt.getDay()]}, ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${a}`;
 };
+
+// ---------- conforto (tema etc.): fora dos dados do treino ----------
+export let conforto = lerConforto(localStorage.getItem(CHAVE_CONFORTO));
+const celularClaro = matchMedia('(prefers-color-scheme: light)');
+function aplicarConforto() {
+  document.documentElement.dataset.tema = temaEfetivo(conforto.tema, celularClaro.matches);
+}
+export function mudarConforto(campo, valor) { conforto = { ...conforto, [campo]: valor }; try { localStorage.setItem(CHAVE_CONFORTO, JSON.stringify(conforto)); } catch { /* sem espaço: vale até fechar */ } aplicarConforto(); }
+celularClaro.addEventListener('change', aplicarConforto);
+aplicarConforto();
 
 // ---------- armazenamento ----------
 export function salvar() {
@@ -275,12 +287,12 @@ export function desenhar(animar = false) {
   if (r[0] === 'backup') { irSemHistorico(['mais']); return; } // a antiga tela de Backup virou a página Mais
   const prog = L.rotaProgresso(r[0], opcaoProgresso);
   if (prog.progresso && !detalheDoHistorico) opcaoProgresso = prog.opcao; // lembra a última opção usada (o exercício aberto pelo Histórico não conta: voltar cai no Histórico)
-  abaAtual = prog.progresso ? 'progresso' : ({ '': 'hoje', dia: 'hoje', ex: 'hoje', guiado: 'hoje', fichas: 'fichas', 'montar-ficha': 'fichas', ajuda: 'mais', 'compartilhar-ficha': 'fichas', 'importar-ficha': 'fichas', mais: 'mais', resumo: 'progresso', recordes: 'progresso', calendario: 'progresso', editar: 'progresso', 'treino-passado': 'progresso', peso: 'progresso', conquistas: 'progresso', analises: 'progresso' }[r[0]] || 'hoje');
+  abaAtual = prog.progresso ? 'progresso' : ({ '': 'hoje', dia: 'hoje', ex: 'hoje', guiado: 'hoje', fichas: 'fichas', 'montar-ficha': 'fichas', ajuda: 'mais', aparencia: 'mais', 'compartilhar-ficha': 'fichas', 'importar-ficha': 'fichas', mais: 'mais', resumo: 'progresso', recordes: 'progresso', calendario: 'progresso', editar: 'progresso', 'treino-passado': 'progresso', peso: 'progresso', conquistas: 'progresso', analises: 'progresso' }[r[0]] || 'hoje');
   marcarAba();
   const semNome = !L.nomeValido(estado.nome); // sem nome o app fica bloqueado na tela do nome
   const semFicha = !semNome && L.precisaEscolherFicha(estado); // depois do nome, na 1ª abertura, a pessoa escolhe a ficha
   document.body.classList.toggle('sem-nome', semNome || semFicha);
-  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, guiado: telaGuiado, progresso: telaProgresso, historico: telaProgresso, evolucao: telaProgresso, fichas: telaFichas, 'compartilhar-ficha': telaCompartilharFicha, 'importar-ficha': telaImportarFicha, mais: telaMais, resumo: telaResumo, recordes: telaRecordes, calendario: telaProgresso, editar: telaEditar, 'treino-passado': telaTreinoPassado, peso: telaPeso, conquistas: telaConquistas, analises: telaAnalises, 'montar-ficha': telaMontarFicha, ajuda: telaAjuda };
+  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, guiado: telaGuiado, progresso: telaProgresso, historico: telaProgresso, evolucao: telaProgresso, fichas: telaFichas, 'compartilhar-ficha': telaCompartilharFicha, 'importar-ficha': telaImportarFicha, mais: telaMais, resumo: telaResumo, recordes: telaRecordes, calendario: telaProgresso, editar: telaEditar, 'treino-passado': telaTreinoPassado, peso: telaPeso, conquistas: telaConquistas, analises: telaAnalises, 'montar-ficha': telaMontarFicha, ajuda: telaAjuda, aparencia: telaAparencia };
   const pedida = dirPedida; dirPedida = null;
   pararTempoTotal();
   rotaVista = r[0]; hashVisto = location.hash;

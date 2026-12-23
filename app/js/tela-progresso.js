@@ -143,7 +143,7 @@ export function grafico(dados) {
   const y = (v) => mt + (H - mt - mb) * (1 - (v - escala.min) / (escala.max - escala.min));
   const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'graf', role: 'img', 'aria-label': dados.rotuloGrafico || 'Gráfico da carga ao longo do tempo' });
   svg.append(sv('defs', {}), sv('text', { x: 4, y: 11, class: 'g-eixo' }, dados.tipo === 'tempo' ? 's' : dados.tipo === 'soma-reps' ? 'reps' : 'kg'));
-  svg.firstChild.innerHTML = '<linearGradient id="g-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F79443" stop-opacity=".38"/><stop offset="1" stop-color="#F79443" stop-opacity="0"/></linearGradient>';
+  svg.firstChild.innerHTML = '<linearGradient id="g-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--laranja)" stop-opacity=".38"/><stop offset="1" style="stop-color:var(--laranja)" stop-opacity="0"/></linearGradient>';
   for (const v of escala.ticks) {
     svg.append(sv('line', { x1: ml, x2: W - mr, y1: y(v), y2: y(v), class: 'g-grade' }), sv('text', { x: ml - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'g-eixo' }, L.numeroBR(v)));
   }

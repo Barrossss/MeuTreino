@@ -134,7 +134,7 @@ const JS_SEM_NOME = `(() => { const vis = (e) => { const r = e.getBoundingClient
 const conferirNomes = async (onde) => { let l = []; try { l = await js(JS_SEM_NOME); } catch { return; } for (const t of l || []) if (!semNome.has(t)) semNome.set(t, onde + ' ' + String(await js('location.hash')).slice(0, 40)); };
 const conferirEspaco = async (onde) => { await conferirNomes(onde); let l = []; try { l = await js(JS_COLADOS); } catch { return; } for (const t of l || []) if (!colados.has(t)) colados.set(t, onde + ' ' + String(await js('location.hash')).slice(0, 40)); };
 const resultados = [];
-// PARTE=1 a 9: roda só uma parte dos passos (cada parte recria os dados de que precisa). testes/telas-paralelo.mjs roda todas ao mesmo tempo.
+// PARTE=1 a 10: roda só uma parte dos passos (cada parte recria os dados de que precisa). testes/telas-paralelo.mjs roda todas ao mesmo tempo.
 let bloco = 1;
 async function passo(nome, fn) {
   if (process.env.PARTE && process.env.PARTE !== String(bloco) && !nome.startsWith('1ª abertura: pede') && !nome.startsWith('Nenhum ')) return;
@@ -304,7 +304,7 @@ await passo('Versão nova: faixa só com sw novo esperando; toque recarrega uma 
   await tocar('#nova-versao');
   await ate('window.__marca === undefined', 'recarregou depois do toque', 10000);
   await ate('document.querySelector("#tela").children.length', 'app de volta');
-  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.26.0. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
+  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.27.0. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
   const guardada = await js('JSON.parse(localStorage.getItem("meutreino-copia-atualizacao"))');
   if (!guardada || guardada.conferida !== true || !JSON.parse(guardada.dados).treinos.length || !guardada.versaoOrigem) throw new Error('cópia de antes da atualização não ficou guardada e conferida');
   await esperar(2500);
@@ -1002,7 +1002,7 @@ await passo('Peso corporal: seletor de 30 a 200 kg (0,5), registros por data, gr
 
 await passo('Atualização 0.12.x → 0.13.0 sem reinstalar: dados do esquema 2 abrem, ficam no esquema 3, e a cópia do esquema 2 restaura', async () => {
   await seed([registro('u1', diasAtras(2))]);
-  await alterar(`(e) => { e.versao = 2; delete e.peso; delete e.config.metaSemanal; }`); await js(`localStorage.removeItem('${COPIA}'); localStorage.removeItem('meutreino:versao-app'); 0`); await P('Page.reload'); await ate(avisoTem('Atualizado para 0.26.0'), 'aviso de atualização', 8000);
+  await alterar(`(e) => { e.versao = 2; delete e.peso; delete e.config.metaSemanal; }`); await js(`localStorage.removeItem('${COPIA}'); localStorage.removeItem('meutreino:versao-app'); 0`); await P('Page.reload'); await ate(avisoTem('Atualizado para 0.27.0'), 'aviso de atualização', 8000);
   let e = await estadoLS(); if (e.versao !== 3 || e.config.metaSemanal !== 3 || !Array.isArray(e.peso) || e.nome !== 'Ana' || e.historico.length !== 1) throw new Error('dados do esquema 2 não migraram: ' + JSON.stringify(e).slice(0, 160));
   const c = await js(`JSON.parse(localStorage.getItem('${COPIA}'))`); if (!c || JSON.parse(c.dados).versao !== 2) throw new Error('a cópia de antes da atualização deveria guardar o esquema 2 original');
   // dados quebrados na atualização: restaura a cópia (esquema 2) já migrada
@@ -1337,8 +1337,8 @@ await passo('Desfazer: treino, exercício e dia apagados voltam pelo aviso, no m
   await ate(`JSON.parse(localStorage.getItem('${LS}')).treinos.length === ${e0.treinos.length}`, 'dia voltou'); const e1 = await estadoLS(); if (JSON.stringify([e1.semana, e1.treinos.map((t) => t.id)]) !== JSON.stringify([e0.semana, e0.treinos.map((t) => t.id)])) throw new Error('semana ou ordem dos dias mudou');
 });
 await passo('Novidades: depois de atualizar, o aviso oferece "Ver novidades" desde a versão anterior; em Mais ficam todas', async () => {
-  await js("localStorage.setItem('meutreino:versao-app', '0.15.1'); localStorage.removeItem('meutreino-copia-atualizacao'); 0"); await recarregar(); await ate(avisoTem('Atualizado para 0.26.0'), 'aviso de atualização');
-  await tocar('#aviso button', 'Ver novidades'); await ate(tem('#folha.aberta h3', 'Versão 0.26.0'), 'novidades'); if (!await js(tem('#folha h3', 'Versão 0.22.0')) || await js(tem('#folha h3', 'Versão 0.15.0'))) throw new Error('só o que veio depois da 0.15.1'); await esperar(400); await foto('s18-novidades');
+  await js("localStorage.setItem('meutreino:versao-app', '0.15.1'); localStorage.removeItem('meutreino-copia-atualizacao'); 0"); await recarregar(); await ate(avisoTem('Atualizado para 0.27.0'), 'aviso de atualização');
+  await tocar('#aviso button', 'Ver novidades'); await ate(tem('#folha.aberta h3', 'Versão 0.27.0'), 'novidades'); if (!await js(tem('#folha h3', 'Versão 0.23.0')) || await js(tem('#folha h3', 'Versão 0.15.0'))) throw new Error('só o que veio depois da 0.15.1'); await esperar(400); await foto('s18-novidades');
   await tocar('#folha button', 'Entendi'); await folhaFechada(); await pagina('#/mais'); await ate('document.querySelector("#ver-novidades")', 'Mais'); await tocar('#ver-novidades'); await ate(tem('#folha.aberta h3', 'Versão 0.15.0'), 'todas em Mais'); await tocar('#folha button', 'Entendi'); await folhaFechada();
 });
 
@@ -1520,6 +1520,24 @@ await passo('Ajuda com busca; resumo mostra o que foi feito; cartão de instalar
   await P('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' }); await recarregar(); await ate('document.querySelector("#cartao-instalar")', 'cartão no Safari'); await parado(); await foto('s27-instalar-cartao');
   await tocar('#instalar-como'); await ate(tem('#folha.aberta li', 'Adicionar à Tela de Início'), 'passos'); await esperar(300); await foto('s27-instalar'); await tocar('#folha button', 'Entendi'); await folhaFechada(); await tocar('#cartao-instalar button[aria-label^="Dispensar"]'); await ate('!document.querySelector("#cartao-instalar")', 'dispensou'); await recarregar(); if (await js('!!document.querySelector("#cartao-instalar")')) throw new Error('voltou antes de 7 dias');
   await P('Emulation.setUserAgentOverride', { userAgent: '' }); await js("localStorage.removeItem('meutreino:instalar-dispensado'); 0"); await recarregar();
+});
+
+bloco = 10;
+// ===================== 0.27.0: conforto (não mexe nos treinos) =====================
+// texto legível: contraste mínimo de 4,5 (3 para letra grande) em todos os textos visíveis da tela
+const JS_CONTRASTE = `(() => { const lum = (c) => { const v = c.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; }, cor = (s) => { const m = s.match(/[\\d.]+/g).map(Number); return m.length > 3 ? m : [...m, 1]; }, mist = (f, b) => [0, 1, 2].map((i) => f[i] * f[3] + b[i] * (1 - f[3]));
+  const fundo = (e) => { const p = []; for (let x = e; x; x = x.parentElement) { if (getComputedStyle(x).backgroundImage.includes('gradient')) return null; const c = cor(getComputedStyle(x).backgroundColor); if (c[3] > 0) p.push(c); if (c[3] === 1) break; } let b = cor(getComputedStyle(document.body).backgroundColor).slice(0, 3); for (const c of p.reverse()) b = mist(c, b); return b; }, ruins = [];
+  const w = document.createTreeWalker(document.querySelector('#tela'), NodeFilter.SHOW_TEXT); while (w.nextNode()) { const e = w.currentNode.parentElement, c = getComputedStyle(e), r = e.getBoundingClientRect(); if (!w.currentNode.textContent.trim() || !r.width || c.visibility === 'hidden' || e.closest('option,:disabled,svg,.seg,.tipo-seg,[aria-hidden=true]')) continue; const b = fundo(e); if (!b) continue;
+    const f = mist(cor(c.color), b), k = (Math.max(lum(f), lum(b)) + 0.05) / (Math.min(lum(f), lum(b)) + 0.05), px = parseFloat(c.fontSize); if (k < (px >= 24 || (px >= 18.6 && +c.fontWeight >= 700) ? 3 : 4.5)) ruins.push(k.toFixed(1) + ' ' + (e.id || e.className) + ' "' + e.textContent.trim().slice(0, 24) + '"'); } return [...new Set(ruins)]; })()`;
+const conforto = (o) => js(`localStorage.setItem('meutreino:conforto', ${JSON.stringify(JSON.stringify(o))}); 0`);
+const TELAS_CONFORTO = ['#/', '#/dia/dia-1', '#/historico', '#/evolucao', '#/analises', '#/conquistas', '#/fichas', '#/fichas/dia-1/biblioteca', '#/montar-ficha', '#/mais', '#/ajuda', '#/aparencia', '#/resumo/x1'];
+await passo('Tema claro: troca na hora, continua ao reabrir, segue o celular no automático, texto legível em todas as telas; os treinos não mudam', async () => {
+  await seed([registro('x1', diasAtras(1), 45), registro('x2', diasAtras(8), 40)]); await recarregar(); const semSessao = async () => { const { sessao: _s, ...r } = await estadoLS(); return JSON.stringify(r); }, antes = await semSessao(); const tema = () => js('document.documentElement.dataset.tema'); if (await tema() !== 'escuro') throw new Error('o padrão é o escuro de sempre');
+  await pagina('#/mais'); await ate('document.querySelector("#abrir-aparencia")', 'entrada'); await tocar('#abrir-aparencia'); await ate('document.querySelector("[data-opcao=\'tema:claro\']")', 'opções'); await tocar("[data-opcao='tema:claro']"); if (await tema() !== 'claro') throw new Error('não trocou'); await recarregar(); if (await tema() !== 'claro') throw new Error('não lembrou');
+  for (const r of TELAS_CONFORTO) { await pagina(r); await esperar(200); await parado(); const x = await js(JS_CONTRASTE); if (x.length) throw new Error('texto difícil de ler no claro em ' + r + ': ' + x.join('; ')); if (['#/', '#/analises'].includes(r)) await foto('c-claro-' + (r.slice(2) || 'hoje')); }
+  await conforto({ tema: 'auto' }); await P('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] }); await recarregar(); if (await tema() !== 'claro') throw new Error('automático não seguiu o celular claro'); await P('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] }); await ate('document.documentElement.dataset.tema === "escuro"', 'seguiu a troca para escuro na hora');
+  await P('Emulation.setEmulatedMedia', { features: [] }); if (await semSessao() !== antes) throw new Error('a preferência mexeu nos treinos'); await js("localStorage.removeItem('meutreino:conforto'); 0"); await recarregar();
+  for (const r of TELAS_CONFORTO) { await pagina(r); await esperar(200); await parado(); const x = await js(JS_CONTRASTE); if (x.length) throw new Error('texto difícil de ler no escuro em ' + r + ': ' + x.join('; ')); }
 });
 
 await passo('Nenhum confirm()/alert() nativo no app', async () => {

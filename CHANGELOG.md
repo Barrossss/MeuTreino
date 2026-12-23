@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.0 - 2026-12-23
+Conforto: preferências só deste aparelho, fora dos treinos, da ficha e do backup.
+- Tema claro, escuro ou igual ao celular, em Mais > Aparência e conforto. O padrão continua o escuro.
+
 ## 0.26.0 - 2026-12-23
 - Quem usa pelo navegador do celular, sem instalar, vê em Hoje como instalar (iPhone, Android ou navegador de dentro de outro app), com o motivo: o celular pode apagar os dados. Some quando instalado e dá para dispensar por 7 dias.
 - Ajuda dentro do app, em Mais: perguntas por assunto, com busca, sem internet. Um teste confere se os botões citados existem.
