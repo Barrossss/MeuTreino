@@ -7,7 +7,7 @@ Conforto: preferências só deste aparelho, fora dos treinos, da ficha e do back
 - Tamanho do texto: normal, grande ou maior, somado ao do celular.
 - Vibração curta ao marcar uma série (Android; segue o ajuste de som e vibração).
 - Na tela do dia, com o treino em andamento, a hora prevista para acabar.
-- Tocar na animação do exercício mostra ela grande.
+- Tocar na animação do exercício abre ela numa folha, com "Chegar mais perto" (quase o dobro do tamanho; arraste para ver o resto).
 - Tocar na aba em que já se está volta ao topo da tela.
 - O cabeçalho com o "voltar" acompanha a rolagem nas telas internas.
 - Deslizar na animação passa para o exercício anterior ou o próximo.

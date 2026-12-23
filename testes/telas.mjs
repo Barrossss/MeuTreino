@@ -1582,7 +1582,8 @@ await passo('Tocar na aba atual volta ao topo sem trocar de tela', async () => {
 });
 
 await passo('Tocar na animação amplia; fechar volta ao exercício', async () => {
-  await seed([]); await recarregar(); await pagina('#/dia/dia-1'); await ate(tem('button', 'Concluir treino'), 'dia'); await tocar('a.ex-link'); await ate('document.querySelector(".deslizavel")', 'exercício'); const h0 = await js('location.hash'); await tocar('.deslizavel'); await ate('document.querySelector("#folha.aberta .anim-grande img")', 'ampliada'); await esperar(400); await foto('c-ampliada'); await tocar('#folha button', 'Fechar'); await folhaFechada(); if (await js('location.hash') !== h0) throw new Error('trocou de tela');
+  await seed([]); await recarregar(); await pagina('#/dia/dia-1'); await ate(tem('button', 'Concluir treino'), 'dia'); await tocar('a.ex-link'); await ate('document.querySelector(".deslizavel")', 'exercício'); const h0 = await js('location.hash'); await tocar('.deslizavel'); await ate('document.querySelector("#folha.aberta .anim-grande img")', 'ampliada'); await esperar(400); await foto('c-ampliada');
+  const larg = () => js('(() => { const q = document.querySelector(".anim-grande .anim"), i = q.querySelector("img"); return { img: i.getBoundingClientRect().width / q.clientWidth, rola: q.scrollWidth > q.clientWidth + 50, meio: q.scrollLeft > 20 }; })()'); await tocar('#anim-perto'); const z = await larg(); if (z.img < 1.7 || !z.rola || !z.meio) throw new Error('não chegou perto: ' + JSON.stringify(z)); await foto('c-perto'); await tocar('.anim-grande .anim'); const n = await larg(); if (n.img > 1 || n.rola) throw new Error('não voltou: ' + JSON.stringify(n)); await tocar('#folha button', 'Fechar'); await folhaFechada(); if (await js('location.hash') !== h0) throw new Error('trocou de tela');
 });
 
 await passo('Hora prevista para acabar aparece com o treino em andamento', async () => {

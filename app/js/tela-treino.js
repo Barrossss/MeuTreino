@@ -288,7 +288,16 @@ export function painelCronometro(e) {
 }
 
 /** Animação grande numa folha, para ver o movimento de perto. */
-function ampliarAnimacao(e) { if (e.anim) montarFolha(e.nome, h('div', { class: 'anim-grande' }, quadroAnimacao(e.anim)), h('button', { class: 'grande', onclick: fecharFolha }, 'Fechar')); }
+function ampliarAnimacao(e) {
+  if (!e.anim) return;
+  const quadro = quadroAnimacao(e.anim), caixa = h('div', { class: 'anim-grande' }, quadro), botao = h('button', { class: 'sec grande', type: 'button', id: 'anim-perto', 'aria-pressed': 'false' }, 'Chegar mais perto');
+  const alternar = () => {
+    const perto = caixa.classList.toggle('perto'); botao.textContent = perto ? 'Ver inteira' : 'Chegar mais perto'; botao.setAttribute('aria-pressed', String(perto));
+    quadro.scrollTo(perto ? { left: (quadro.scrollWidth - quadro.clientWidth) / 2, top: (quadro.scrollHeight - quadro.clientHeight) / 2 } : { left: 0, top: 0 });
+  };
+  quadro.addEventListener('click', alternar); botao.addEventListener('click', alternar); caixa.append(botao);
+  montarFolha(e.nome, caixa, h('button', { class: 'grande', onclick: fecharFolha }, 'Fechar'));
+}
 /** Um toque amplia. Deslizar o dedo na animação passa para o exercício anterior ou o próximo (os mesmos botões do alto). */
 function deslizavel(quadro, aoTocar) {
   let x0 = null, y0 = 0; quadro.classList.add('deslizavel');
