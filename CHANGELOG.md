@@ -5,6 +5,7 @@ Conforto: preferências só deste aparelho, fora dos treinos, da ficha e do back
 - Tema claro, escuro ou igual ao celular, em Mais > Aparência e conforto. O padrão continua o escuro.
 - Cor de destaque: laranja (padrão), azul, verde, rosa, roxo ou dourado. A imagem de compartilhar continua laranja.
 - Tamanho do texto: normal, grande ou maior, somado ao do celular.
+- Na tela do dia, com o treino em andamento, a hora prevista para acabar.
 - Tocar na animação do exercício mostra ela grande.
 - Tocar na aba em que já se está volta ao topo da tela.
 - O cabeçalho com o "voltar" acompanha a rolagem nas telas internas.

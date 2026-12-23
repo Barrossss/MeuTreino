@@ -1583,6 +1583,10 @@ await passo('Tocar na animação amplia; fechar volta ao exercício', async () =
   await seed([]); await recarregar(); await pagina('#/dia/dia-1'); await ate(tem('button', 'Concluir treino'), 'dia'); await tocar('a.ex-link'); await ate('document.querySelector(".deslizavel")', 'exercício'); const h0 = await js('location.hash'); await tocar('.deslizavel'); await ate('document.querySelector("#folha.aberta .anim-grande img")', 'ampliada'); await esperar(400); await foto('c-ampliada'); await tocar('#folha button', 'Fechar'); await folhaFechada(); if (await js('location.hash') !== h0) throw new Error('trocou de tela');
 });
 
+await passo('Hora prevista para acabar aparece com o treino em andamento', async () => {
+  await seed([]); await recarregar(); await pagina('#/dia/dia-1'); await ate('document.querySelector("#dia-feitas")', 'dia'); if (await js(tem('#dia-feitas', 'Termina'))) throw new Error('antes de começar não mostra'); await tocar('a.ex-link'); await ate('document.querySelector(".serie")', 'exercício'); await tocar('.serie'); await pagina('#/dia/dia-1'); await ate('/Termina por volta das \\d\\d:\\d\\d/.test(document.querySelector("#dia-feitas")?.innerText || "")', 'hora prevista'); await parado(); await foto('c-termino');
+});
+
 await passo('Nenhum confirm()/alert() nativo no app', async () => {
   const src = fs.readdirSync(new URL('../app/js/', import.meta.url)).map((f) => fs.readFileSync(new URL('../app/js/' + f, import.meta.url), 'utf8')).join('\n').split('\n').filter((l) => !l.trim().startsWith('//'));
   const achou = src.filter((l) => /(^|[^.\w])(confirm|alert|prompt)\s*\(|window\.(confirm|alert|prompt)\b/.test(l.replace(/\/\/.*$/, '')));

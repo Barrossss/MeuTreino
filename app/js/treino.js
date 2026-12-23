@@ -75,6 +75,13 @@ export function fichaEmTexto(estado) {
   return ['Minha ficha de treino', ...(estado.treinos || []).map(dia), ...(temPar ? ['A1 e A2: faça os dois seguidos e descanse no fim.'] : [])].join('\n\n').replace(/\u00a0/g, ' ');
 }
 
+/** "Termina por volta das 19:40": início do treino mais o tempo previsto, de 5 em 5 minutos. Sem previsão, ou se a hora já passou: "". */
+export function textoTermino(iniciadoEm, minutos, agora = new Date()) {
+  const t = Date.parse(iniciadoEm); if (!minutos || !Number.isFinite(t)) return '';
+  const fim = new Date(Math.round((t + minutos * 60000) / 300000) * 300000); if (fim <= agora) return '';
+  return `Termina por volta das ${String(fim.getHours()).padStart(2, '0')}:${String(fim.getMinutes()).padStart(2, '0')}`;
+}
+
 // ---------- aquecimento ----------
 const FATORES = { 1: [0.5], 2: [0.4, 0.7], 3: [0.4, 0.6, 0.8] };
 /** Cargas sugeridas para as séries de aquecimento, em kg inteiros, crescentes, a partir da carga do treino. Sem carga (ou leve demais para dividir): lista vazia. */

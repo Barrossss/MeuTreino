@@ -24,7 +24,7 @@ export function telaDia(r) {
   tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/' }, ico('voltar'), 'Início')),
     h('div', { class: 'cab-dia' }, h('div', { class: 'tempo-total', role: 'timer', 'aria-label': 'Tempo de treino' }, ico('relogio'), h('b', { id: 'tempo-total' }, '00:00')), h('h1', {}, t.nome), h('p', { class: 'sub' }, t.descricao),
       h('div', { class: 'mudo' }, resumoDoDia(t0)),
-      barra(p.feitas, p.total, 'dia-' + t.id), h('div', { class: 'mudo' }, `${p.feitas} de ${p.total} séries feitas`)));
+      barra(p.feitas, p.total, 'dia-' + t.id), h('div', { class: 'mudo', id: 'dia-feitas' }, [`${p.feitas} de ${p.total} séries feitas`, p.feitas && p.feitas < p.total ? T.textoTermino(s.iniciadoEm, T.minutosPrevistos(t0, estado.historico)) : ''].filter(Boolean).join(' · '))));
   iniciarTempoTotal(s.iniciadoEm);
   if (t.exercicios.length && p.feitas < p.total) tela.append(h('a', { class: 'btn sec grande', id: 'ir-guiado', style: 'margin:2px 0 12px', href: '#/guiado/' + encodeURIComponent(t0.id) }, ico('play'), p.feitas ? 'Continuar no modo guiado' : 'Treino guiado'));
   for (const g of L.agruparTreino(t.exercicios)) {
