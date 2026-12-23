@@ -292,3 +292,104 @@ export const camera = (alvo, dist, az, el, fov = 30) => ({
   alvo, fov,
 });
 export { M };
+
+// ---------- mão segurando uma empunhadura redonda ----------
+const DEDOS = ['index', 'middle', 'ring', 'pinky'];
+// medidas da mão (em repouso): comprimento da palma, lado da palma e espessuras
+function medirMao(b, prep, l) {
+  b.reset();
+  const h = b.wp('hand_' + l), m = b.wp('middle_01_' + l);
+  const sinal = (() => {                       // para que lado aponta a palma no produto indicador x mínimo
+    const n = b.wp('index_01_' + l).sub(h).cross(b.wp('pinky_01_' + l).sub(h));
+    return n.dot(b.wp('thumb_01_' + l).sub(h)) >= 0 ? 1 : -1;
+  })();
+  const f = m.clone().sub(h).normalize();
+  const n = b.wp('index_01_' + l).sub(h).cross(b.wp('pinky_01_' + l).sub(h)).multiplyScalar(sinal);
+  n.addScaledVector(f, -n.dot(f)).normalize();
+  const geo = prep.corpo.geometry, sk = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+  const nomes = prep.corpo.skeleton.bones.map((x) => x.name);
+  const peso = (i, nome) => { let w = 0; const j = nomes.indexOf(nome); for (let k = 0; k < 4; k++) if (sk.getComponent(i, k) === j) w += sw.getComponent(i, k); return w; };
+  const meio = h.clone().lerp(m, 0.7), a2 = b.wp('middle_02_' + l), a3 = b.wp('middle_03_' + l), eixo2 = a3.clone().sub(a2).normalize();
+  let palma = 0.01; const raios = [];
+  const p = v();
+  for (let i = 0; i < geo.attributes.position.count; i++) {
+    const wm = peso(i, 'hand_' + l), wd = peso(i, 'middle_02_' + l);
+    if (wm < 0.4 && wd < 0.7) continue;
+    prep.corpo.getVertexPosition(i, p).applyMatrix4(prep.corpo.matrixWorld);
+    const d = p.clone().sub(meio);
+    if (wm >= 0.4 && Math.abs(d.dot(f)) < 0.014 && d.clone().addScaledVector(n, -d.dot(n)).length() < 0.02) palma = Math.max(palma, d.dot(n));
+    if (wd >= 0.7) { const r = p.clone().sub(a2); r.addScaledVector(eixo2, -r.dot(eixo2)); raios.push(r.length()); }
+  }
+  raios.sort((x, y) => x - y);
+  return { sinal, Lh: h.distanceTo(m), palma, dedo: raios[Math.floor(raios.length / 2)] || 0.009 };
+}
+
+// põe o braço e a mão `l` segurando a empunhadura: a palma encosta nela, o punho fica reto e os dedos e o
+// polegar dão a volta. centro = ponto do eixo no meio da mão; eixo = direção da empunhadura; raio;
+// palmaPara = para onde a palma olha (aproximado); polo = para onde dobra o cotovelo; dir0 = direção inicial da mão.
+export function empunhar(b, prep, l, { centro, eixo, raio, palmaPara, polo, dir0, reto = 1 }) {
+  if (!prep.maos) prep.maos = {};
+  const med = prep.maos[l];
+  if (!med) throw new Error('chame prepararMaos antes de empunhar');
+  const a = eixo.clone().normalize();
+  const perp = (x) => x.clone().addScaledVector(a, -x.dot(a));
+  let d = dir0.clone().normalize(), n, punho;
+  const braco0 = [b.bones['upperarm_' + l].quaternion.clone(), b.bones['lowerarm_' + l].quaternion.clone()];
+  for (let i = 0; i < 5; i++) {
+    n = a.clone().cross(perp(d)).normalize();
+    n.addScaledVector(d, -n.dot(d)).normalize();
+    if (n.dot(palmaPara) < 0) n.negate();
+    const no = centro.clone().addScaledVector(n, -(raio + med.palma)).addScaledVector(d, 0.012);   // nós dos dedos
+    punho = no.addScaledVector(d, -med.Lh);
+    b.bones['upperarm_' + l].quaternion.copy(braco0[0]);
+    b.bones['lowerarm_' + l].quaternion.copy(braco0[1]);
+    b.bones['upperarm_' + l].updateWorldMatrix(true, true);
+    b.braco(l, punho, polo);
+    const ante = b.wp('hand_' + l).sub(b.wp('lowerarm_' + l)).normalize();
+    d = d.lerp(dir0.clone().normalize().lerp(ante, reto).normalize(), 0.7).normalize();
+  }
+  n = a.clone().cross(perp(d)).normalize();
+  n.addScaledVector(d, -n.dot(d)).normalize();
+  if (n.dot(palmaPara) < 0) n.negate();
+
+  // gira a mão: nós dos dedos na direção `d`, palma para `n` (metade do giro fica no antebraço, para não torcer o punho)
+  const atual = () => {
+    const h = b.wp('hand_' + l);
+    const f = b.wp('middle_01_' + l).sub(h).normalize();
+    const m = b.wp('index_01_' + l).sub(h).cross(b.wp('pinky_01_' + l).sub(h)).multiplyScalar(med.sinal);
+    m.addScaledVector(f, -m.dot(f)).normalize();
+    return { f, m };
+  };
+  let c = atual();
+  const q0 = new THREE.Quaternion().setFromUnitVectors(c.f, d);
+  const m1 = c.m.clone().applyQuaternion(q0);
+  const giro = Math.atan2(m1.clone().cross(n).dot(d), m1.dot(n));
+  torcer(b, 'lowerarm_' + l, b.wp('hand_' + l).sub(b.wp('lowerarm_' + l)).normalize(), (giro / DEG) * 0.55);
+  c = atual();
+  const base = (f, m) => new THREE.Matrix4().makeBasis(f, m, f.clone().cross(m));
+  const qd = new THREE.Quaternion().setFromRotationMatrix(base(d, n).multiply(base(c.f, c.m).transpose()));
+  orientar(b, 'hand_' + l, qd.multiply(b.bones['hand_' + l].getWorldQuaternion(new THREE.Quaternion())));
+
+  // dedos em volta da empunhadura
+  const volta = n.clone().negate().cross(d).dot(a) >= 0 ? 1 : -1;
+  const enrolar = (nomes, rw, sentido, limite) => {
+    for (let i = 0; i < 3; i++) {
+      const j = b.wp(nomes[i]), L = j.distanceTo(b.wp(nomes[i + 1]));
+      const rel = j.clone().sub(centro), alt = rel.dot(a);
+      const radial = rel.addScaledVector(a, -alt), r = radial.length();
+      const e1 = radial.normalize(), e2 = a.clone().cross(e1);
+      const cos = Math.max(-1, Math.min(1, (r * r + rw * rw - L * L) / (2 * r * rw)));
+      const delta = Math.min(Math.acos(cos), limite[i] * DEG) * sentido;
+      const alvo = centro.clone().addScaledVector(a, alt).addScaledVector(e1, rw * Math.cos(delta)).addScaledVector(e2, rw * Math.sin(delta));
+      b.aim(nomes[i], nomes[i + 1], alvo);
+    }
+  };
+  for (const f of DEDOS) enrolar([f + '_01_' + l, f + '_02_' + l, f + '_03_' + l, f + '_04_leaf_' + l], raio + med.dedo * 0.8, volta, [110, 95, 80]);
+  enrolar(['thumb_01_' + l, 'thumb_02_' + l, 'thumb_03_' + l, 'thumb_04_leaf_' + l], raio + med.dedo, -volta, [70, 80, 75]);
+  return { punho, d, n };
+}
+export function prepararMaos(b, prep) {
+  prep.maos = { l: medirMao(b, prep, 'l'), r: medirMao(b, prep, 'r') };
+  b.reset();
+  return prep.maos;
+}

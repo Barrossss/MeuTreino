@@ -3,7 +3,7 @@
 // quadril parado no selim e joelho ainda dobrado ~30° no ponto mais baixo.
 import { THREE, DEG, M, v, rbox, box, cyl, between, mesh } from '../base.js';
 import { MC, EX, rotX, prepararCorpo, alturaTornozelo, calcar, quadril, torcer, mao, pintarMasc, tubo, camera,
-  flexaoJoelho, solaMundo, distPlano, folgaBracos } from '../equipamentos-cardio.js';
+  flexaoJoelho, solaMundo, distPlano, folgaBracos, prepararMaos, empunhar } from '../equipamentos-cardio.js';
 
 const CY = 0.34, CZ = 0.10;       // eixo do pedivela
 const VOLTAS = 2;                 // voltas do pedal por volta do WebP
@@ -22,6 +22,7 @@ export function criar({ personagem, id = 'cardio-bicicleta' } = {}) {
       const { scene, wp, aim, medidas } = b;
       b.sombra(2.2, [0, 0.6, 0]);
       const prep = prepararCorpo(b);
+      const maos = prepararMaos(b, prep);
       if (personagem) pintarMasc(b, prep, ['quadriceps']);
       const k = prep.L / 0.876;
       const R = 0.165 * k;                                  // braço do pedivela
@@ -62,7 +63,8 @@ export function criar({ personagem, id = 'cardio-bicicleta' } = {}) {
       const braco = (medidas.braco + medidas.antebraco) / 0.49;
       const ombro = wp('upperarm_l');
       const GX = medidas.ombroX + 0.055;
-      const G = v(GX, ombro.y - 0.355 * braco, ombro.z + 0.345 * braco);
+      const G = v(GX, ombro.y - 0.345 * braco, ombro.z + 0.385 * braco);
+      const RG = 0.018;                                        // raio da empunhadura
 
       // ---- quadro da bicicleta ----
       const maq = new THREE.Group();
@@ -119,20 +121,22 @@ export function criar({ personagem, id = 'cardio-bicicleta' } = {}) {
       const haste = v(0, G.y - 0.065, G.z + 0.045);
       maq.add(tubo([v(0, RY + 0.18, RZ + 0.05), haste], 0.036, M.white));
       maq.add(tubo([haste, v(0, G.y, G.z)], 0.022, M.steel));
-      maq.add(tubo([v(-GX - 0.065, G.y, G.z), v(GX + 0.065, G.y, G.z)], 0.015, M.steel));
+      maq.add(tubo([v(-GX - 0.062, G.y, G.z), v(GX + 0.062, G.y, G.z)], 0.014, M.steel));
       for (const s of [-1, 1]) {
-        const pega = cyl(0.019, 0.11, M.pad, 'x');
+        const pega = cyl(RG, 0.125, M.pad, 'x');
         pega.position.set(s * GX, G.y, G.z);
-        maq.add(pega);
-        maq.add(tubo([v(s * (GX + 0.065), G.y, G.z), v(s * (GX + 0.075), G.y + 0.015, G.z + 0.11), v(s * (GX + 0.070), G.y + 0.07, G.z + 0.17)], 0.016, M.pad));
+        const ponta = cyl(RG + 0.004, 0.014, M.gray, 'x');
+        ponta.position.set(s * (GX + 0.069), G.y, G.z);
+        maq.add(pega, ponta);
       }
+      const PAINEL = v(0, G.y + 0.19, G.z + 0.21);        // à frente, para não tapar as mãos
       const painel = new THREE.Group();
-      painel.position.set(0, G.y + 0.105, G.z + 0.11);
+      painel.position.copy(PAINEL);
       painel.rotation.x = 32 * DEG;
-      painel.add(rbox(0.22, 0.14, 0.045, 0.02, M.white, 0, 0, 0));
-      painel.add(rbox(0.16, 0.09, 0.012, 0.005, MC.tela, 0, 0.005, -0.022));
+      painel.add(rbox(0.19, 0.12, 0.045, 0.02, M.white, 0, 0, 0));
+      painel.add(rbox(0.14, 0.08, 0.012, 0.005, MC.tela, 0, 0.004, -0.022));
       maq.add(painel);
-      maq.add(tubo([v(0, G.y, G.z), v(0, G.y + 0.07, G.z + 0.11)], 0.018, M.gray));
+      maq.add(tubo([haste, v(0, G.y - 0.045, G.z + 0.17), PAINEL.clone().add(v(0, -0.02, 0.02))], 0.017, M.gray));
 
       // ---- pedivelas e pedais ----
       const pecas = [-1, 1].map((s) => {
@@ -184,11 +188,9 @@ export function criar({ personagem, id = 'cardio-bicicleta' } = {}) {
           b.perna(l, tornozeloDe(t, s), v(s * 0.03, 0.2, 1));
           calcar(b, prep, l, a, 0);
 
-          // mãos por cima do guidão
-          const dedos = v(0, -0.42, 1).normalize();
-          const alvo = v(s * GX, G.y + 0.034, G.z - 0.052);
-          b.braco(l, alvo, v(s * 0.55, -1, -0.25));
-          mao(b, l, { dedos, polegar: v(-s, 0, 0), eixo: v(1, 0, 0), giro: 1, curva: [55, 125, 180] });
+          // mãos por cima do guidão, fechadas em volta da empunhadura
+          empunhar(b, prep, l, { centro: v(s * GX, G.y, G.z), eixo: v(1, 0, 0), raio: RG, palmaPara: v(0, -1, -0.3),
+            polo: v(s * 0.55, -1, -0.25), dir0: v(0, -0.45, 0.9) });
         }
         scene.updateMatrixWorld(true);
       };
@@ -202,7 +204,10 @@ export function criar({ personagem, id = 'cardio-bicicleta' } = {}) {
           const piso = eixoPedal(t, s).addScaledVector(n, PEDAL_MEIA);
           const bola = wp('ball_' + l);
           r[l] = { folgaPedal: distPlano(solaMundo(prep, l), piso, n), erro: wp('foot_' + l).distanceTo(tornozeloDe(t, s)),
-            bolaNoPedal: [bola.x - piso.x, bola.z - piso.z], joelho: flexaoJoelho(b, l), punho: wp('hand_' + l).distanceTo(v(s * GX, G.y + 0.034, G.z - 0.052)) };
+            bolaNoPedal: [bola.x - piso.x, bola.z - piso.z], joelho: flexaoJoelho(b, l),
+            punhoDobra: wp('middle_01_' + l).sub(wp('hand_' + l)).angleTo(wp('hand_' + l).sub(wp('lowerarm_' + l))) / DEG,
+            pontaDedo: Math.hypot(wp('middle_04_leaf_' + l).y - G.y, wp('middle_04_leaf_' + l).z - G.z),
+            pontaPolegar: Math.hypot(wp('thumb_04_leaf_' + l).y - G.y, wp('thumb_04_leaf_' + l).z - G.z), maos: maos[l] };
         }
         return r;
       };
