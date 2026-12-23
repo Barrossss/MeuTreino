@@ -125,8 +125,11 @@ test('mover e excluir treino', () => {
 });
 
 test('saudação e limpeza do nome', () => {
-  assert.equal(L.saudacao('Nome de teste'), 'Olá, Nome de teste,');
-  assert.equal(L.saudacao('  Ana   Paula '), 'Olá, Ana Paula,');
+  const as = (h, m = 0) => new Date(2026, 11, 23, h, m);
+  assert.equal(L.saudacao('Nome de teste', as(9)), 'Bom dia, Nome de teste,');
+  assert.equal(L.saudacao('  Ana   Paula ', as(15)), 'Boa tarde, Ana Paula,');
+  assert.deepEqual([[4, 59], [5, 0], [11, 59], [12, 0], [17, 59], [18, 0], [23, 59], [0, 0]].map(([h, m]) => L.saudacao('Ana', as(h, m)).split(',')[0]),
+    ['Boa noite', 'Bom dia', 'Bom dia', 'Boa tarde', 'Boa tarde', 'Boa noite', 'Boa noite', 'Boa noite']);
   assert.equal(L.limparNome('x'.repeat(50)).length, 30);
 });
 

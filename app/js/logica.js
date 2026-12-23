@@ -109,9 +109,10 @@ export function nomeValido(texto) {
   return n || null;
 }
 
-/** Frase de saudação da página inicial (o nome é obrigatório). */
-export function saudacao(nome) {
-  return `Olá, ${limparNome(nome)},`;
+/** Saudação da página inicial pelo horário do aparelho (o nome é obrigatório): das 5 às 11h59 bom dia, das 12 às 17h59 boa tarde, o resto boa noite. */
+export function saudacao(nome, agora = new Date()) {
+  const h = agora.getHours(), periodo = h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite';
+  return `${periodo}, ${limparNome(nome)},`;
 }
 
 /** Id do treino recomendado para a data (regra da semana cadastrada) ou null no descanso. */

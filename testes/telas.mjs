@@ -1821,6 +1821,21 @@ await passo('S28 repetir a última carga: tocar em "Última vez" põe aquela car
   if (!await js(tem('.ex-ultima', 'Última vez')) || await js('!!document.querySelector("button.ultima-vez")')) throw new Error('sem carga não há o que repetir');
 });
 
+await passo('S28 saudação: Hoje diz "Bom dia", "Boa tarde" ou "Boa noite" + nome, e cabe mesmo com nome longo', async () => {
+  await seed([]); await recarregar(); await pagina('#/'); await ate('document.querySelector("#tela h1")', 'hoje');
+  const h = new Date().getHours(), esperada = (hora) => (hora >= 5 && hora < 12 ? 'Bom dia' : hora >= 12 && hora < 18 ? 'Boa tarde' : 'Boa noite');
+  const titulo = () => js('document.querySelector("#tela h1").textContent');
+  if (await titulo() !== `${esperada(h)}, Ana,` && await titulo() !== `${esperada(new Date().getHours())}, Ana,`) throw new Error('saudação: ' + await titulo());
+  // com o relógio do navegador mudado, a saudação acompanha
+  for (const [hora, texto] of [[8, 'Bom dia'], [14, 'Boa tarde'], [21, 'Boa noite']]) {
+    await js(`(() => { window.__Data ??= Date; const Real = window.__Data; window.Date = class extends Real { constructor(...a) { super(...a); } getHours() { return ${hora}; } }; return 0; })()`);
+    await pagina('#/mais'); await ate('document.querySelector("#ferias")', 'mais'); await pagina('#/'); await ate(tem('#tela h1', texto), texto);
+    await foto(`s28-saudacao-${hora}h`);
+  }
+  await js('window.Date = window.__Data; 0');
+  await alterar(`(e) => { e.nome = 'Maximiliana Alburquerquezinha'; }`); await recarregar(); await tamanhoTela(375, 667); await pagina('#/'); await ate(tem('#tela h1', 'Alburquerquezinha'), 'nome longo'); await semVazar('#tela', 'Hoje em 375 com nome longo'); await foto('s28-saudacao-nome-longo'); await tamanhoTela(430, 932); await esperar(200);
+});
+
 await passo('Nenhum confirm()/alert() nativo no app', async () => {
   const src = fs.readdirSync(new URL('../app/js/', import.meta.url)).map((f) => fs.readFileSync(new URL('../app/js/' + f, import.meta.url), 'utf8')).join('\n').split('\n').filter((l) => !l.trim().startsWith('//'));
   const achou = src.filter((l) => /(^|[^.\w])(confirm|alert|prompt)\s*\(|window\.(confirm|alert|prompt)\b/.test(l.replace(/\/\/.*$/, '')));
