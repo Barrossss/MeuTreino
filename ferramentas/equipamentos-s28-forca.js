@@ -65,8 +65,8 @@ export function marcar(b, regioes) {
           const t = ao(canela[l]);
           m = Math.max(m, sstep(0.3, 0.8, pPerna(i)) * sstep(0.25, -0.30, nor.z) * sstep(-0.04, 0.08, t) * sstep(0.72, 0.52, t));
         } else if (r === 'abdomen') {
-          m = Math.max(m, sstep(0.2, 0.6, pTronco(i)) * sstep(0.25, 0.7, nor.z) * sstep(cintura - 0.09, cintura - 0.03, p.y)
-            * sstep(costela + 0.02, costela - 0.06, p.y) * sstep(0.15, 0.10, Math.abs(p.x)));
+          m = Math.max(m, sstep(0.2, 0.6, pTronco(i)) * sstep(0.2, 0.65, nor.z) * sstep(cintura - 0.09, cintura - 0.03, p.y)
+            * sstep(costela + 0.05, costela - 0.03, p.y) * sstep(0.16, 0.11, Math.abs(p.x)));
         }
       }
       q[i] = m;
