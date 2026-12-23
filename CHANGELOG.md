@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.0 - 2026-12-23
+- "Pôr no calendário do celular", em Fichas: cria um arquivo de calendário (.ics) com um evento por semana para cada dia de treino, no horário e com o aviso escolhidos, e os exercícios do dia. Sem servidor, conta ou custo. Não leva nome, carga nem histórico.
+- Exercícios sem carga (abdominal, barra fixa) têm evolução pela soma das repetições, e o Histórico mostra "20 + 18 + 15 reps". Vale para treinos feitos a partir da 0.16.0, que guarda as repetições.
+
 ## 0.24.0 - 2026-12-23
 - "Montar uma ficha", em Fichas: escolhe quantos dias (2 a 5), a divisão, o tempo e o músculo a priorizar, e o app distribui os exercícios da Biblioteca. Dá para trocar ou tirar cada um antes de usar. Mostra o tempo previsto e as séries por músculo na semana.
 - Usar substitui a ficha (com cópia de segurança e "Desfazer") ou adiciona como novos dias. A carga já vem com a da última vez.

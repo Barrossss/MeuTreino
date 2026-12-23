@@ -1,6 +1,6 @@
 # Manual do MeuTreino
 
-Vale para a versão 0.24.0. O número da sua versão aparece em **Mais → Sobre o app**.
+Vale para a versão 0.25.0. O número da sua versão aparece em **Mais → Sobre o app**.
 
 ## Seus dados
 Tudo fica **só no seu iPhone**: fichas, histórico, peso, notas e nome. Nada vai para a internet. O app guarda sozinho uma cópia por dia, mas ela também fica no aparelho. A única proteção contra perder o iPhone ou apagar o app é o **backup em arquivo** (veja em *Mais*). Salve um de vez em quando.
@@ -52,7 +52,7 @@ Duração, séries, volume (carga × repetições somadas), recordes, conquistas
 - **Conquistas**: medalhas por treinos, semanas seguidas, volume, recordes e constância.
 
 ## Fichas
-- **Treino de cada dia**: escolha o treino de cada dia da semana.
+- **Treino de cada dia**: escolha o treino de cada dia da semana. **Pôr no calendário do celular** cria lembretes no Calendário, no horário que você escolher.
 - Toque num treino para editar. Segure e arraste para mudar a ordem, ou use as setas.
 - **+ Novo exercício** cria do zero. **+ Da biblioteca** traz exercícios prontos, com animação e explicação; busque pelo nome ou filtre pelo músculo.
 - Em **Editar** você muda séries, repetições, carga, descanso e aquecimento, e pode **Fazer junto com o próximo** (supersérie) ou **Copiar para outro dia**.

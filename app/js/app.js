@@ -12,10 +12,11 @@ import * as G from './guiado.js';
 import * as CP from './copias.js';
 import * as AN from './analises.js';
 import * as MO from './montador.js';
+import * as AG from './agenda.js';
 
 const CHAVE = 'meutreino:v1';
 const CHAVE_BACKUP = 'meutreino:ultimo-backup'; // AAAA-MM-DD do último backup exportado (fora do estado: o esquema não muda)
-const VERSAO_APP = '0.24.0'; // mostrada em Mais > Sobre
+const VERSAO_APP = '0.25.0'; // mostrada em Mais > Sobre
 const CHAVE_BACKUP_EM = 'meutreino:ultimo-backup-em'; // instante (ISO) do último backup: separa o que é novo depois dele
 const CHAVE_CARTAO = 'meutreino:cartao-backup-dispensado'; // AAAA-MM-DD em que o cartão de Hoje foi dispensado (some por 3 dias)
 const CHAVE_COPIA = 'meutreino-copia-atualizacao'; // última cópia de segurança feita antes de atualizar (só uma)
@@ -665,15 +666,16 @@ async function compartilharTreino(reg) {
   if (!blob) { avisar('Não consegui gerar a imagem.'); return; }
   await compartilharImagem(blob, `meutreino-${reg.data}.png`, 'Meu treino');
 }
-async function compartilharImagem(blob, nome, titulo) {
-  const arq = new File([blob], nome, { type: 'image/png' });
+const compartilharImagem = (blob, nome, titulo) => entregarArquivo(new File([blob], nome, { type: 'image/png' }), titulo, 'Imagem baixada.');
+/** Entrega um arquivo pela folha de compartilhar do celular ou, sem ela, baixando. */
+async function entregarArquivo(arq, titulo, baixado) {
   try {
     if (navigator.canShare?.({ files: [arq] })) { await navigator.share({ files: [arq], title: titulo }); return; }
   } catch (e) { if (e.name === 'AbortError') return; }
   const url = URL.createObjectURL(arq);
-  const a = h('a', { href: url, download: nome }); document.body.append(a); a.click(); a.remove();
+  const a = h('a', { href: url, download: arq.name }); document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
-  avisar('Imagem baixada.');
+  avisar(baixado);
 }
 
 
@@ -1133,7 +1135,7 @@ function cartaoDoHistorico(reg) {
 // Um exercício do treino no Histórico: toca e abre a evolução dele. Sem carga nem tempo registrado não há o que mostrar, então fica só o texto.
 function linhaDoHistorico(e) {
   const corpo = h('span', { class: 'cresce' }, h('b', {}, e.nome), h('small', {}, L.textoDoRegistro(e)));
-  if (L.valorDoRegistro(e) === null) return h('div', { class: 'reg-ex' }, corpo);
+  if (L.valorDoRegistro(e) === null && L.repsSemCarga(e) === null) return h('div', { class: 'reg-ex' }, corpo);
   return h('a', { class: 'reg-ex', href: '#/evolucao/' + encodeURIComponent(e.nome), 'aria-label': `Ver evolução de ${e.nome}`, onclick: () => { guardarRolagem(); detalheDoHistorico = true; } }, corpo, ico('seta'));
 }
 
@@ -1271,7 +1273,7 @@ function grafico(dados) {
   const x = (f) => ml + f * (W - ml - mr);
   const y = (v) => mt + (H - mt - mb) * (1 - (v - escala.min) / (escala.max - escala.min));
   const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'graf', role: 'img', 'aria-label': dados.rotuloGrafico || 'Gráfico da carga ao longo do tempo' });
-  svg.append(sv('defs', {}), sv('text', { x: 4, y: 11, class: 'g-eixo' }, dados.tipo === 'tempo' ? 's' : 'kg'));
+  svg.append(sv('defs', {}), sv('text', { x: 4, y: 11, class: 'g-eixo' }, dados.tipo === 'tempo' ? 's' : dados.tipo === 'soma-reps' ? 'reps' : 'kg'));
   svg.firstChild.innerHTML = '<linearGradient id="g-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F79443" stop-opacity=".38"/><stop offset="1" stop-color="#F79443" stop-opacity="0"/></linearGradient>';
   for (const v of escala.ticks) {
     svg.append(sv('line', { x1: ml, x2: W - mr, y1: y(v), y2: y(v), class: 'g-grade' }), sv('text', { x: ml - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'g-eixo' }, L.numeroBR(v)));
@@ -1379,14 +1381,14 @@ function abrirMetaCarga(nome) {
 const voltarDoDetalhe = () => (detalheDoHistorico ? h('a', { class: 'btn sec mini', href: '#/historico' }, ico('voltar'), 'Histórico') : h('a', { class: 'btn sec mini', href: '#/evolucao' }, ico('voltar'), 'Evolução'));
 function telaEvolucaoExercicio(nome) {
   if (FO.treinosDoExercicio(estado.historico, nome).some((t) => t.forca !== null)) return telaDetalheForca(nome);
-  const d = L.dadosGrafico(estado.historico, nome);
+  const comCarga = L.dadosGrafico(estado.historico, nome), d = comCarga.pontos.length ? comCarga : L.dadosGraficoReps(estado.historico, nome); // sem carga: evolui em repetições
   tela.append(h('div', { class: 'topo' }, voltarDoDetalhe()), h('h1', { class: 'h1-menor' }, nome));
   if (!d.pontos.length) { tela.append(h('div', { class: 'vazio' }, 'Sem cargas registradas para este exercício.')); return; }
   tela.append(h('div', { class: 'graf-caixa' }, grafico(d)));
   if (d.pontos.length === 1) tela.append(h('p', { class: 'mudo centro graf-aviso' }, 'Treine mais vezes para ver a evolução'));
-  else tela.append(h('p', { class: 'mudo centro graf-aviso' }, 'Toque num ponto para ver a data e a carga.'));
+  else tela.append(h('p', { class: 'mudo centro graf-aviso' }, d.tipo === 'soma-reps' ? 'Repetições somadas em cada treino. Toque num ponto para ver.' : 'Toque num ponto para ver a data e a carga.'));
   const dado = (rot, val, sub) => h('div', { class: 'card dado' }, h('div', { class: 'valor' }, val), h('div', { class: 'mudo' }, rot), sub ? h('div', { class: 'mudo pequeno' }, sub) : null);
-  tela.append(h('div', { class: 'dados tres' }, dado(d.tipo === 'tempo' ? 'Tempo atual' : 'Carga atual', L.formatarValor(d.atual, d.tipo)),
+  tela.append(h('div', { class: 'dados tres' }, dado(d.tipo === 'tempo' ? 'Tempo atual' : d.tipo === 'soma-reps' ? 'Último treino' : 'Carga atual', L.formatarValor(d.atual, d.tipo)),
     dado('Recorde', L.formatarValor(d.recorde.carga, d.tipo), L.dataCurta(d.recorde.data)),
     dado('Desde o início', d.pontos.length > 1 ? L.formatarVariacao(d.variacao, d.tipo) : '—')));
   tela.append(h('h2', {}, 'Registros'));
@@ -1397,13 +1399,14 @@ function telaEvolucao(r, alvo = tela, comRecordes = false) {
   const pesoAtual = estado.peso?.length ? L.formatarCarga(estado.peso[estado.peso.length - 1].kg) : null;
   alvo.append(h('a', { class: 'card linha', id: 'link-peso', href: '#/peso' }, h('div', { class: 'cresce' }, h('div', { class: 'nome' }, 'Peso corporal'), h('div', { class: 'mudo' }, pesoAtual ? `Último registro: ${pesoAtual}` : 'Opcional. Fica só neste aparelho.')), ico('seta')));
   if (comRecordes) blocoRecordes(alvo);
-  const lista = L.exerciciosNoHistorico(estado.historico);
-  if (!lista.length) { alvo.append(h('div', { class: 'vazio' }, 'Conclua treinos anotando a carga para ver o gráfico aqui.')); return; }
+  const lista = L.exerciciosNoHistorico(estado.historico), semCarga = L.exerciciosSemCarga(estado.historico);
+  if (!lista.length && !semCarga.length) { alvo.append(h('div', { class: 'vazio' }, 'Conclua treinos anotando a carga para ver o gráfico aqui.')); return; }
   for (const it of lista) {
     const ev = L.evolucao(estado.historico, it.nome);
     alvo.append(h('a', { class: 'card linha', href: '#/evolucao/' + encodeURIComponent(it.nome) },
       h('div', { class: 'cresce' }, h('div', { class: 'nome' }, it.nome), h('div', { class: 'mudo' }, `${it.n} registro${it.n > 1 ? 's' : ''}${estado.metas?.[it.nome] ? ` · meta ${L.formatarCarga(estado.metas[it.nome])}` : ''}`)), h('b', {}, L.formatarValor(ev.ultimo, ev.tipo)), ico('seta')));
   }
+  for (const it of semCarga) alvo.append(h('a', { class: 'card linha', href: '#/evolucao/' + encodeURIComponent(it.nome) }, h('div', { class: 'cresce' }, h('div', { class: 'nome' }, it.nome), h('div', { class: 'mudo' }, `${it.n} ${it.n === 1 ? 'treino' : 'treinos'} · sem carga`)), h('b', {}, `${it.ultimo} reps`), ico('seta')));
 }
 
 // ---------- Recordes ----------
@@ -1523,6 +1526,7 @@ function telaFichas(r) {
     h('select', { 'aria-label': nome, onchange: (e) => { estado.semana[d] = e.target.value || null; salvar(); avisar('Semana salva.'); } },
       h('option', { value: '' }, 'Descanso'),
       estado.treinos.map((t) => h('option', { value: t.id, selected: estado.semana[d] === t.id }, t.nome))))));
+  if (AG.diasComTreino(estado.semana, estado.treinos)) tela.append(h('button', { class: 'sec grande', id: 'por-calendario', onclick: abrirAgenda }, ico('calendario'), 'Pôr no calendário do celular'));
   tela.append(h('h2', {}, 'Treinos'));
   estado.treinos.forEach((t, i) => tela.append(h('div', { class: 'card linha' },
     h('a', { class: 'cresce', href: '#/fichas/' + encodeURIComponent(t.id), style: 'color:inherit;text-decoration:none;min-height:44px;display:flex;flex-direction:column;justify-content:center' }, h('div', { class: 'nome' }, t.nome), h('div', { class: 'mudo' }, `${t.descricao} · ${t.exercicios.length} exercícios`)),
@@ -1533,6 +1537,17 @@ function telaFichas(r) {
     h('a', { class: 'btn sec grande', id: 'montar-ficha', style: 'margin-top:12px', href: '#/montar-ficha' }, 'Montar uma ficha'),
     h('button', { class: 'sec grande', id: 'compartilhar-ficha', style: 'margin-top:12px', onclick: () => ir(['compartilhar-ficha']) }, ico('compartilhar'), 'Compartilhar ficha'),
     h('button', { class: 'sec grande', id: 'trocar-ficha', style: 'margin-top:12px', onclick: () => trocarDeFicha() }, ico('troca'), `Trocar para a ficha ${L.outraFicha(estado.config.ficha) === 'masculina' ? 'masculina' : 'feminina'}`));
+}
+// Lembretes de treino pelo Calendário do celular: um arquivo .ics com um evento por semana em cada dia da ficha.
+const CHAVE_AGENDA = 'meutreino:agenda';
+function abrirAgenda() {
+  const [horaAntes, avisoAntes] = (lerLS(CHAVE_AGENDA) || '').split('|'), turno = AN.habitos(estado.historico).turno;
+  const hora = h('select', { class: 'sel-fino', id: 'ag-hora' }, AG.HORARIOS.map((x) => h('option', { value: x }, x))), aviso = h('select', { class: 'sel-fino', id: 'ag-aviso' }, AG.AVISOS.map(([n, t]) => h('option', { value: String(n) }, t)));
+  hora.value = AG.HORARIOS.includes(horaAntes) ? horaAntes : { Manhã: '07:00', Tarde: '15:00' }[turno] || '18:00'; aviso.value = AG.AVISOS.some(([n]) => String(n) === avisoAntes) ? avisoAntes : '30';
+  montarFolha('Pôr no calendário', [h('p', { class: 'mudo' }, `O celular avisa nos dias de treino: ${AG.diasComTreino(estado.semana, estado.treinos)}. Cada evento se repete toda semana, com os exercícios do dia.`),
+    h('div', { class: 'grade' }, h('div', {}, h('label', { for: 'ag-hora' }, 'Horário do treino'), hora), h('div', {}, h('label', { for: 'ag-aviso' }, 'Avisar'), aviso)),
+    h('p', { class: 'mudo', style: 'margin-top:12px' }, 'O app cria um arquivo de calendário; escolha o Calendário para abrir e adicionar. Mudou a ficha ou o horário? Apague os eventos antigos no Calendário e gere de novo.')],
+  h('button', { class: 'grande', id: 'ag-gerar', onclick: () => { gravarLS(CHAVE_AGENDA, `${hora.value}|${aviso.value}`); entregarArquivo(new File([AG.gerarIcs(estado, { hora: hora.value, aviso: Number(aviso.value) })], AG.nomeArquivoIcs(), { type: 'text/calendar' }), 'Meus treinos no calendário', 'Arquivo de calendário baixado.'); } }, 'Criar lembretes'));
 }
 // Troca a ficha em uso: confirma, guarda a cópia de segurança (a mesma de "Restaurar" em Mais) e só então troca. Histórico, peso e configurações ficam.
 async function trocarDeFicha() {
@@ -2080,7 +2095,7 @@ function abrirTecnica(e) {
   montarFolha('Como fazer: ' + e.nome, corpo, h('button', { class: 'grande', onclick: fecharFolha }, 'Entendi'));
 }
 async function apagarTudo() {
-  for (const k of [CHAVE, CHAVE_COPIA, CHAVE_DESCARTADOS, CHAVE_BACKUP, CHAVE_BACKUP_EM, CHAVE_CARTAO, CHAVE_BARRA]) localStorage.removeItem(k); // apagar tudo apaga também as cópias e as preferências
+  for (const k of [CHAVE, CHAVE_COPIA, CHAVE_DESCARTADOS, CHAVE_BACKUP, CHAVE_BACKUP_EM, CHAVE_CARTAO, CHAVE_BARRA, CHAVE_AGENDA]) localStorage.removeItem(k); // apagar tudo apaga também as cópias e as preferências
   if (!(await CP.apagarCopias())) console.warn('Cópias automáticas não puderam ser apagadas');
   try { desc = null; tickDescanso(); } catch { /* sem cronômetro */ }
   estado = await estadoNovo();

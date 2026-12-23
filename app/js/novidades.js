@@ -1,5 +1,9 @@
 // "O que há de novo": aparece no aviso depois de atualizar e em Mais > Sobre o app. Texto para quem usa, sem termo técnico.
 export const NOVIDADES = [
+  { versao: '0.25.0', itens: [
+    'Seus treinos no Calendário do celular, com aviso na hora que você escolher.',
+    'Evolução dos exercícios sem carga, como o abdominal, pelas repetições.',
+  ] },
   { versao: '0.24.0', itens: [
     'Montar uma ficha: diga quantos dias treina, o tempo e o músculo que quer priorizar, e o app arruma os exercícios.',
   ] },

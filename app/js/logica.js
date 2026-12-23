@@ -394,10 +394,17 @@ export function resumoSeries(series) {
   const { carga, reps } = series[0], n = series.length === 1 ? '1 série' : `${series.length} séries`;
   return `${n} · ${carga !== null && reps ? `${formatarCarga(carga)} × ${reps}` : umaSerie(series[0])}`;
 }
-/** Uma linha do Histórico: "3/3 séries · 40 kg", ou as séries uma a uma quando não foram iguais. */
+/** Repetições somadas de um exercício feito sem carga (abdominal, barra fixa); null se teve carga, é por tempo, ou o registro é antigo e não guardou as repetições. */
+export function repsSemCarga(e) {
+  if (!e || e.tipo === 'tempo' || !Array.isArray(e.porSerie)) return null;
+  const s = seriesDoExercicio(e), n = s.reduce((t, x) => t + x.reps, 0);
+  return n > 0 && s.every((x) => !(x.carga > 0)) ? n : null;
+}
+/** Uma linha do Histórico: "3/3 séries · 40 kg", ou as séries uma a uma quando não foram iguais; sem carga, as repetições. */
 export function textoDoRegistro(e) {
   const s = seriesDoExercicio(e), feitas = `${e.seriesFeitas}/${e.seriesTotal} séries`;
   if (e.tipo === 'tempo') return `${feitas} · ${formatarValor(e.tempo, 'tempo')}`;
+  if (repsSemCarga(e) !== null) return `${feitas} · ${s.map((x) => x.reps || '—').join(' + ')} reps`;
   return s.length && !seriesIguais(s) ? `${feitas} · ${resumoSeries(s)}` : `${feitas} · ${formatarCarga(e.carga)}`;
 }
 
@@ -505,7 +512,7 @@ export function evolucao(historico, nome) {
 /** "45 s" para exercícios por tempo, "42,5 kg" para os outros. */
 export function formatarValor(v, tipo) {
   if (v === null || v === undefined || v === '') return '—';
-  return tipo === 'tempo' ? `${Math.round(v)} s` : formatarCarga(v);
+  return tipo === 'tempo' ? `${Math.round(v)} s` : tipo === 'soma-reps' ? `${Math.round(v)} reps` : formatarCarga(v);
 }
 
 // ---------- Backup ----------
@@ -898,6 +905,7 @@ export function numeroBR(n) { return numeroParaCampo(n); }
 
 /** "+2,5 kg", "−1 kg" ou "0 kg". */
 export function formatarVariacao(v, tipo = 'reps') {
+  if (tipo === 'soma-reps') return v === 0 ? 'igual' : `${v > 0 ? '+' : '−'}${Math.abs(v)} reps`;
   const un = tipo === 'tempo' ? '\u00a0s' : '\u00a0kg';
   if (v === null || v === undefined) return '—';
   if (v === 0) return '0' + un;
@@ -933,6 +941,17 @@ const diaDaSemana = (n) => mod(n + 4, 7);
 const segundaDe = (n) => n - mod(n + 3, 7);
 
 /** Soma meses a (ano, mês 0-11): vira o ano sozinho. */
+/** Exercícios feitos sem carga: [{ nome, n (treinos), ultimo (reps somadas) }], por nome. Quem já teve carga em algum treino aparece só na evolução de carga. */
+export function exerciciosSemCarga(historico) {
+  const com = new Set(exerciciosNoHistorico(historico).map((x) => x.nome)), m = new Map();
+  for (const r of historicoOrdenado(historico)) for (const e of r.exercicios || []) { const n = repsSemCarga(e); if (n === null || com.has(e.nome)) continue; const x = m.get(e.nome); if (x) x.n++; else m.set(e.nome, { nome: e.nome, n: 1, ultimo: n }); }
+  return [...m.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
+}
+/** Os dados do gráfico (como dadosGrafico) para um exercício sem carga: a soma das repetições em cada treino. */
+export function dadosGraficoReps(historico, nome) {
+  const h = historico.map((r) => ({ ...r, exercicios: (r.exercicios || []).filter((e) => e.nome === nome && repsSemCarga(e) !== null).map((e) => ({ nome, carga: repsSemCarga(e) })) }));
+  return { ...dadosGrafico(h, nome), tipo: 'soma-reps' };
+}
 export function somarMes(ano, mes, delta) {
   const t = ano * 12 + mes + delta;
   return { ano: Math.floor(t / 12), mes: mod(t, 12) };
