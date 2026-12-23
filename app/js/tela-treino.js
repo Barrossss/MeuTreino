@@ -3,11 +3,12 @@ import * as CQ from './conquistas.js';
 import * as CP from './copias.js';
 import * as L from './logica.js';
 import * as ME from './metas.js';
+import * as MU from './musculos.js';
 import * as T from './treino.js';
 import { CHAVE_BACKUP, abrirSessao, audio, avisar, avisarDesfazer, barra, bip, dataBonita, definirDirPedida, definirEstado, desfazerTreino, estado, fecharDescanso, guardarAgora, h, ico, iniciarDescanso, ir, irSemHistorico, lerLS, limparSessaoVelha, pedirTrocaDeTreino, redesenhar, resumoDoDia, salvar, tela, ultimaBarra } from './app.js';
 import { linhaSerie } from './tela-editar.js';
 import { miniaturaAnim, telaBiblioteca } from './tela-fichas.js';
-import { abrirTecnica, confirmarFolha, fecharFolha, montarFolha, salvarBackup, tecnicas } from './tela-mais.js';
+import { abrirTecnica, confirmarFolha, fecharFolha, gruposMusc, montarFolha, salvarBackup, tecnicas } from './tela-mais.js';
 import { cartaoNovaConquista, linhaDoHistorico } from './tela-progresso.js';
 
 // outros módulos só enxergam estas variáveis; para trocar o valor, usam estas funções
@@ -58,22 +59,26 @@ function cartaoDoDia(t0, e, rotulo, s) {
       h('span', { class: 'chip' }, completo ? [ico('check'), 'feito'] : `${feitas}/${marcas.length}`)),
     botaoTirar || botaoTroca, acoes.length ? h('div', { class: 'ex-dia-acoes' }, acoes) : null);
 }
-// Folha "Trocar hoje": os outros exercícios da ficha do dia e as animações conhecidas. Vale só para este treino.
+// Folha "Trocar hoje": primeiro os do mesmo músculo, depois os da ficha do dia e os outros. Vale só para este treino.
 export function abrirTroca(t0, ex) {
-  const op = L.opcoesDeTroca(t0, ex.id, estado.config.ficha);
+  const musculoDe = (x) => { const g = MU.gruposDoExercicio(x, gruposMusc).principal; return g === MU.OUTROS ? null : g; };
+  const op = L.opcoesDeTroca(t0, ex.id, estado.config.ficha, musculoDe);
   const escolher = (novo) => {
     fecharFolha();
     const r = L.trocarExercicioHoje(estado.sessao, ex.id, novo);
     if (!r.trocou) { avisar('Só dá para trocar antes de marcar séries.'); return; }
     estado.sessao = r.sessao; salvar(); avisar('Trocado só por hoje. A ficha não mudou.'); redesenhar();
   };
-  const opcao = (id, nome, novo) => h('button', { type: 'button', class: 'op-anim', onclick: () => escolher(novo) }, miniaturaAnim(id), h('span', {}, nome));
-  const animacoes = op.animacoes.filter((a) => !op.daFicha.some((x) => x.anim === a.id));
+  const opcao = (o) => {
+    const novo = o.catalogo ? { nome: o.nome, anim: o.id, tipo: o.id === 'prancha' ? 'tempo' : 'reps', tempo: L.TEMPO_PADRAO }
+      : { nome: o.nome, anim: o.anim, tipo: o.tipo, tempo: o.tempo, reps: o.reps };
+    const usada = L.ultimaVez(estado.historico, o.nome)?.carga ?? null;
+    return h('button', { type: 'button', class: 'op-anim', onclick: () => escolher({ ...novo, carga: L.cargaDaTroca(estado.historico, o.nome, o.catalogo ? null : o.carga) }) },
+      miniaturaAnim(novo.anim), h('span', {}, o.nome), usada !== null ? h('small', { class: 'op-carga' }, `Última: ${L.formatarCarga(usada)}`) : null);
+  };
+  const grupo = (titulo, lista) => (lista.length ? [h('h3', {}, titulo), h('div', { class: 'grade-anim' }, lista.map(opcao))] : []);
   montarFolha('Trocar hoje', [h('p', { class: 'mudo' }, `No lugar de "${ex.nomeDaFicha || ex.nome}", só neste treino. A ficha continua igual e o histórico guarda o que você fez.`),
-    op.daFicha.length ? h('h3', {}, 'Da ficha de hoje') : null,
-    op.daFicha.length ? h('div', { class: 'grade-anim' }, op.daFicha.map((o) => opcao(o.anim, o.nome, { nome: o.nome, anim: o.anim, tipo: o.tipo, tempo: o.tempo, reps: o.reps, carga: o.carga }))) : null,
-    h('h3', {}, 'Outros exercícios'),
-    h('div', { class: 'grade-anim' }, animacoes.map((a) => opcao(a.id, a.nome, { nome: a.nome, anim: a.id, tipo: a.id === 'prancha' ? 'tempo' : 'reps', tempo: L.TEMPO_PADRAO, carga: null })))],
+    ...grupo('Mesmo músculo', op.mesmoMusculo), ...grupo('Da ficha de hoje', op.daFicha), ...grupo('Outros exercícios', op.animacoes.map((a) => ({ ...a, catalogo: true })))],
   h('button', { class: 'sec grande', onclick: fecharFolha }, 'Cancelar'));
 }
 // Cronômetro total: calculado por Date.now(), só roda com a tela do treino aberta.

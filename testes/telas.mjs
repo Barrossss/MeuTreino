@@ -136,7 +136,7 @@ const conferirNomes = async (onde) => { let l = []; try { l = await js(JS_SEM_NO
 const PAINEL_PARADO = '!(document.querySelector("#descanso")?.getAnimations() || []).some((a) => a.transitionProperty === "transform" && a.playState !== "finished")';
 const conferirEspaco = async (onde) => { await conferirNomes(onde); try { await ate(PAINEL_PARADO, 'painel de descanso parado', 2000); } catch { /* mede assim mesmo */ } let l = []; try { l = await js(JS_COLADOS); } catch { return; } for (const t of l || []) if (!colados.has(t)) colados.set(t, onde + ' ' + String(await js('location.hash')).slice(0, 40)); };
 const resultados = [];
-// PARTE=1 a 10: roda só uma parte dos passos (cada parte recria os dados de que precisa). testes/telas-paralelo.mjs roda todas ao mesmo tempo.
+// PARTE=1 a 11: roda só uma parte dos passos (cada parte recria os dados de que precisa). testes/telas-paralelo.mjs roda todas ao mesmo tempo.
 let bloco = 1;
 async function passo(nome, fn) {
   if (process.env.PARTE && process.env.PARTE !== String(bloco) && !nome.startsWith('1ª abertura: pede') && !nome.startsWith('Nenhum ')) return;
@@ -1588,6 +1588,48 @@ await passo('Hora prevista para acabar aparece com o treino em andamento', async
 await passo('Vibração curta ao marcar, e nenhuma com som e vibração desligados', async () => {
   await seed([]); await recarregar(); await js("window.__vib = []; navigator.vibrate = (x) => { window.__vib.push(x); return true; }; 0"); await pagina('#/dia/dia-1'); await ate(tem('button', 'Concluir treino'), 'dia'); await tocar('a.ex-link'); await ate('document.querySelector(".serie")', 'exercício'); await tocar('.serie'); if (await js('JSON.stringify(window.__vib)') !== '[25]') throw new Error(await js('JSON.stringify(window.__vib)'));
   await seed([], 'e.config.som = false;'); await recarregar(); await js("window.__vib = []; navigator.vibrate = (x) => { window.__vib.push(x); return true; }; 0"); await ate('document.querySelector("#tela").children.length', 'app'); await pagina('#/dia/dia-1'); await ate(tem('button', 'Concluir treino'), 'dia'); await tocar('a.ex-link'); await ate('document.querySelector(".serie")', 'exercício'); await tocar('.serie'); if (await js('window.__vib.length')) throw new Error('vibrou desligado');
+});
+
+bloco = 11;
+// ===================== Sprint 28 (0.28.0): academia cheia, férias e volta =====================
+// o mesmo teste de contraste, numa parte qualquer da página (a folha fica fora do #tela)
+const contrasteDe = (sel) => js(JS_CONTRASTE.replace("document.querySelector('#tela')", `document.querySelector('${sel}')`));
+/** Abre a tela (preparar) nos dois temas, cobra o contraste e tira a foto; volta ao tema escuro de sempre. */
+const nosDoisTemas = async (nome, preparar, sel = '#tela') => {
+  for (const tema of ['claro', 'escuro']) {
+    await conforto({ tema }); await recarregar(); await preparar(); await esperar(250); await parado();
+    const ruins = await contrasteDe(sel); if (ruins.length) throw new Error(`texto difícil de ler em ${nome} (${tema}): ${ruins.join('; ')}`);
+    await foto(`s28-${nome}-${tema}`);
+  }
+  await js("localStorage.removeItem('meutreino:conforto'); 0");
+};
+/** Nada vaza na largura da tela (ou da folha). */
+const semVazar = async (sel, onde) => { const v = await js(`[...document.querySelectorAll('${sel} button, ${sel} a.btn, ${sel} select, ${sel} input, ${sel} h1, ${sel} h2, ${sel} h3, ${sel} .card')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && !e.closest('.pilulas') && (b.right > innerWidth + 1 || b.left < -1); }).map((e) => (e.id || e.className) + ' ' + e.textContent.slice(0, 20)).slice(0, 4).join('; ')`); if (v) throw new Error(`vaza em ${onde}: ${v}`); };
+/** Um treino inventado com os exercícios dados: [[nome, carga], ...]. */
+const treinoDe = (id, data, itens) => `{ id: '${id}', data: '${data}', treinoId: 'dia-1', treinoNome: 'Dia 1', concluidoEm: '${data}T10:50:00.000Z', iniciadoEm: '${data}T10:00:00.000Z', exercicios: [${itens.map(([nome, carga]) => `{ exId: 'x-${id}', nome: '${nome}', carga: ${carga}, seriesFeitas: 3, seriesTotal: 3, reps: '10-12' }`).join(',')}] }`;
+const titulosDaFolha = () => js('[...document.querySelectorAll("#folha .folha-corpo h3")].map((x) => x.textContent).join("|")');
+await passo('S28 máquina ocupada: "Trocar hoje" mostra o mesmo músculo primeiro, com a última carga, e a troca já entra com ela (dia e guiado)', async () => {
+  await seed([treinoDe('m1', diasAtras(2), [['Cadeira extensora', 35], ['Stiff com barra', 24]])]); await recarregar();
+  const abrir = async () => { await pagina('#/dia/dia-1'); await ate('document.querySelector(".troca-hoje")', 'botão trocar'); await tocar('.troca-hoje'); await ate('document.querySelector("#folha.aberta .grade-anim")', 'folha trocar hoje'); await esperar(300); };
+  await nosDoisTemas('trocar-hoje', abrir, '#folha'); await recarregar(); await abrir();
+  if (await titulosDaFolha() !== 'Mesmo músculo|Da ficha de hoje|Outros exercícios') throw new Error('grupos: ' + await titulosDaFolha());
+  const mesmo = await js('[...document.querySelector("#folha .grade-anim").querySelectorAll(".op-anim > span:not(.mini-anim)")].map((x) => x.textContent).join("|")');
+  if (!mesmo.startsWith('Agachamento no smith|Cadeira extensora|Passada/afundo com halteres')) throw new Error('mesmo músculo: ' + mesmo);
+  const nomes = await js('[...document.querySelectorAll("#folha .op-anim > span:not(.mini-anim)")].map((x) => x.textContent)');
+  if (new Set(nomes).size !== nomes.length) throw new Error('exercício repetido entre os grupos: ' + nomes.join());
+  if (!await js(tem('#folha .op-anim', 'Última: 35')) || !await js(tem('#folha .op-anim', 'Última: 24')) || await js('document.querySelectorAll("#folha .op-carga").length') !== 2) throw new Error('última carga só em quem já foi feito');
+  await tamanhoTela(375, 667); await esperar(200); await semVazar('#folha', 'folha em 375'); await foto('s28-trocar-hoje'); await tamanhoTela(430, 932); await esperar(200);
+  await tocar('#folha .op-anim', 'Cadeira extensora'); await folhaFechada();
+  let e = await estadoLS(); const id = e.treinos[0].exercicios[0].id;
+  if (e.sessao.cargas[id] !== 35) throw new Error('entrou sem a última carga: ' + e.sessao.cargas[id]);
+  await ate(tem('.ex-dia', '35\u00a0kg'), 'carga no cartão do dia');
+  // no guiado: trocar por um de outro dia, sem carga na ficha, mas com histórico
+  await pagina('#/guiado/dia-1'); await ate('document.querySelector("#g-trocar")', 'trocar no guiado'); await tocar('#g-trocar'); await ate('document.querySelector("#folha.aberta .grade-anim")', 'folha no guiado'); await esperar(300);
+  await tocar('#folha .op-anim', 'Stiff com barra'); await folhaFechada(); await ate(tem('#g-nome', 'Stiff com barra'), 'trocado no guiado');
+  if (await js('document.querySelector("#carga").value') !== '24') throw new Error('guiado sem a última carga: ' + await js('document.querySelector("#carga").value'));
+  // sem histórico, continua vazia
+  await tocar('#g-trocar'); await ate('document.querySelector("#folha.aberta .grade-anim")', 'folha de novo'); await esperar(300); await tocar('#folha .op-anim', 'Mesa flexora'); await folhaFechada();
+  if (await js('document.querySelector("#carga").value') !== '') throw new Error('sem histórico deveria vir vazia');
 });
 
 await passo('Nenhum confirm()/alert() nativo no app', async () => {

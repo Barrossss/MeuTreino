@@ -255,11 +255,26 @@ export function tirarExtra(sessao, exId) {
   return s;
 }
 
-/** Exercício que entra no lugar: as opções da ficha do dia (menos ele mesmo) e as animações conhecidas. */
-export function opcoesDeTroca(treino, exId, ficha = 'feminina') {
+/**
+ * Exercício que entra no lugar, em três grupos sem repetir entre eles: os do mesmo músculo, as opções da ficha do dia (menos ele mesmo)
+ * e as animações conhecidas. `musculoDe(exercicio)` diz o músculo principal; sem ela, ou sem músculo conhecido, `mesmoMusculo` fica vazio
+ * e a ordem é a de sempre. Em `mesmoMusculo`, os do catálogo vêm marcados com `catalogo: true` (neles `id` é o da animação).
+ */
+export function opcoesDeTroca(treino, exId, ficha = 'feminina', musculoDe = null) {
   const atual = treino.exercicios.find((e) => e.id === exId);
   const daFicha = treino.exercicios.filter((e) => e.id !== exId && e.nome !== atual?.nome);
-  return { daFicha, animacoes: (ficha === 'masculina' ? ANIMACOES_MASC : ANIMACOES).filter((a) => !(a.nome === atual?.nome)) };
+  const animacoes = (ficha === 'masculina' ? ANIMACOES_MASC : ANIMACOES).filter((a) => a.nome !== atual?.nome && !daFicha.some((x) => x.anim === a.id || x.nome === a.nome));
+  const alvo = (atual && musculoDe?.(atual)) || null;
+  const doAlvo = (e) => !!alvo && musculoDe(e) === alvo, doCatalogo = (a) => doAlvo({ anim: a.id, nome: a.nome });
+  return {
+    mesmoMusculo: [...daFicha.filter(doAlvo), ...animacoes.filter(doCatalogo).map((a) => ({ ...a, catalogo: true }))],
+    daFicha: daFicha.filter((e) => !doAlvo(e)),
+    animacoes: animacoes.filter((a) => !doCatalogo(a)),
+  };
+}
+/** Carga com que o exercício entra na troca: a última usada nele (pelo nome); sem histórico, a da ficha (se for dela) ou nenhuma. */
+export function cargaDaTroca(historico, nome, cargaDaFicha = null) {
+  return ultimaVez(historico, nome)?.carga ?? cargaDaFicha;
 }
 
 /** Troca o exercício do lugar exId só neste treino. Só vale enquanto o lugar não tem séries marcadas. Devolve { sessao, trocou }. */
