@@ -31,6 +31,6 @@ test('usa a animação da ficha em uso, a última carga, o descanso maior nos ex
 });
 test('trocar pega outro do mesmo músculo que não está no dia; sem outro, não muda; tirar não esvazia o dia', () => {
   let f = MO.montarFicha({ dias: 3, divisao: 'abc', tamanho: 'normal', foco: '' }, cat); const antes = nomes(f)[0], g = MO.trocarNoDia(f, 0, 0, cat), depois = nomes(g)[0]; assert.notEqual(depois[0], antes[0]); assert.deepEqual(depois.slice(1), antes.slice(1)); assert.equal(cat.find((e) => e.nome === depois[0]).grupo[0], 'Quadríceps'); assert.deepEqual(nomes(f)[0], antes, 'não altera a original');
-  const c = MO.montarFicha({ dias: 5, divisao: 'abcde', tamanho: 'normal', foco: '' }, cat), i = c.treinos[2].exercicios.findIndex((e) => e.nome.startsWith('Remada')); assert.equal(MO.podeTrocarNoDia(c, 2, i, cat), false, 'já tem as 3 costas'); assert.equal(MO.trocarNoDia(c, 9, 0, cat), c);
+  const c = MO.montarFicha({ dias: 5, divisao: 'abcde', tamanho: 'normal', foco: '' }, cat), i = c.treinos[2].exercicios.findIndex((e) => e.nome.startsWith('Remada')); const tres = cat.filter((e) => e.id !== 'puxada-triangulo'); assert.equal(MO.podeTrocarNoDia(c, 2, i, tres), false, 'já tem as 3 costas'); assert.equal(MO.podeTrocarNoDia(c, 2, i, cat), true, 'com a puxada com triângulo há uma quarta'); assert.equal(MO.trocarNoDia(c, 9, 0, cat), c);
   while (f.treinos[0].exercicios.length > 1) f = MO.tirarDoDia(f, 0, 0); assert.equal(MO.tirarDoDia(f, 0, 0), f);
 });

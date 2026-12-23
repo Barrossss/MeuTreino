@@ -669,6 +669,8 @@ export function duplicarTreino(estado, id) {
 
 /** Animações que existem em app/animacoes e em dados/como-fazer.json (mesmos ids). */
 export const ANIMACOES = [
+  ['cadeira-flexora', 'Cadeira flexora'], ['rosca-direta-halteres', 'Rosca direta com halteres'], ['triceps-testa', 'Tríceps testa'],
+  ['panturrilha-leg-press', 'Panturrilha no leg press'], ['elevacao-pernas', 'Elevação de pernas'], ['puxada-triangulo', 'Puxada com triângulo'],
   ['abdominal-solo', 'Abdominal no solo'], ['abducao-maquina', 'Abdução na máquina'], ['afundo-halteres', 'Passada/afundo com halteres'],
   ['agachamento-smith', 'Agachamento no smith'], ['agachamento-sumo', 'Agachamento sumô com halter'], ['biceps-polia', 'Bíceps na polia com barra W'],
   ['cadeira-extensora', 'Cadeira extensora'], ['coice-maquina', 'Coice na máquina'], ['elevacao-frontal', 'Elevação frontal unilateral com halteres'],
@@ -680,6 +682,8 @@ export const ANIMACOES = [
 
 /** Animações da ficha masculina (app/animacoes/masc; ids com prefixo "masc/"). Só os nomes: o texto está em dados/como-fazer.json. */
 export const ANIMACOES_MASC = [
+  ['cadeira-flexora', 'Cadeira flexora'], ['rosca-direta-halteres', 'Rosca direta com halteres'], ['triceps-testa', 'Tríceps testa'],
+  ['panturrilha-leg-press', 'Panturrilha no leg press'], ['elevacao-pernas', 'Elevação de pernas'], ['puxada-triangulo', 'Puxada com triângulo'],
   ['agachamento-hack', 'Agachamento no hack'], ['crossover-polia-alta', 'Crossover polia alta'], ['crossover-polia-baixa', 'Crossover polia baixa'],
   ['crucifixo-invertido', 'Crucifixo invertido'], ['desenvolvimento-halteres', 'Desenvolvimento com halteres'], ['elevacao-frontal', 'Elevação frontal'],
   ['elevacao-lateral', 'Elevação lateral'], ['encolhimento-halteres', 'Encolhimento com halteres'], ['leg-press-45', 'Leg press 45°'],

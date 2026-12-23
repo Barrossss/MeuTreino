@@ -266,6 +266,60 @@
    "equipamento": "Polia",
    "series": 3,
    "reps": "10-12"
+  },
+  {
+   "id": "cadeira-flexora",
+   "nome": "Cadeira flexora",
+   "anim": "cadeira-flexora",
+   "animMasc": "masc/cadeira-flexora",
+   "equipamento": "Máquina",
+   "series": 3,
+   "reps": "10-12"
+  },
+  {
+   "id": "rosca-direta-halteres",
+   "nome": "Rosca direta com halteres",
+   "anim": "rosca-direta-halteres",
+   "animMasc": "masc/rosca-direta-halteres",
+   "equipamento": "Halteres",
+   "series": 3,
+   "reps": "10-12"
+  },
+  {
+   "id": "triceps-testa",
+   "nome": "Tríceps testa",
+   "anim": "triceps-testa",
+   "animMasc": "masc/triceps-testa",
+   "equipamento": "Barra",
+   "series": 3,
+   "reps": "10-12"
+  },
+  {
+   "id": "panturrilha-leg-press",
+   "nome": "Panturrilha no leg press",
+   "anim": "panturrilha-leg-press",
+   "animMasc": "masc/panturrilha-leg-press",
+   "equipamento": "Máquina",
+   "series": 4,
+   "reps": "12-15"
+  },
+  {
+   "id": "elevacao-pernas",
+   "nome": "Elevação de pernas",
+   "anim": "elevacao-pernas",
+   "animMasc": "masc/elevacao-pernas",
+   "equipamento": "Peso do corpo",
+   "series": 3,
+   "reps": "12-15"
+  },
+  {
+   "id": "puxada-triangulo",
+   "nome": "Puxada com triângulo",
+   "anim": "puxada-triangulo",
+   "animMasc": "masc/puxada-triangulo",
+   "equipamento": "Polia",
+   "series": 3,
+   "reps": "10-12"
   }
  ]
 }

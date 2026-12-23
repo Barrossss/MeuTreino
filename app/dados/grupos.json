@@ -1,6 +1,18 @@
 {
   "grupos": ["Peito", "Costas", "Ombro", "Bíceps", "Tríceps", "Quadríceps", "Posterior", "Glúteo", "Panturrilha", "Abdome"],
   "exercicios": {
+    "cadeira-flexora": { "p": "Posterior" },
+    "rosca-direta-halteres": { "p": "Bíceps" },
+    "triceps-testa": { "p": "Tríceps" },
+    "panturrilha-leg-press": { "p": "Panturrilha" },
+    "elevacao-pernas": { "p": "Abdome" },
+    "puxada-triangulo": { "p": "Costas", "s": ["Bíceps"] },
+    "masc/cadeira-flexora": { "p": "Posterior" },
+    "masc/rosca-direta-halteres": { "p": "Bíceps" },
+    "masc/triceps-testa": { "p": "Tríceps" },
+    "masc/panturrilha-leg-press": { "p": "Panturrilha" },
+    "masc/elevacao-pernas": { "p": "Abdome" },
+    "masc/puxada-triangulo": { "p": "Costas", "s": ["Bíceps"] },
     "abdominal-solo": { "p": "Abdome" },
     "prancha": { "p": "Abdome" },
     "abducao-maquina": { "p": "Glúteo" },

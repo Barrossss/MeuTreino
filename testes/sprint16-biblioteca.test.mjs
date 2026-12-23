@@ -29,7 +29,7 @@ test('catálogo: cobre toda animação do app, menos remada-articulada', () => {
   const todas = [...L.ANIMACOES, ...L.ANIMACOES_MASC].map((a) => a.id).filter((id) => !id.includes('remada-articulada'));
   const usadas = new Set(cat.flatMap((e) => [e.anim, e.animMasc].filter(Boolean)));
   assert.deepEqual(todas.filter((id) => !usadas.has(id)), []);
-  assert.equal(cat.filter((e) => e.animMasc).length, 9);
+  assert.equal(cat.filter((e) => e.animMasc).length, 15);
 });
 test('animDaFicha: feminina usa anim, masculina usa animMasc quando existe', () => {
   const dupla = cat.find((e) => e.id === 'leg-press-45'), soMasc = cat.find((e) => e.id === 'voador'), soFem = cat.find((e) => e.id === 'prancha');

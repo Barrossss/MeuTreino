@@ -7,6 +7,7 @@ Academia cheia, férias e volta. O esquema de dados continua 3; os campos novos 
 - Férias, em Mais: marque o período de pausa. As semanas pausadas não quebram nem aumentam a sequência, Hoje mostra "Em pausa até", o calendário marca os dias. "Voltar agora", editar e apagar, com "Desfazer".
 - Cardio: esteira, bicicleta, elíptico, escada, caminhada ou outro, com minutos e distância opcional, no resumo do fim do treino ou no Histórico (também com data passada). Aparece no Histórico, nas Análises (minutos por semana) e no backup. Não conta como treino, volume, recorde, músculo, conquista nem meta.
 - Cardio com animação: ao registrar ou editar aparece a do aparelho escolhido e, na lista, a miniatura (ficha masculina usa a de `masc/`). Só quando o arquivo existe (`app/dados/cardio.json`, escrito por `ferramentas/gerar-miniaturas.mjs`); "Outro" não tem.
+- Seis exercícios novos na Biblioteca, com animação feminina e masculina, "Como fazer?" e músculos: cadeira flexora, rosca direta com halteres, tríceps testa, panturrilha no leg press, elevação de pernas e puxada com triângulo.
 - Biblioteca volta na mesma busca, filtro e rolagem (só enquanto o app está aberto).
 - "Última vez" na tela do exercício é tocável e repete a carga.
 - Saudação pelo horário em Hoje: bom dia, boa tarde ou boa noite.

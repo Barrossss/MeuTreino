@@ -118,7 +118,7 @@ test('trocar hoje: vale só para o treino em andamento; a ficha não muda; o his
   let s = L.iniciarSessao(base.treinos[0]);
   const op = L.opcoesDeTroca(base.treinos[0], 'a');
   assert.deepEqual(op.daFicha.map((e) => e.nome), ['Extensora']);
-  assert.equal(op.animacoes.length, L.ANIMACOES.length - 1); assert.equal(L.ANIMACOES.length, 21); // 0.28.0: a extensora da ficha não se repete entre os outros
+  assert.equal(op.animacoes.length, L.ANIMACOES.length - 1); assert.equal(L.ANIMACOES.length, 27); // 0.28.0: a extensora da ficha não se repete entre os outros
   const r = L.trocarExercicioHoje(s, 'a', { nome: 'Agachamento no smith', anim: 'agachamento-smith', carga: null });
   assert.equal(r.trocou, true); s = r.sessao;
   const ef = L.treinoEfetivo(base.treinos[0], s);

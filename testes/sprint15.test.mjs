@@ -36,9 +36,9 @@ test('ficha masculina: elevação lateral + frontal em supersérie (A1/A2) e ros
   assert.match(s.treinos[0].exercicios[5].nota, /Alternada/);
 });
 
-test('como-fazer.json: os 20 masc/ têm as 5 seções e batem com as animações da pasta (menos a remada articulada, tirada da ficha)', () => {
+test('como-fazer.json: os 26 masc/ têm as 5 seções e batem com as animações da pasta (menos a remada articulada, tirada da ficha)', () => {
   const chaves = Object.keys(guia).filter((k) => k.startsWith('masc/')).sort();
-  assert.equal(chaves.length, 20);
+  assert.equal(chaves.length, 26);
   assert.deepEqual(chaves, L.ANIMACOES_MASC.map((a) => a.id).sort());
   const arquivos = readdirSync(new URL('../app/animacoes/masc/', import.meta.url)).filter((f) => f.endsWith('.webp') && !f.startsWith('cardio-')).map((f) => 'masc/' + f.replace('.webp', '')).filter((k) => k !== 'masc/remada-articulada').sort(); // o arquivo fica na pasta até a sessão principal decidir apagar
   assert.deepEqual(chaves, arquivos);

@@ -63,9 +63,9 @@ test('excluirTreino: histórico intacto, semana limpa, sessão limpa e nunca o �
   assert.equal(L.excluirTreino(u, u.treinos[0].id), u);
 });
 
-test('animações: as 21 ids batem com a pasta de animações e com o Como fazer?', () => {
+test('animações: as 27 ids batem com a pasta de animações e com o Como fazer?', () => {
   const ids = L.ANIMACOES.map((a) => a.id).sort();
-  assert.equal(ids.length, 21);
+  assert.equal(ids.length, 27);
   assert.ok(L.ANIMACOES.every((a) => a.nome));
   const arquivos = readdirSync(new URL('../app/animacoes/', import.meta.url)).filter((f) => f.endsWith('.webp') && !f.startsWith('cardio-')).map((f) => f.replace('.webp', '')).sort(); // as de cardio não são exercício (testes/sprint28.test.mjs)
   assert.deepEqual(ids, arquivos);
