@@ -284,16 +284,21 @@ function pintarCron() {
   const botao = document.getElementById('cron-botao');
   if (botao) { botao.replaceChildren(ico(cron.inicio ? 'pausa' : 'play'), cron.inicio ? 'Pausar' : fim ? 'Reiniciar' : cron.base > 0 ? 'Continuar' : 'Iniciar'); }
   const msg = document.getElementById('cron-msg');
-  if (msg) msg.textContent = fim ? 'Tempo! Toque na série para marcar.' : `Alvo: ${cron.alvo} s`;
+  if (msg) msg.textContent = fim ? (el.closest('.cron.grande') ? 'Tempo!' : 'Tempo! Toque na série para marcar.') : `Alvo: ${cron.alvo} s`;
 }
 setInterval(() => { if (cron && cron.inicio) pintarCron(); }, 200);
 
-export function painelCronometro(e) {
-  const c = cronDoExercicio(e);
-  return h('div', { class: 'cron', role: 'group', 'aria-label': 'Cronômetro do exercício' },
+/** marcar = conclui a série pela tela cheia, sem precisar diminuir antes (null se não há série por fazer). */
+export function painelCronometro(e, marcar = null) {
+  const c = cronDoExercicio(e), ampliar = h('button', { class: 'cron-ampliar', type: 'button', 'aria-label': 'Ver o cronômetro em tela cheia' }, ico('ampliar'));
+  const painel = h('div', { class: 'cron', role: 'group', 'aria-label': 'Cronômetro do exercício' },
     h('b', { id: 'cron-tempo', role: 'timer', 'aria-label': 'Tempo restante' }, L.formatarRelogio(Math.max(0, Math.ceil(c.alvo - cronDecorrido(c))))),
     h('div', { class: 'cron-lado' }, h('span', { id: 'cron-msg', class: 'mudo' }, `Alvo: ${c.alvo} s`),
-      h('button', { id: 'cron-botao', class: 'cron-botao', type: 'button', onclick: cronAlternar }, ico('play'), 'Iniciar')));
+      h('button', { id: 'cron-botao', class: 'cron-botao', type: 'button', onclick: cronAlternar }, ico('play'), 'Iniciar'),
+      marcar ? h('button', { class: 'cron-feito', type: 'button', onclick: marcar }, ico('check'), 'Série feita') : null), ampliar);
+  const mudar = () => { const g = painel.classList.toggle('grande'); ampliar.setAttribute('aria-label', g ? 'Diminuir o cronômetro' : 'Ver o cronômetro em tela cheia'); ampliar.replaceChildren(ico(g ? 'baixo' : 'ampliar'), g ? 'Diminuir' : ''); };
+  ampliar.addEventListener('click', mudar); painel.querySelector('#cron-tempo').addEventListener('click', mudar);
+  return painel;
 }
 
 /** Animação grande numa folha, para ver o movimento de perto. */
@@ -388,7 +393,7 @@ export function telaExercicio(r) {
     linhaFeitas, // acima dos círculos: o painel de descanso cobre os círculos, e é no descanso que se corrige a série
     h('div', { class: 'series', role: 'group', 'aria-label': 'Séries (toque ao terminar cada uma)' }, botoesSerie));
   const iniciarBtn = h('button', { class: (tempo ? 'sec ' : '') + 'ex-descanso' + (umaMao ? '-dock' : ''), onclick: () => iniciarDescanso(eFicha.descanso) }, `Iniciar descanso (${eFicha.descanso} s)`);
-  const painelCron = tempo ? painelCronometro(e) : null;
+  const falta = marcas.indexOf(false), painelCron = tempo ? painelCronometro(e, falta >= 0 ? () => marcarSerie(falta) : null) : null;
   const sub = [rotulo ? `Supersérie ${rotulo}` : null, `${e.series} séries × ${tempo ? e.tempo + ' s' : e.reps}`].filter(Boolean).join(' · ');
   const dock = umaMao ? h('div', { class: 'ex-dock' }, grupoSeries, h('div', { class: 'dock-botoes' }, vizinho(-1, 'voltar', 'Exercício anterior'), iniciarBtn, vizinho(1, 'seta', 'Próximo exercício'))) : null;
   tela.append(

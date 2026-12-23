@@ -2010,6 +2010,18 @@ await passo('Hoje: com treino em andamento, um toque leva direto à próxima sé
   await semVazar('#tela', 'Hoje com atalho'); await tocar('#proxima-serie'); await ate(`document.querySelector(".ex-titulo")?.textContent === ${JSON.stringify(nome)}`, 'abriu o exercício'); await tocar('.topo a', 'Voltar'); await ate('document.querySelector(".ex-link")', 'Voltar leva ao dia');
 });
 
+await passo('Prancha: cronômetro em tela cheia, conta até o fim e marca a série dali (exercício e guiado)', async () => {
+  const prancha = "const x = e.treinos[0].exercicios[0]; Object.assign(x, { nome: 'Prancha', anim: 'prancha', tipo: 'tempo', tempo: 3, carga: null, series: 2, aquecimento: 0 }); e.config.som = false; e.sessao = null;";
+  await comecarDia1(prancha); await tocar('.ex-link', 'Prancha'); await ate('document.querySelector(".cron-ampliar")', 'cronômetro'); await foto('c29-cron-pequeno'); await tocar('.cron-ampliar'); await ate('document.querySelector(".cron.grande")', 'tela cheia'); await esperar(300);
+  const m = () => js('(() => { const r = document.querySelector(".cron").getBoundingClientRect(), topo = document.elementFromPoint(innerWidth / 2, innerHeight - 20); return { cobre: r.top <= 0 && r.left <= 0 && r.right >= innerWidth && r.bottom >= innerHeight && !!topo.closest(".cron"), alto: document.querySelector("#cron-tempo").getBoundingClientRect().height, feito: getComputedStyle(document.querySelector(".cron-feito")).display }; })()');
+  let v = await m(); if (!v.cobre || v.alto < 90 || v.feito !== 'none') throw new Error('tela cheia: ' + JSON.stringify(v)); await foto('c29-cron-grande');
+  for (const [w, h2] of [[375, 667], [430, 932]]) { await tamanhoTela(w, h2); await esperar(200); await semVazar('.cron', 'cronômetro ' + w); if (await js('document.querySelector("#cron-tempo").getBoundingClientRect().right > innerWidth')) throw new Error('número vaza em ' + w); }
+  await tocar('#cron-botao', 'Iniciar'); await ate('document.querySelector(".cron.fim.grande")', 'terminou', 8000); v = await m(); if (v.feito === 'none') throw new Error('faltou "Série feita"'); await foto('c29-cron-fim');
+  await tocar('.cron-feito'); await ate('document.querySelectorAll(".series:not(.aquec) .serie.feita").length === 1 && !document.querySelector(".cron.grande")', 'marcou e voltou'); if ((await estadoLS()).sessao.tempos && !JSON.stringify((await estadoLS()).sessao.tempos).includes('3')) throw new Error('tempo não foi guardado');
+  await tocar('#descanso .pular'); await tocar('#descanso .pular'); await tocar('.cron-ampliar'); await ate('document.querySelector(".cron.grande")', 'abre de novo'); await tocar('.cron-ampliar', 'Diminuir'); await ate('!document.querySelector(".cron.grande")', 'diminuiu');
+  await pagina('#/guiado/dia-1'); await ate('document.querySelector("#g-feito")', 'guiado'); await tocar('.cron-ampliar'); await tocar('#cron-botao', 'Iniciar'); await ate('document.querySelector(".cron.fim.grande")', 'terminou no guiado', 8000); await tocar('.cron-feito'); await ate('document.querySelector("#g-descanso")', 'foi para o descanso'); await tocar('#g-pular');
+});
+
 await passo('Nenhum botão ou cartão colado em outro (mínimo de 8 px entre eles, em todas as telas visitadas)', async () => {
   if (colados.size) throw new Error(colados.size + ' par(es):\n         ' + [...colados].map(([t, onde]) => t + ' — ' + onde).join('\n         '));
 });

@@ -51,7 +51,7 @@ export function telaGuiado(r) {
     e.nota && !e.trocado ? h('div', { class: 'ex-nota mudo' }, e.nota) : null,
     ultima ? h('div', { class: 'ex-ultima' }, h('span', { class: 'mudo' }, `Última vez: ${ultima.tipo === 'tempo' ? L.formatarValor(ultima.tempo, 'tempo') : ultima.series ? L.resumoSeries(ultima.series) : L.formatarCarga(ultima.carga)}`)) : null,
     quadroAnimacao(e.anim),
-    tempo && !aquec ? painelCronometro(e) : null,
+    tempo && !aquec ? painelCronometro(e, feito) : null,
     tempo || aquec ? (sel ? h('div', { class: 'ex-campos so-descanso' }, h('div', {}, h('label', { for: 'carga' }, 'Carga do treino (kg)'), sel)) : null)
       : h('div', { class: 'ex-campos' }, h('div', {}, h('label', { for: 'carga' }, 'Carga (kg)'), sel),
         h('div', {}, h('label', {}, 'Repetições'), h('div', { class: 'g-passos' }, repetirAoSegurar(h('button', { class: 'sec', type: 'button', 'aria-label': 'Uma repetição a menos' }, '−'), () => muda(-1)), valor, repetirAoSegurar(h('button', { class: 'sec', type: 'button', 'aria-label': 'Uma repetição a mais' }, '+'), () => muda(1))))),
