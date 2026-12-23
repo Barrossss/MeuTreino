@@ -35,9 +35,10 @@ export function treinosParado(historico, nome, hojeIso) {
   return desde >= TREINOS_PARADO ? desde : 0;
 }
 
-/** Exercícios que mais subiram no mês (em %): [{ nome, tipo, de, para }], `de` = a maior marca antes do primeiro recorde do mês. */
-export function quemMaisSubiu(historico, ano, mes, max = 3) {
-  const pre = `${ano}-${String(mes + 1).padStart(2, '0')}-`, recs = recordesPorTreino(historico), por = new Map();
+export const quemMaisSubiu = (historico, ano, mes, max = 3) => quemMaisSubiuNo(historico, `${ano}-${String(mes + 1).padStart(2, '0')}-`, max);
+/** Exercícios que mais subiram (em %) nas datas que começam com `pre` ("2026-12-" ou "2026-"): [{ nome, tipo, de, para }], `de` = a maior marca antes do primeiro recorde do período. */
+export function quemMaisSubiuNo(historico, pre, max = 3) {
+  const recs = recordesPorTreino(historico), por = new Map();
   for (const r of historico) if (String(r.data).startsWith(pre)) for (const x of recs.get(r)) {
     const y = por.get(x.nome);
     por.set(x.nome, { nome: x.nome, tipo: x.tipo, de: y ? Math.min(y.de, x.anterior) : x.anterior, para: y ? Math.max(y.para, x.carga) : x.carga });

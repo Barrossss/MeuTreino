@@ -10,10 +10,11 @@ import { NOVIDADES, novidadesDesde } from './novidades.js';
 import * as ME from './metas.js';
 import * as G from './guiado.js';
 import * as CP from './copias.js';
+import * as AN from './analises.js';
 
 const CHAVE = 'meutreino:v1';
 const CHAVE_BACKUP = 'meutreino:ultimo-backup'; // AAAA-MM-DD do último backup exportado (fora do estado: o esquema não muda)
-const VERSAO_APP = '0.22.0'; // mostrada em Mais > Sobre
+const VERSAO_APP = '0.23.0'; // mostrada em Mais > Sobre
 const CHAVE_BACKUP_EM = 'meutreino:ultimo-backup-em'; // instante (ISO) do último backup: separa o que é novo depois dele
 const CHAVE_CARTAO = 'meutreino:cartao-backup-dispensado'; // AAAA-MM-DD em que o cartão de Hoje foi dispensado (some por 3 dias)
 const CHAVE_COPIA = 'meutreino-copia-atualizacao'; // última cópia de segurança feita antes de atualizar (só uma)
@@ -30,6 +31,7 @@ tela.append = (...nos) => anexarOriginal(...nos.filter((n) => n !== null && n !=
 
 // ---------- ícones (SVG chapado, desenhado aqui) ----------
 const ICONES = {
+  barras: '<path d="M4 20V11h3.6v9zM10.2 20V4h3.6v16zM16.4 20v-6H20v6z"/>',
   lua: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
   check: '<path d="M9.2 16.6 5 12.4l-1.9 1.9 6.1 6.1L21 8.6l-1.9-1.9z"/>',
   sobe: '<path d="M12 4 5 11l1.9 1.9 3.8-3.8V20h2.6V9.1l3.8 3.8L19 11z"/>',
@@ -264,12 +266,12 @@ function desenhar(animar = false) {
   if (r[0] === 'backup') { irSemHistorico(['mais']); return; } // a antiga tela de Backup virou a página Mais
   const prog = L.rotaProgresso(r[0], opcaoProgresso);
   if (prog.progresso && !detalheDoHistorico) opcaoProgresso = prog.opcao; // lembra a última opção usada (o exercício aberto pelo Histórico não conta: voltar cai no Histórico)
-  abaAtual = prog.progresso ? 'progresso' : ({ '': 'hoje', dia: 'hoje', ex: 'hoje', guiado: 'hoje', fichas: 'fichas', 'compartilhar-ficha': 'fichas', 'importar-ficha': 'fichas', mais: 'mais', resumo: 'progresso', recordes: 'progresso', calendario: 'progresso', editar: 'progresso', 'treino-passado': 'progresso', peso: 'progresso', conquistas: 'progresso' }[r[0]] || 'hoje');
+  abaAtual = prog.progresso ? 'progresso' : ({ '': 'hoje', dia: 'hoje', ex: 'hoje', guiado: 'hoje', fichas: 'fichas', 'compartilhar-ficha': 'fichas', 'importar-ficha': 'fichas', mais: 'mais', resumo: 'progresso', recordes: 'progresso', calendario: 'progresso', editar: 'progresso', 'treino-passado': 'progresso', peso: 'progresso', conquistas: 'progresso', analises: 'progresso' }[r[0]] || 'hoje');
   marcarAba();
   const semNome = !L.nomeValido(estado.nome); // sem nome o app fica bloqueado na tela do nome
   const semFicha = !semNome && L.precisaEscolherFicha(estado); // depois do nome, na 1ª abertura, a pessoa escolhe a ficha
   document.body.classList.toggle('sem-nome', semNome || semFicha);
-  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, guiado: telaGuiado, progresso: telaProgresso, historico: telaProgresso, evolucao: telaProgresso, fichas: telaFichas, 'compartilhar-ficha': telaCompartilharFicha, 'importar-ficha': telaImportarFicha, mais: telaMais, resumo: telaResumo, recordes: telaRecordes, calendario: telaProgresso, editar: telaEditar, 'treino-passado': telaTreinoPassado, peso: telaPeso, conquistas: telaConquistas };
+  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, guiado: telaGuiado, progresso: telaProgresso, historico: telaProgresso, evolucao: telaProgresso, fichas: telaFichas, 'compartilhar-ficha': telaCompartilharFicha, 'importar-ficha': telaImportarFicha, mais: telaMais, resumo: telaResumo, recordes: telaRecordes, calendario: telaProgresso, editar: telaEditar, 'treino-passado': telaTreinoPassado, peso: telaPeso, conquistas: telaConquistas, analises: telaAnalises };
   const pedida = dirPedida; dirPedida = null;
   pararTempoTotal();
   rotaVista = r[0]; hashVisto = location.hash;
@@ -1013,13 +1015,82 @@ function blocoResumoMes(alvo) {
 }
 
 // Retrospectiva: mostra a imagem pronta antes de compartilhar (o iPhone só aceita compartilhar logo depois do toque, então ela já precisa existir).
-async function abrirImagemDoMes(r) {
-  const canvas = desenharImagemTreino(ME.dadosImagemMes(estado.historico, r.ano, r.mes, estado.nome));
+const abrirImagemDoMes = (r) => abrirImagem(ME.dadosImagemMes(estado.historico, r.ano, r.mes, estado.nome), 'Meu mês', `meutreino-${r.ano}-${String(r.mes + 1).padStart(2, '0')}.png`);
+async function abrirImagem(d, titulo, arquivo) {
+  const canvas = desenharImagemTreino(d);
   const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/png'));
   if (!blob) { avisar('Não consegui gerar a imagem.'); return; }
   const url = URL.createObjectURL(blob);
-  montarFolha('Meu mês', [h('img', { src: url, class: 'previa-imagem', id: 'previa-mes', alt: `Imagem de ${r.nome}: ${r.treinos.valor} treinos, ${r.series.valor} séries` })],
-    h('button', { class: 'grande', id: 'enviar-mes', onclick: () => compartilharImagem(blob, `meutreino-${r.ano}-${String(r.mes + 1).padStart(2, '0')}.png`, 'Meu mês no treino') }, ico('compartilhar'), 'Compartilhar'));
+  montarFolha(titulo, [h('img', { src: url, class: 'previa-imagem', id: 'previa-mes', alt: `Imagem de ${d.dia}: ${d.numeros.map((n) => `${n.valor} ${n.rotulo.toLowerCase()}`).join(', ')}` })],
+    h('button', { class: 'grande', id: 'enviar-mes', onclick: () => compartilharImagem(blob, arquivo, titulo + ' no treino') }, ico('compartilhar'), 'Compartilhar'));
+}
+
+// ---------- Análises (Sprint 24): #/analises ----------
+// Um matiz só (laranja); número e texto sempre na cor do texto; tocar numa barra mostra os valores escritos.
+let medidaSemanas = 'series', anoMapa = null;
+function telaAnalises() {
+  const hoje = L.dataLocal(), hist = estado.historico;
+  tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/historico' }, ico('voltar'), 'Progresso')), h('h1', {}, 'Análises'));
+  if (!hist.length) { tela.append(h('div', { class: 'vazio' }, 'Conclua um treino e as análises aparecem aqui.')); return; }
+  tela.append(blocoSemanas(hist, hoje), blocoEquilibrio(hist, hoje), blocoAno(hist, hoje), blocoHabitos(hist));
+}
+/** Barras verticais em SVG. itens: [{ rotulo, valor, texto, destaque }]; aoTocar(i). O rótulo do eixo aparece só onde vem preenchido. */
+function graficoBarras(itens, { nome, formato, sel = null, aoTocar = null, H = 170 }) {
+  const W = 340, mt = 20, mb = 24, topo = AN.topoRedondo(Math.max(...itens.map((x) => x.valor))), passo = W / itens.length, larg = Math.min(28, passo - 4), base = H - mb;
+  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'graf barras-graf', role: 'group', 'aria-label': nome });
+  svg.append(sv('line', { x1: 0, x2: W, y1: base, y2: base, class: 'g-grade' }));
+  const maior = itens.reduce((m, x, i) => (x.valor > itens[m].valor ? i : m), 0);
+  itens.forEach((x, i) => {
+    const cx = passo * (i + 0.5), alt = (base - mt) * (x.valor / topo), y = base - alt, r = Math.min(4, alt), e = cx - larg / 2;
+    const g = sv('g', { class: 'b-item' + (x.destaque ? ' atual' : '') + (sel === i ? ' sel' : ''), ...(aoTocar ? { role: 'button', tabindex: 0 } : { role: 'img' }), 'aria-label': x.texto });
+    if (alt > 0) g.append(sv('path', { d: `M${e} ${base}V${y + r}Q${e} ${y} ${e + r} ${y}H${e + larg - r}Q${e + larg} ${y} ${e + larg} ${y + r}V${base}z`, class: 'b-barra-v' }));
+    if (x.valor > 0 && (i === maior || i === sel)) g.append(sv('text', { x: Math.min(W - 14, Math.max(14, cx)), y: y - 6, 'text-anchor': 'middle', class: 'b-valor' }, formato(x.valor)));
+    if (x.rotulo) g.append(sv('text', { x: cx, y: H - 7, 'text-anchor': 'middle', class: 'gf-eixo' }, x.rotulo));
+    if (aoTocar) { g.append(sv('rect', { x: passo * i, y: 0, width: passo, height: H, fill: 'transparent' })); const t = () => aoTocar(i); g.addEventListener('click', t); g.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); t(); } }); }
+    svg.append(g);
+  });
+  return svg;
+}
+const semanaEscrita = (s) => `${L.dataCurta(s.ini)} a ${L.dataCurta(s.fim)}: ${s.treinos ? `${s.treinos} ${s.treinos === 1 ? 'treino' : 'treinos'}, ${s.series} séries, ${MU.formatarVolumeMes(s.volume)}` : 'sem treino'}`;
+function blocoSemanas(hist, hoje) {
+  const l = AN.ultimasSemanas(hist, hoje), caixa = h('section', { id: 'an-semanas' }); let sel = l.length - 1;
+  const medidas = [['series', 'Séries', (v) => String(v)], ['volume', 'Volume', (v) => MU.formatarVolumeMes(v)], ['treinos', 'Treinos', (v) => String(v)]];
+  const pintar = () => {
+    const [, nome, fmt] = medidas.find((m) => m[0] === medidaSemanas);
+    caixa.replaceChildren(h('h2', {}, 'Últimas 12 semanas'), h('div', { class: 'gf-periodo', role: 'group', 'aria-label': 'O que mostrar' }, medidas.map(([k, r]) => h('button', { class: 'sec' + (k === medidaSemanas ? ' on' : ''), 'aria-pressed': String(k === medidaSemanas), onclick: () => { medidaSemanas = k; pintar(); } }, r))),
+      h('div', { class: 'graf-caixa' }, graficoBarras(l.map((s, i) => ({ valor: s[medidaSemanas], texto: semanaEscrita(s), destaque: s.atual, rotulo: i === l.length - 1 ? 'agora' : i % 3 === 0 ? L.dataCurta(s.ini) : '' })), { nome: `${nome} por semana`, formato: fmt, sel, aoTocar: (i) => { sel = i; pintar(); } })),
+      h('p', { class: 'mudo centro graf-aviso', id: 'an-semana-sel', role: 'status' }, semanaEscrita(l[sel])));
+  };
+  pintar(); return caixa;
+}
+function blocoEquilibrio(hist, hoje) {
+  const e = AN.equilibrio(hist, hoje, gruposMusc || { grupos: [], exercicios: {}, palavras: [] }), f = MU.formatarSeriesGrupo;
+  return h('section', { id: 'an-equilibrio' }, h('h2', {}, 'Equilíbrio dos músculos'),
+    e.vazio ? h('div', { class: 'card mudo' }, 'Aparece depois de uma semana completa de treinos.') : h('div', { class: 'card' },
+      e.grupos.map((g) => h('div', { class: 'eq-linha', role: 'img', 'aria-label': `${g.grupo}: ${f(g.media)} séries por semana, antes ${f(g.antes)}` }, h('span', {}, g.grupo), h('span', { class: 'eq-trilho' }, h('i', { style: `width:${(g.media / e.maximo) * 100}%` }), g.antes ? h('u', { style: `left:${(g.antes / e.maximo) * 100}%` }) : null), h('b', {}, f(g.media))))),
+    e.vazio ? null : h('p', { class: 'mudo eq-nota' }, `Séries por semana, na média das últimas 4 semanas completas. Traço branco: as 4 anteriores.${e.menos ? ` Menos treinado: ${e.menos}.` : ''}`));
+}
+function blocoAno(hist, hoje) {
+  const anos = AN.anosComTreino(hist, hoje), caixa = h('section', { id: 'an-ano' });
+  const pintar = () => {
+    if (!anos.includes(anoMapa)) anoMapa = anos[anos.length - 1];
+    const m = AN.mapaDoAno(hist, anoMapa, hoje), i = anos.indexOf(anoMapa), C = 12.6, mudar = (d) => { anoMapa = anos[i + d]; pintar(); };
+    const faixa = (metade) => { const svg = sv('svg', { viewBox: `0 0 ${27 * C} ${7 * C + 16}`, class: 'mapa-ano', 'aria-hidden': 'true' });
+      for (const x of metade.meses) svg.append(sv('text', { x: x.coluna * C, y: 10, class: 'gf-eixo' }, L.MESES[x.mes].slice(0, 3)));
+      metade.colunas.forEach((col, c) => col.forEach((d, k) => { if (d) svg.append(sv('rect', { x: c * C, y: 16 + k * C, width: C - 2, height: C - 2, rx: 2.5, class: d.futuro ? 'n-futuro' : 'n' + d.nivel })); })); return svg; };
+    caixa.replaceChildren(h('h2', {}, 'Mapa do ano'), h('div', { class: 'card' }, h('div', { class: 'cal-cab' }, h('button', { class: 'sec mini so-ico', 'aria-label': 'Ano anterior', disabled: i === 0, onclick: () => mudar(-1) }, ico('voltar')), h('div', { class: 'cal-mes', 'aria-live': 'polite' }, String(anoMapa)),
+      h('button', { class: 'sec mini so-ico', 'aria-label': 'Próximo ano', disabled: i === anos.length - 1, onclick: () => mudar(1) }, ico('seta'))),
+      h('p', { class: 'centro', id: 'an-dias' }, m.dias === 1 ? '1 dia treinado' : `${m.dias} dias treinados`), ...m.metades.map(faixa),
+      h('div', { class: 'mapa-escala mudo', 'aria-hidden': 'true' }, 'leve', ...[1, 2, 3, 4].map((n) => h('i', { class: 'n' + n })), 'pesado'),
+      m.dias ? h('button', { class: 'sec', id: 'compartilhar-ano', style: 'width:100%;margin-top:12px', onclick: () => abrirImagem(AN.dadosImagemAno(hist, anoMapa, estado.nome), 'Meu ano', `meutreino-${anoMapa}.png`) }, ico('compartilhar'), 'Compartilhar o ano') : null));
+  };
+  pintar(); return caixa;
+}
+function blocoHabitos(hist) {
+  const x = AN.habitos(hist), ordem = [1, 2, 3, 4, 5, 6, 0], dado = (rot, val) => h('div', { class: 'card dado' }, h('div', { class: 'valor' }, val), h('div', { class: 'mudo' }, rot));
+  return h('section', { id: 'an-habitos' }, h('h2', {}, 'Seus hábitos'),
+    h('div', { class: 'graf-caixa' }, graficoBarras(ordem.map((d) => ({ valor: x.porDia[d], rotulo: L.DIAS_CURTOS[d], texto: `${L.DIAS[d]}: ${x.porDia[d]} ${x.porDia[d] === 1 ? 'treino' : 'treinos'}` })), { nome: 'Treinos por dia da semana', formato: String, H: 150 })),
+    h('div', { class: 'dados tres' }, dado('Dia preferido', x.preferido || '—'), dado('Duração comum', L.formatarDuracao(x.duracao)), dado('Horário', x.turno || '—')));
 }
 
 // ---------- Histórico ----------
@@ -1400,7 +1471,8 @@ function telaProgresso(r) {
   }
   const pl = CQ.placarConquistas(CQ.conquistas(estado.historico, CQ.contextoConquistas(estado)));
   tela.append(h('h1', {}, 'Progresso'), h('a', { class: 'card linha cq-entrada', id: 'abrir-conquistas', href: '#/conquistas' }, h('span', { class: 'musculo' }, ico('trofeu')),
-    h('div', { class: 'cresce' }, h('div', { class: 'nome' }, 'Conquistas'), h('div', { class: 'mudo' }, `${pl.ganhas} de ${pl.total} conquistadas`)), ico('seta')), seg, corpo);
+    h('div', { class: 'cresce' }, h('div', { class: 'nome' }, 'Conquistas'), h('div', { class: 'mudo' }, `${pl.ganhas} de ${pl.total} conquistadas`)), ico('seta')),
+    estado.historico.length ? h('a', { class: 'card linha cq-entrada', id: 'abrir-analises', href: '#/analises' }, h('span', { class: 'musculo' }, ico('barras')), h('div', { class: 'cresce' }, h('div', { class: 'nome' }, 'Análises'), h('div', { class: 'mudo' }, 'Semanas, músculos, ano e hábitos')), ico('seta')) : null, seg, corpo);
   mostrar(L.rotaProgresso(r[0], opcaoProgresso).opcao, false);
 }
 
@@ -1731,7 +1803,7 @@ function perguntarImportacao(novo) {
   return new Promise((ok) => {
     let resposta = null; const responder = (r) => () => { resposta = r; fecharFolha(); };
     montarFolha('Importar este backup?', [h('div', { class: 'card' }, h('div', { class: 'mudo pequeno' }, 'No backup'), h('div', {}, CP.resumoDosTreinos(novo.historico)), h('div', { class: 'mudo pequeno', style: 'margin-top:8px' }, 'Aqui no app'), h('div', {}, CP.resumoDosTreinos(estado.historico))),
-      h('p', {}, h('b', {}, 'Juntar: '), j.novos ? `entram ${j.novos} ${j.novos === 1 ? 'treino que falta' : 'treinos que faltam'} aqui, sem repetir${j.pesos ? `, e ${j.pesos} ${j.pesos === 1 ? 'registro' : 'registros'} de peso` : ''}. A ficha e o nome continuam os daqui.` : 'o backup não tem nenhum treino novo.'),
+      h('p', {}, h('b', {}, 'Juntar: '), j.novos ? `${j.novos === 1 ? 'entra 1 treino que falta' : `entram ${j.novos} treinos que faltam`} aqui, sem repetir${j.pesos ? `, e ${j.pesos} ${j.pesos === 1 ? 'registro' : 'registros'} de peso` : ''}. A ficha e o nome continuam os daqui.` : 'o backup não tem nenhum treino novo.'),
       h('p', { class: 'mudo' }, 'Substituir: vai SUBSTITUIR tudo que está aqui pelo que está no arquivo. O app guarda uma cópia do que está aqui agora.')],
     h('div', {}, h('button', { class: 'grande', id: 'juntar-backup', disabled: !j.novos && !j.pesos, onclick: responder('juntar') }, 'Juntar os treinos'), h('button', { class: 'perigo grande', id: 'importar-substituir', style: 'margin-top:10px', onclick: responder('substituir') }, 'Importar e substituir tudo'),
       h('button', { class: 'sec grande', style: 'margin-top:10px', onclick: responder(null) }, 'Cancelar')));

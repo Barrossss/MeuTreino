@@ -652,3 +652,24 @@ button.g-voltar{width:100%;min-height:72px;text-align:left;color:var(--txt);back
 #g-concluir{margin-top:12px}
 /* Sprint 23 */
 .folha-corpo>.card:first-child{margin-top:6px}
+/* Sprint 24: análises */
+.barras-graf .b-barra-v{fill:#A8642B}
+.barras-graf .atual .b-barra-v,.barras-graf .sel .b-barra-v{fill:var(--laranja)}
+#an-habitos .b-barra-v{fill:var(--laranja)}
+.barras-graf .b-valor{fill:var(--txt);font-size:13px;font-weight:700}
+.barras-graf .gf-eixo,.mapa-ano .gf-eixo{font-size:12px;fill:#B3B3B3}
+.barras-graf g[role=button]{cursor:pointer;outline:none}
+.barras-graf g[role=button]:focus-visible rect{stroke:var(--laranja);stroke-width:2}
+.eq-linha{display:grid;grid-template-columns:6.4rem 1fr 2.4rem;align-items:center;gap:10px;min-height:34px}
+.eq-linha b{text-align:right;font-variant-numeric:tabular-nums}
+.eq-trilho{position:relative;height:12px;border-radius:6px;background:var(--linha)}
+.eq-trilho i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:var(--laranja)}
+.eq-trilho u{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:#fff}
+.eq-nota{margin:8px 0 0}
+.mapa-ano{display:block;width:100%;height:auto;margin-top:8px}
+.mapa-ano .n0{fill:#262626}.mapa-ano .n1{fill:#71451D}.mapa-ano .n2{fill:#9A5D29}.mapa-ano .n3{fill:#C87736}.mapa-ano .n4{fill:#F79443}.mapa-ano .n-futuro{fill:#1A1A1A}
+.mapa-escala{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:8px;font-size:0.765rem}
+.mapa-escala i{width:12px;height:12px;border-radius:3px}
+.mapa-escala i:first-of-type{margin-left:4px}.mapa-escala i:last-of-type{margin-right:4px}
+.mapa-escala .n1{background:#71451D}.mapa-escala .n2{background:#9A5D29}.mapa-escala .n3{background:#C87736}.mapa-escala .n4{background:#F79443}
+#an-dias{margin:0 0 4px;font-weight:700}
