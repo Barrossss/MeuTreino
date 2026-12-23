@@ -34,7 +34,7 @@ function sombrear(malha, q) {
   mat.needsUpdate = true;
 }
 
-// regioes: 'posterior' | 'panturrilha' | 'abdomen'. Calculado na pose de repouso; pinta também o short masculino.
+// regioes: 'posterior' | 'panturrilha' | 'abdomen' | 'dorsaisF' (dorsais só nas costas, sem pegar a lateral do busto). Calculado na pose de repouso; pinta também o short masculino.
 export function marcar(b, regioes) {
   b.reset();
   b.scene.updateMatrixWorld(true);
@@ -47,6 +47,7 @@ export function marcar(b, regioes) {
     const pCoxa = pesoDe(malha, ['thigh_l', 'thigh_r']);
     const pPerna = pesoDe(malha, ['calf_l', 'calf_r', 'thigh_l', 'thigh_r']);
     const pTronco = pesoDe(malha, ['spine_01', 'spine_02', 'pelvis']);
+    const pCostas = pesoDe(malha, ['spine_01', 'spine_02', 'spine_03', 'clavicle_l', 'clavicle_r']);
     const nm = new THREE.Matrix3().getNormalMatrix(malha.matrixWorld);
     const nor = new THREE.Vector3(), p = new THREE.Vector3();
     const q = new Float32Array(n);
@@ -64,6 +65,9 @@ export function marcar(b, regioes) {
         } else if (r === 'panturrilha') {
           const t = ao(canela[l]);
           m = Math.max(m, sstep(0.3, 0.8, pPerna(i)) * sstep(0.25, -0.30, nor.z) * sstep(-0.04, 0.08, t) * sstep(0.72, 0.52, t));
+        } else if (r === 'dorsaisF') {
+          m = Math.max(m, sstep(0.2, 0.6, pCostas(i)) * sstep(-0.1, -0.5, nor.z) * sstep(1.11, 1.17, p.y) * sstep(1.41, 1.34, p.y)
+            * sstep(0.2, 0.15, Math.abs(p.x)) * sstep(-0.02, -0.055, p.z));
         } else if (r === 'abdomen') {
           m = Math.max(m, sstep(0.2, 0.6, pTronco(i)) * sstep(0.2, 0.65, nor.z) * sstep(cintura - 0.09, cintura - 0.03, p.y)
             * sstep(costela + 0.05, costela - 0.03, p.y) * sstep(0.16, 0.11, Math.abs(p.x)));
