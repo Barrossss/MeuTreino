@@ -1,5 +1,7 @@
 // O que fotografar. `rota` pode usar os dados fictícios; `faz` roda no app antes da foto (q(seletor, texto) acha um elemento); `ver` rola até ele.
 const ex = (e, i) => e.treinos[0].exercicios[i].id, leg = '#/evolucao/' + encodeURIComponent('Leg press 45°'), ult = (e) => '#/resumo/' + e.historico[0].id;
+// a ficha inicial não tem exercício por tempo: o último do dia 1 vira prancha só nestas fotos
+const comPrancha = (e) => { Object.assign(e.treinos[0].exercicios.at(-1), { nome: 'Prancha', anim: 'prancha', tipo: 'tempo', tempo: 40, carga: null }); return e; }, prancha = { rota: (e) => '#/ex/' + e.treinos[0].exercicios.at(-1).id, passaPelo: 'dia-1', mexe: comPrancha };
 export const FOTOS = [
   { nome: 'hoje', rota: '#/' },
   { nome: 'dia', rota: '#/dia/dia-1' },
@@ -47,6 +49,20 @@ export const FOTOS = [
   { nome: 'cabecalho', rota: '#/analises', ver: '#an-habitos', bloco: 'start' },
   { nome: 'ampliada', rota: (e) => '#/ex/' + ex(e, 0), passaPelo: 'dia-1', faz: `const c = q('.deslizavel'); const o = { bubbles: true, clientX: 200, clientY: 300 }; c.dispatchEvent(new PointerEvent('pointerdown', o)); c.dispatchEvent(new PointerEvent('pointerup', o)); await dorme(500); q('#anim-perto').click(); await dorme(300);` },
   { nome: 'termino', rota: (e) => '#/ex/' + ex(e, 0), passaPelo: 'dia-1', faz: `q('.serie').click(); await dorme(300); const p = q('#descanso .pular'); p?.click(); await dorme(100); p?.click(); location.hash = '#/dia/dia-1'; await dorme(900);` },
+  // 0.28.0 e 0.29.0 (página itens-029); o que não existe numa versão fica como a tela era
+  { nome: 'descanso', rota: (e) => '#/ex/' + ex(e, 0), passaPelo: 'dia-1', faz: "q('.series:not(.aquec) .serie').click(); await dorme(900);" },
+  { nome: 'descanso-grande', rota: (e) => '#/ex/' + ex(e, 0), passaPelo: 'dia-1', faz: "q('.series:not(.aquec) .serie').click(); await dorme(600); q('.desc-ampliar')?.click(); await dorme(2500);" },
+  { nome: 'descanso-fim', rota: (e) => '#/ex/' + ex(e, 0), passaPelo: 'dia-1', faz: "q('.series:not(.aquec) .serie').click(); await dorme(600); q('.desc-ampliar')?.click(); for (let i = 0; i < 12 && !q('#descanso.fim'); i++) { q('#descanso .mini', '−15')?.click(); await dorme(60); }" },
+  { nome: 'hoje-meio', rota: (e) => '#/ex/' + ex(e, 2), passaPelo: 'dia-1', faz: "q('.series:not(.aquec) .serie').click(); await dorme(400); const p = q('#descanso .pular'); p?.click(); await dorme(100); p?.click(); location.hash = '#/'; await dorme(500); q('#folha.aberta button', 'Sair')?.click(); await dorme(1200);" },
+  { nome: 'lista', rota: (e) => '#/ex/' + ex(e, 1), passaPelo: 'dia-1', faz: "q('#ver-lista')?.click(); await dorme(500);" },
+  { nome: 'prancha', ...prancha },
+  { nome: 'prancha-grande', ...prancha, faz: "q('.cron-ampliar')?.click(); q('#cron-botao')?.click(); await dorme(2300);" },
+  { nome: 'prancha-fim', ...prancha, faz: "const agora = Date.now; q('.cron-ampliar')?.click(); q('#cron-botao')?.click(); await dorme(200); Date.now = () => agora() + 600000; await dorme(700); Date.now = agora;" },
+  { nome: 'meses', rota: '#/historico', faz: "q('#resumo-mes .cal-escolher')?.click(); await dorme(500);" },
+  { nome: 'aparencia', rota: '#/aparencia' },
+  { nome: 'movimento', rota: '#/aparencia', guardar: { 'meutreino:conforto': '{"movimento":"menos"}' }, ver: '[data-opcao="movimento:menos"]' },
+  { nome: 'trocar', rota: '#/dia/dia-1', faz: "q('.troca-hoje').click(); await dorme(500);" },
+  { nome: 'novos', rota: '#/fichas/dia-1/biblioteca', faz: "const b = q('.pilula', 'Posterior') || q('.pilula', 'Bíceps'); b?.click(); await dorme(500);" },
   { nome: 'claro-hoje', rota: '#/', guardar: { 'meutreino:conforto': '{"tema":"claro"}' } },
   { nome: 'claro-analises', rota: '#/analises', guardar: { 'meutreino:conforto': '{"tema":"claro"}' } },
 ];
