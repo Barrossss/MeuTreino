@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.31.0 - 2026-12-23
+Menos toques no começo e no fim do treino. O esquema de dados continua 3.
+- Tela do dia: com todas as séries feitas, "Concluir treino" fica no alto; antes disso, continua no fim da lista.
+- Tela do dia: mostra a nota deixada no último treino daquele dia.
+- Resumo de quem acabou de treinar: cartão "Próximo treino", pela semana cadastrada, pulando os dias de férias.
+- Aparência e conforto: "Sair no meio do treino", perguntar antes (padrão) ou sair direto. As séries marcadas ficam guardadas nos dois casos.
+
 ## 0.30.0 - 2026-12-23
 Mais conforto no treino. O esquema de dados continua 3.
 - Exercício terminado: o botão principal passa a ser "Próximo: …" (o próximo que falta) ou "Tudo feito: ir concluir". "Descanso" continua ao lado. No modo uma mão nada muda: as setas já ficam embaixo.

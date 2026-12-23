@@ -56,7 +56,6 @@ export function textoPrevisto(min) {
   return `cerca de ${min < 60 ? `${min}\u00a0min` : min % 60 ? `${Math.floor(min / 60)}\u00a0h\u00a0${String(min % 60).padStart(2, '0')}` : `${min / 60}\u00a0h`}`;
 }
 
-/** Dias desde a última vez que o dia da ficha foi feito: "feito hoje", "último ontem", "último há 8 dias"; nunca feito: "". */
 const NO_DIA = ['no domingo', 'na segunda', 'na terça', 'na quarta', 'na quinta', 'na sexta', 'no sábado'];
 /** O próximo treino da semana cadastrada, depois de `hojeIso`: { treino, quando: 'amanhã' | 'na sexta' } ou null. Dias de férias não contam. */
 export function proximoTreino({ treinos = [], semana = [] }, hojeIso, emPausa = () => false) {
@@ -72,6 +71,7 @@ export function notaDaUltimaVez(historico, treinoId) {
   const r = (historico || []).filter((x) => x.treinoId === treinoId).sort((x, y) => (y.concluidoEm || y.data).localeCompare(x.concluidoEm || x.data))[0];
   return typeof r?.nota === 'string' ? r.nota.trim() : '';
 }
+/** Dias desde a última vez que o dia da ficha foi feito: "feito hoje", "último ontem", "último há 8 dias"; nunca feito: "". */
 export function textoUltimoDia(historico, treinoId, hojeIso) {
   const datas = (historico || []).filter((r) => r.treinoId === treinoId).map((r) => r.data).sort();
   if (!datas.length) return '';

@@ -1,6 +1,6 @@
 # Manual do MeuTreino
 
-Vale para a versão 0.30.0. O número da sua versão aparece em **Mais → Sobre o app**.
+Vale para a versão 0.31.0. O número da sua versão aparece em **Mais → Sobre o app**.
 
 ## Seus dados
 Tudo fica **só no seu iPhone**: fichas, histórico, cardio, férias, peso, notas e nome. Nada vai para a internet. O app guarda sozinho uma cópia por dia, mas ela também fica no aparelho. A única proteção contra perder o iPhone ou apagar o app é o **backup em arquivo** (veja em *Mais*). Salve um de vez em quando.
@@ -22,7 +22,8 @@ Quando houver novidade, aparece no topo a faixa **Nova versão disponível — t
 - Aparelho ocupado? O botão de troca ao lado do exercício abre **Trocar hoje**: vale só para aquele treino, a ficha não muda. Primeiro vêm os do **mesmo músculo**, com a última carga que você usou em cada um.
 - **De férias** (marcadas em *Mais*), o cartão da meta mostra **Em pausa** e a sequência fica guardada.
 - **+ Exercício só hoje** põe um extra no treino, sem mexer na ficha.
-- **Concluir treino** grava no histórico e mostra o resumo.
+- **Concluir treino** grava no histórico e mostra o resumo, com o próximo treino da semana. Com tudo feito, o botão vai para o alto da tela.
+- Se você deixou uma nota no último treino daquele dia, ela aparece aqui.
 
 ## Durante o exercício
 - Escolha a **carga** na lista, ou use **−** e **+** (1 kg por toque; segure para ir mais rápido), e toque no **número da série** ao terminar. O descanso começa sozinho; dá para somar ou tirar 15 segundos, ou **Pular**. **Toque no relógio** para ver a contagem em tela cheia, de longe; **Diminuir** volta ao normal. Se o celular fechar o app no meio, a contagem continua quando você abrir de novo.
@@ -71,7 +72,7 @@ Duração, séries, volume (carga × repetições somadas), recordes, conquistas
 - **Exportar histórico (planilha)**: abre no Numbers ou no Excel, com uma linha por série. Leva as suas notas; não leva nome nem peso corporal. Não serve como backup.
 - **Férias**: marque o período de pausa. As semanas dele não quebram a sequência. **Voltar agora** encerra; dá para editar e apagar.
 - **Meta semanal**, **som e vibração**, **manter a tela acesa** e **modo uma mão** (botões na metade de baixo da tela).
-- **Aparência e conforto**: tema claro, escuro, igual ao celular ou **claro de dia** (das 6h às 18h), cor, tamanho do texto, **menos movimento**, tempo para se posicionar na prancha e som do fim do descanso. Não muda os treinos.
+- **Aparência e conforto**: tema claro, escuro, igual ao celular ou **claro de dia** (das 6h às 18h), cor, tamanho do texto, **menos movimento**, tempo para se posicionar na prancha, pergunta ao sair no meio do treino e som do fim do descanso. Não muda os treinos.
 - **Ajuda**: respostas curtas, com busca.
 - **O que há de novo**: as novidades de cada versão.
 - **Zona de risco**: apaga tudo, com duas confirmações.

@@ -2,6 +2,7 @@
 const ex = (e, i) => e.treinos[0].exercicios[i].id, leg = '#/evolucao/' + encodeURIComponent('Leg press 45°'), ult = (e) => '#/resumo/' + e.historico[0].id;
 // a ficha inicial não tem exercício por tempo: o último do dia 1 vira prancha só nestas fotos
 const comPrancha = (e) => { Object.assign(e.treinos[0].exercicios.at(-1), { nome: 'Prancha', anim: 'prancha', tipo: 'tempo', tempo: 40, carga: null }); return e; }, prancha = { rota: (e) => '#/ex/' + e.treinos[0].exercicios.at(-1).id, passaPelo: 'dia-1', mexe: comPrancha };
+const comNota = (e) => { const r = e.historico.filter((x) => x.treinoId === 'dia-1').sort((a, b) => b.data.localeCompare(a.data))[0]; if (r) r.nota = 'Banco na posição 4. Subir a carga do leg press.'; return e; };
 export const FOTOS = [
   { nome: 'hoje', rota: '#/' },
   { nome: 'dia', rota: '#/dia/dia-1' },
@@ -68,6 +69,12 @@ export const FOTOS = [
   { nome: 'exercicio-30', rota: (e) => '#/ex/' + ex(e, 1), passaPelo: 'dia-1' },
   { nome: 'preparo', ...prancha, guardar: { 'meutreino:conforto': '{"preparo":"5"}' }, faz: "q('#cron-botao').click(); await dorme(900);" },
   { nome: 'preparo-opcao', rota: '#/aparencia', guardar: { 'meutreino:conforto': '{"preparo":"5"}' }, ver: '[data-opcao="preparo:5"]' },
+  // 0.31.0
+  { nome: 'tudo-feito', rota: '#/dia/dia-1', faz: "for (const id of [...document.querySelectorAll('.ex-link')].map((a) => a.getAttribute('href'))) { location.hash = id; await dorme(350); for (let i = 0; i < 9; i++) { const b = q('.series:not(.aquec) .serie:not(.feita)'); if (!b) break; b.click(); await dorme(120); const p = q('#descanso.aberto .pular'); p?.click(); await dorme(40); p?.click(); await dorme(60); } } location.hash = '#/dia/dia-1'; await dorme(900); q('#tela').scrollTop = 0;" },
+  { nome: 'dia', rota: '#/dia/dia-1', mexe: comNota },
+  { nome: 'dia-nota', rota: '#/dia/dia-1', mexe: comNota },
+  { nome: 'proximo-treino', rota: (e) => '#/ex/' + ex(e, 0), passaPelo: 'dia-1', faz: "q('.series:not(.aquec) .serie').click(); await dorme(300); const p = q('#descanso .pular'); p?.click(); await dorme(60); p?.click(); location.hash = '#/dia/dia-1'; await dorme(700); q('button.grande', 'Concluir treino').click(); await dorme(500); q('#folha button', 'Concluir')?.click(); await dorme(1500);", ver: '#proximo-treino' },
+  { nome: 'saida', rota: '#/aparencia', ver: '[data-opcao="saida:direto"]' },
   { nome: 'claro-hoje', rota: '#/', guardar: { 'meutreino:conforto': '{"tema":"claro"}' } },
   { nome: 'claro-analises', rota: '#/analises', guardar: { 'meutreino:conforto': '{"tema":"claro"}' } },
 ];
