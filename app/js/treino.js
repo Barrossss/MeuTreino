@@ -1,6 +1,6 @@
-// Sprint 18 (0.17.0): treinar melhor. Comparação com o último treino igual, tempo previsto, cargas de aquecimento e anilhas da barra.
+// Sprint 18 (0.17.0): treinar melhor. Comparação com o último treino igual, tempo previsto e cargas de aquecimento.
 // Lógica pura, sem tela: tudo sai da ficha e do histórico, nada novo é guardado.
-import { duracaoSegundos, volumeTotal, seriesDoRegistro, seriesDoExercicio, valorDoRegistro, repsDeCima, ehTempo, paresSuperserie, numeroParaCampo, TEMPO_PADRAO, DIAS, diaNum, rotulosSuperserie, descricaoSeries } from './logica.js';
+import { duracaoSegundos, volumeTotal, seriesDoRegistro, seriesDoExercicio, valorDoRegistro, repsDeCima, ehTempo, paresSuperserie, TEMPO_PADRAO, DIAS, diaNum, rotulosSuperserie, descricaoSeries } from './logica.js';
 
 const quando = (r) => r.concluidoEm || r.data;
 const somaReps = (e) => seriesDoExercicio(e).reduce((n, s) => n + s.reps, 0);
@@ -91,43 +91,3 @@ export function cargasAquecimento(carga, n) {
 }
 export const textoAquecimento = (carga, n) => { const l = cargasAquecimento(carga, n); return l.length ? `Aquecimento: ${l.join(' · ')}\u00a0kg` : 'Aquecimento'; };
 
-// ---------- anilhas ----------
-export const ANILHAS = [25, 20, 15, 10, 5, 3, 2.5, 2, 1.25, 1];
-export const ANILHAS_PADRAO = [20, 15, 10, 5, 2.5, 1.25];
-export const BARRAS = [20, 15, 12, 10, 8, 5, 0];
-export const BARRA_PADRAO = 20;
-
-/** O exercício usa barra livre ou Smith? Pela animação (catálogo da Biblioteca) ou, sem ela, pelo nome. */
-export function usaBarra(ex, catalogo) {
-  if (!ex || ex.tipo === 'tempo') return false;
-  const item = ex.anim ? (catalogo || []).find((c) => c.anim === ex.anim || c.animMasc === ex.anim) : null;
-  if (item) return item.equipamento === 'Barra' || item.equipamento === 'Smith';
-  return /(^|[^a-zà-ú])(barra|smith)([^a-zà-ú]|$)/i.test(ex.nome || '') && !/polia|cross|fixa/i.test(ex.nome || '');
-}
-
-/** Preferência de barra e anilhas guardada no aparelho; qualquer coisa estranha volta ao padrão. */
-export function lerPrefBarra(texto) {
-  let o = null; try { o = JSON.parse(texto); } catch { /* vazio ou ilegível */ }
-  const anilhas = Array.isArray(o?.anilhas) ? ANILHAS.filter((a) => o.anilhas.includes(a)) : [];
-  return { barra: BARRAS.includes(o?.barra) ? o.barra : BARRA_PADRAO, anilhas: anilhas.length ? anilhas : ANILHAS_PADRAO };
-}
-
-/**
- * Anilhas de cada lado para chegar ao total (kg, já com a barra), com o menor número de anilhas.
- * { lado: [20, 5], total: o que dá para montar, falta: o que faltou } — arredonda para baixo quando não fecha. Total menor que a barra: { menor: true }.
- */
-export function montarBarra(total, barra, anilhas = ANILHAS_PADRAO) {
-  if (!(total > 0) || total < barra) return { lado: [], total: barra, falta: 0, menor: true };
-  const U = 4, alvo = Math.floor(((total - barra) / 2) * U + 1e-9); // conta em quartos de kg
-  const melhor = Array(alvo + 1).fill(null); melhor[0] = [];
-  const pesos = [...anilhas].sort((a, b) => b - a);
-  for (let v = 1; v <= alvo; v++) for (const p of pesos) {
-    const antes = v - p * U >= 0 ? melhor[v - p * U] : null;
-    if (antes && (!melhor[v] || antes.length + 1 < melhor[v].length)) melhor[v] = [...antes, p];
-  }
-  let v = alvo; while (!melhor[v]) v--;
-  const lado = [...melhor[v]].sort((a, b) => b - a), feito = barra + (v / U) * 2;
-  return { lado, total: feito, falta: Math.round((total - feito) * 100) / 100, menor: false };
-}
-/** "20 + 5 kg de cada lado", ou "só a barra". */
-export const textoLado = (lado) => (lado.length ? `${lado.map(numeroParaCampo).join(' + ')}\u00a0kg de cada lado` : 'só a barra');

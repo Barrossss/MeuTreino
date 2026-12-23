@@ -56,7 +56,6 @@ export const NOVIDADES = [
     'No resumo do treino, a comparação com o último treino daquele dia.',
     'Quanto tempo o treino costuma levar, em Hoje e na tela do dia.',
     'Cargas sugeridas para as séries de aquecimento.',
-    '"Montar barra": quais anilhas pôr de cada lado.',
     'Apagou sem querer? Toque em "Desfazer" no aviso.',
   ] },
   { versao: '0.16.0', itens: [

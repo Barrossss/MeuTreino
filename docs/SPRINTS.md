@@ -84,7 +84,7 @@ Motivo: reinstalar o app na tela de início apaga o armazenamento no iOS; quem n
 - **Arrumação**: lista única de músculos, manual em dia, testes de tela em paralelo.
 
 ## Sprint 18: treinar melhor (0.17.0)
-- **Comparação** com o último treino igual, **tempo previsto**, **cargas de aquecimento** e **montar barra** (`js/treino.js`, sem dado novo no estado).
+- **Comparação** com o último treino igual, **tempo previsto** e **cargas de aquecimento** (`js/treino.js`, sem dado novo no estado).
 - **Desfazer** ao apagar e **novidades** por versão (`js/novidades.js`: escrever as da versão nova a cada publicação; um teste cobra).
 
 ## Sprint 19: leve, rápido e confiável sem internet (0.18.0)

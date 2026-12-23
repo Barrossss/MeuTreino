@@ -1305,7 +1305,7 @@ await passo('Nota do treino: anotar no resumo, aparece no Histórico, editar e a
 });
 
 bloco = 7;
-// ===================== Sprint 18 (0.17.0): comparação, tempo previsto, aquecimento, montar barra, desfazer, novidades =====================
+// ===================== Sprint 18 (0.17.0): comparação, tempo previsto, aquecimento, desfazer, novidades =====================
 await passo('Resumo compara com o último treino do mesmo dia; Hoje e o dia mostram o tempo previsto pelos treinos feitos', async () => {
   await seed([registro('c2', diasAtras(1), 45), registro('c1', diasAtras(8), 40), registro('c0', diasAtras(15), 40)]); await recarregar();
   await pagina('#/'); await ate(tem('a.card.dia', 'cerca de 50'), 'tempo previsto em Hoje'); await foto('s18-hoje');
@@ -1315,18 +1315,13 @@ await passo('Resumo compara com o último treino do mesmo dia; Hoje e o dia most
   await js('document.querySelector("#comparacao").scrollIntoView({ block: "center" }); 0'); await parado(); await foto('s18-comparacao');
   await pagina('#/resumo/c0'); await ate('document.querySelector("#compartilhar-treino")', 'primeiro treino'); if (await js('!!document.querySelector("#comparacao")')) throw new Error('o primeiro treino não tem com o que comparar');
 });
-await passo('Aquecimento com cargas sugeridas e "Montar barra" no Smith: anilhas de cada lado, academia sem uma anilha, usar outra carga', async () => {
-  await seed([], 'const x = e.treinos[0].exercicios[1]; x.aquecimento = 2; x.carga = 60;'); await recarregar(); const id = await exId(1);
-  await pagina('#/dia/dia-1'); await ate(tem('button', 'Concluir treino'), 'dia'); await pagina('#/ex/' + id); await ate('document.querySelector("#montar-barra")', 'botão no Smith');
-  if (await js('document.querySelector("#rot-aquec").innerText') !== 'Aquecimento: 24 · 42\u00a0kg') throw new Error('aquecimento: ' + await js('document.querySelector("#rot-aquec").innerText')); await parado(); await foto('s18-aquecimento');
-  await tocar('#montar-barra'); await ate('document.querySelector("#folha.aberta .desenho-barra")', 'desenho'); if (!await js(tem('.barra-lado', '20\u00a0kg de cada lado'))) throw new Error('60 kg = 20 de cada lado: ' + await js('document.querySelector(".barra-lado").innerText'));
-  await definirSelect('#barra-total', 85); await ate(tem('.barra-lado', '20 + 10 + 2,5'), '85 kg'); await esperar(300); await foto('s18-barra');
-  await tocar('#folha .pilula', '2,5'); await ate(tem('.barra-lado', '20 + 10 + 1,25 + 1,25'), 'academia sem a de 2,5: usa duas de 1,25');
-  await tocar('#barra-usar'); await folhaFechada(); if (await js('document.querySelector("#carga").value') !== '85' || (await estadoLS()).sessao.cargas[id] !== 85) throw new Error('não usou a carga');
-  if (await js('document.querySelector("#rot-aquec").innerText') !== 'Aquecimento: 34 · 60\u00a0kg') throw new Error('o aquecimento não acompanhou a carga');
-  await pagina('#/ex/' + await exId(0)); await ate('document.querySelector("#carga")', 'leg press'); if (await js('!!document.querySelector("#montar-barra")')) throw new Error('leg press não tem barra');
-  await tamanhoTela(375, 667); await pagina('#/ex/' + id); await ate('document.querySelector("#montar-barra")', '375'); await parado(); const v = await js('[...document.querySelectorAll("#tela button, #tela select")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).length'); if (v) throw new Error('vazando em 375 px'); await foto('s18-aquecimento');
-  await js("document.documentElement.style.fontSize = '26px'; 0"); await esperar(150); const g = await js('(() => { const a = document.querySelector("#montar-barra").getBoundingClientRect(), b = document.querySelector("#carga").getBoundingClientRect(), d = document.querySelector("#desc").getBoundingClientRect(); return { direita: a.right <= d.left, sobre: a.bottom <= b.top + 1, vaza: d.right <= innerWidth }; })()'); await foto('s18-aquecimento-letra-grande'); await js("document.documentElement.style.fontSize = ''; 0"); if (!g.direita || !g.sobre || !g.vaza) throw new Error('"Montar barra" desalinhado com letra grande: ' + JSON.stringify(g)); await tamanhoTela(430, 932);
+await passo('Aquecimento com cargas sugeridas acompanha a carga, e cabe em 375 px e com letra grande', async () => {
+  await seed([], 'const x = e.treinos[0].exercicios[1]; x.aquecimento = 2; x.carga = 60;'); await recarregar(); const id = await exId(1), rot = () => js('document.querySelector("#rot-aquec").innerText');
+  await pagina('#/dia/dia-1'); await ate(tem('button', 'Concluir treino'), 'dia'); await pagina('#/ex/' + id); await ate('document.querySelector("#rot-aquec")', 'exercício no Smith');
+  if (await rot() !== 'Aquecimento: 24 · 42\u00a0kg') throw new Error('aquecimento: ' + await rot()); if (await js('/montar barra|anilha/i.test(document.body.innerText)')) throw new Error('"Montar barra" saiu na 0.27.0'); await parado(); await foto('s18-aquecimento');
+  await definirSelect('#carga', 85); if ((await estadoLS()).sessao.cargas[id] !== 85) throw new Error('não usou a carga'); if (await rot() !== 'Aquecimento: 34 · 60\u00a0kg') throw new Error('o aquecimento não acompanhou a carga: ' + await rot());
+  await tamanhoTela(375, 667); await pagina('#/dia/dia-1'); await pagina('#/ex/' + id); await ate('document.querySelector("#carga")', '375'); await parado(); const v = await js('[...document.querySelectorAll("#tela button, #tela select")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).length'); if (v) throw new Error('vazando em 375 px'); await foto('s18-aquecimento');
+  await js("document.documentElement.style.fontSize = '26px'; 0"); await esperar(150); const g = await js('(() => { const b = document.querySelector("#carga").getBoundingClientRect(), m = document.querySelector("[aria-label=\\"1 kg a mais\\"]").getBoundingClientRect(), d = document.querySelector("#desc").getBoundingClientRect(); return { ordem: b.right <= m.left && m.right <= d.left, vaza: d.right <= innerWidth }; })()'); await foto('s18-aquecimento-letra-grande'); await js("document.documentElement.style.fontSize = ''; 0"); if (!g.ordem || !g.vaza) throw new Error('carga desalinhada com letra grande: ' + JSON.stringify(g)); await tamanhoTela(430, 932);
 });
 await passo('Desfazer: treino, exercício e dia apagados voltam pelo aviso, no mesmo lugar', async () => {
   await seed([registro('u2', diasAtras(1), 45), registro('u1', diasAtras(8), 40)]); await recarregar(); const e0 = await estadoLS();

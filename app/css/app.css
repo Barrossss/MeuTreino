@@ -598,7 +598,7 @@ button.sec.gf-info .ico svg{width:22px;height:22px}
 .folha-corpo>textarea:first-child{margin-top:4px} /* o contorno do campo em foco não é cortado */
 button.nota-treino .ico{flex:none;color:var(--laranja)}
 button.nota-treino .ico svg{width:18px;height:18px}
-/* Sprint 18: aviso com ação, comparação no resumo, montar barra */
+/* Sprint 18: aviso com ação, comparação no resumo */
 .toast.com-acao:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:4px 6px 4px 14px}
 .toast button{flex:none;min-height:44px;padding:0 12px;background:none;color:var(--laranja);font-size:0.824rem;font-weight:700}
 .comparacao .linha{padding:4px 0}
@@ -606,14 +606,6 @@ button.nota-treino .ico svg{width:18px;height:18px}
 .comp-linha b{display:inline-flex;align-items:center;gap:4px;flex:none;font-variant-numeric:tabular-nums}
 .comp-linha b.comp-subiu{color:var(--laranja)}
 .comp-linha .ico svg{width:15px;height:15px}
-.rotulo-carga{display:flex;align-items:center;justify-content:space-between;gap:8px}
-button.link-barra{position:relative;min-height:0;padding:0;background:none;color:var(--laranja);font-size:0.765rem;font-weight:600;letter-spacing:0;text-transform:none;text-decoration:underline;text-decoration-color:rgb(var(--l) / 0.4);text-underline-offset:3px}
-button.link-barra::after{content:"";position:absolute;inset:-14px -8px -12px}
-.desenho-barra{display:block;width:100%;max-width:360px;height:auto;margin:14px auto 4px}
-.desenho-barra .b-barra{fill:#8a8a8a}
-.desenho-barra .b-anilha{fill:var(--laranja)}
-.desenho-barra .b-num{fill:var(--sobre);font-weight:800}
-.barra-lado{text-align:center;font-weight:700;font-size:1.059rem;margin:4px 0}
 .pilulas.quebra{flex-wrap:wrap;overflow:visible;padding-top:4px}
 .pilulas.quebra .pilula{min-width:52px;padding:0 12px}
 /* Sprint 19: busca no Histórico */

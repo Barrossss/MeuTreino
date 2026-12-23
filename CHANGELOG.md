@@ -76,7 +76,6 @@ Conforto: preferências só deste aparelho, fora dos treinos, da ficha e do back
 - Resumo do treino: comparação com o último treino do mesmo dia da ficha (volume, séries e exercícios em que a carga, o tempo ou as repetições subiram).
 - Tempo previsto em Hoje e na tela do dia: mediana dos últimos treinos daquele dia ou, sem eles, uma estimativa pela ficha.
 - Aquecimento com cargas sugeridas (de 40% a 80% da carga do treino).
-- "Montar barra" nos exercícios com barra ou Smith: anilhas de cada lado, com o peso da barra e as anilhas que a academia tem (lembrados no aparelho).
 - "Desfazer" no aviso ao apagar treino, exercício ou dia e ao limpar marcações.
 - "O que há de novo": no aviso depois de atualizar e em Mais.
 - Nada muda nos dados guardados.

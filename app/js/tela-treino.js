@@ -4,11 +4,11 @@ import * as CP from './copias.js';
 import * as L from './logica.js';
 import * as ME from './metas.js';
 import * as T from './treino.js';
-import { CHAVE_BACKUP, abrirSessao, audio, avisar, avisarDesfazer, barra, bip, dataBonita, definirDirPedida, definirEstado, desfazerTreino, estado, fecharDescanso, gravarLS, guardarAgora, h, ico, iniciarDescanso, ir, irSemHistorico, lerLS, limparSessaoVelha, pedirTrocaDeTreino, redesenhar, resumoDoDia, salvar, tela, ultimaBarra } from './app.js';
-import { linhaSerie, seletorCarga } from './tela-editar.js';
+import { CHAVE_BACKUP, abrirSessao, audio, avisar, avisarDesfazer, barra, bip, dataBonita, definirDirPedida, definirEstado, desfazerTreino, estado, fecharDescanso, guardarAgora, h, ico, iniciarDescanso, ir, irSemHistorico, lerLS, limparSessaoVelha, pedirTrocaDeTreino, redesenhar, resumoDoDia, salvar, tela, ultimaBarra } from './app.js';
+import { linhaSerie } from './tela-editar.js';
 import { miniaturaAnim, telaBiblioteca } from './tela-fichas.js';
-import { abrirTecnica, biblioteca, confirmarFolha, fecharFolha, montarFolha, salvarBackup, tecnicas } from './tela-mais.js';
-import { cartaoNovaConquista, linhaDoHistorico, sv } from './tela-progresso.js';
+import { abrirTecnica, confirmarFolha, fecharFolha, montarFolha, salvarBackup, tecnicas } from './tela-mais.js';
+import { cartaoNovaConquista, linhaDoHistorico } from './tela-progresso.js';
 
 // outros módulos só enxergam estas variáveis; para trocar o valor, usam estas funções
 export function definirCron(v) { cron = v; }
@@ -388,8 +388,7 @@ export function telaExercicio(r) {
     deslizavel(quadroAnimacao(e.anim), () => ampliarAnimacao(e)),
     painelCron,
     h('div', { class: 'ex-campos' + (tempo ? ' so-descanso' : '') },
-      tempo ? null : h('div', {}, h('div', { class: 'rotulo-carga' }, h('label', { for: 'carga' }, 'Carga (kg)'),
-        T.usaBarra(e, biblioteca) ? h('button', { class: 'link-barra', id: 'montar-barra', type: 'button', onclick: () => abrirBarra(L.lerCarga(campoCarga.value), (v) => { usarCarga(campoCarga, v); }) }, 'Montar barra') : null), h('div', { class: 'carga-passos' }, passoCarga(-1), campoCarga, passoCarga(1))),
+      tempo ? null : h('div', {}, h('label', { for: 'carga' }, 'Carga (kg)'), h('div', { class: 'carga-passos' }, passoCarga(-1), campoCarga, passoCarga(1))),
       h('div', {}, h('label', { for: 'desc' }, 'Descanso (s)'),
         h('input', { id: 'desc', inputmode: 'numeric', value: eFicha.descanso, onchange: (ev) => {
           const n = parseInt(ev.target.value, 10);
@@ -402,40 +401,6 @@ export function telaExercicio(r) {
 function usarCarga(sel, v) {
   if (![...sel.options].some((o) => o.value === String(v))) sel.append(h('option', { value: String(v) }, `${L.numeroParaCampo(v)} kg`));
   sel.value = String(v); sel.dispatchEvent(new Event('change'));
-}
-// Folha "Montar barra": anilhas de cada lado para a carga total. A barra e as anilhas da academia ficam lembradas no aparelho.
-export const CHAVE_BARRA = 'meutreino:barra';
-function desenhoBarra(lado) {
-  const W = 320, H = 116, alt = (p) => (p >= 20 ? 100 : p >= 15 ? 86 : p >= 10 ? 72 : p >= 5 ? 56 : 42), larg = Math.min(30, 200 / Math.max(1, lado.length));
-  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'desenho-barra', role: 'img', 'aria-label': 'Um lado da barra: ' + T.textoLado(lado) });
-  svg.append(sv('rect', { x: 0, y: H / 2 - 4, width: W - 20, height: 8, rx: 4, class: 'b-barra' }), sv('rect', { x: 52, y: H / 2 - 11, width: 8, height: 22, rx: 2, class: 'b-barra' }));
-  lado.forEach((p, i) => { const x = 64 + i * (larg + 3), a = alt(p);
-    svg.append(sv('rect', { x, y: (H - a) / 2, width: larg, height: a, rx: 5, class: 'b-anilha' }), sv('text', { x: x + larg / 2, y: H / 2 + 4, 'text-anchor': 'middle', class: 'b-num', 'font-size': larg < 24 ? 10 : 12 }, L.numeroParaCampo(p))); });
-  return svg;
-}
-function abrirBarra(atual, aoUsar) {
-  const pref = T.lerPrefBarra(lerLS(CHAVE_BARRA)); let total = atual;
-  const sel = seletorCarga(atual); sel.id = 'barra-total'; sel.setAttribute('aria-label', 'Carga total com a barra');
-  const selBarra = h('select', { class: 'sel-fino', id: 'barra-peso', 'aria-label': 'Peso da barra' }, T.BARRAS.map((b) => h('option', { value: String(b) }, b ? `${b}\u00a0kg` : 'Não contar')));
-  selBarra.value = String(pref.barra);
-  const result = h('div', { id: 'barra-resultado', role: 'status' }), pilulas = h('div', { class: 'pilulas quebra', role: 'group', 'aria-label': 'Anilhas que a academia tem' });
-  const usar = h('button', { class: 'grande', id: 'barra-usar', onclick: () => { fecharFolha(); if (total !== atual) aoUsar(total); } });
-  const pintar = () => {
-    gravarLS(CHAVE_BARRA, JSON.stringify(pref));
-    const m = total === null ? null : T.montarBarra(total, pref.barra, pref.anilhas);
-    result.replaceChildren(...(!m ? [h('p', { class: 'mudo' }, 'Escolha a carga total.')] : m.menor ? [h('p', { class: 'mudo' }, `A barra sozinha já pesa ${pref.barra} kg.`)]
-      : [desenhoBarra(m.lado), h('p', { class: 'barra-lado' }, T.textoLado(m.lado)), m.falta ? h('p', { class: 'mudo' }, `Com estas anilhas dá ${L.formatarCarga(m.total)}: ${m.falta === 1 ? 'falta' : 'faltam'} ${L.formatarCarga(m.falta)}.`) : null].filter(Boolean)));
-    usar.textContent = total !== null && total !== atual ? `Usar ${L.formatarCarga(total)}` : 'Pronto';
-  };
-  const pintaPilulas = () => pilulas.replaceChildren(...T.ANILHAS.map((a) => h('button', { type: 'button', class: 'pilula' + (pref.anilhas.includes(a) ? ' sel' : ''), 'aria-pressed': String(pref.anilhas.includes(a)), onclick: () => {
-    const nova = pref.anilhas.includes(a) ? pref.anilhas.filter((x) => x !== a) : T.ANILHAS.filter((x) => x === a || pref.anilhas.includes(x));
-    if (!nova.length) return; // pelo menos uma
-    pref.anilhas = nova; pintaPilulas(); pintar(); } }, L.numeroParaCampo(a))));
-  sel.addEventListener('change', () => { total = L.lerCarga(sel.value); pintar(); });
-  selBarra.addEventListener('change', () => { pref.barra = Number(selBarra.value); pintar(); });
-  pintaPilulas(); pintar();
-  montarFolha('Montar barra', [h('div', { class: 'grade' }, h('div', {}, h('label', { for: 'barra-total' }, 'Total com a barra'), sel), h('div', {}, h('label', { for: 'barra-peso' }, 'Peso da barra'), selBarra)),
-    result, h('label', {}, 'Anilhas que a academia tem (kg)'), pilulas], usar);
 }
 // Folha "Ajustar séries": carga e repetições de cada série já marcada neste treino.
 function abrirAjusteSeries(e) {

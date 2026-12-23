@@ -30,7 +30,6 @@ Quando houver novidade, aparece no topo a faixa **Nova versão disponível — t
 - **Última vez** mostra o que você fez no treino anterior. Se cumpriu todas as séries com a mesma carga, o app sugere um pouco mais.
 - **Como fazer?** explica o movimento. O lápis guarda uma anotação do exercício (ex.: "banco na posição 4").
 - **Aquecimento**: as séries marcadas com A não contam em volume nem em recorde. O app sugere a carga de cada uma.
-- **Montar barra** (exercícios com barra ou Smith): mostra as anilhas de cada lado. Marque as que a sua academia tem.
 - **Supersérie**: dois exercícios alternados (A1 e A2), com um descanso só no fim da volta.
 - **Exercício por tempo** (prancha): use o cronômetro e toque na série no fim.
 - Deslize o dedo na animação para ir ao próximo exercício ou voltar.

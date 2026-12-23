@@ -23,7 +23,6 @@ export const FOTOS = [
   { nome: 'biblioteca', rota: '#/fichas/dia-1/biblioteca' },
   { nome: 'quebrado', rota: '#/', quebrar: '/js/forca.js', espera: 2500 },
   // só na versão nova
-  { nome: 'barra', rota: (e) => '#/ex/' + ex(e, 1), passaPelo: 'dia-1', faz: `q('#montar-barra')?.click();` },
   { nome: 'desfazer', rota: '#/historico', comAviso: true, faz: `q('button[aria-label="Excluir registro"]').click(); await dorme(500); q('#folha button', 'Excluir')?.click();` },
   { nome: 'novidades', rota: '#/mais', faz: `q('#ver-novidades')?.click();` },
   { nome: 'busca', rota: '#/historico', faz: `const c = q('#busca-historico'); if (c) { c.value = 'stiff'; c.dispatchEvent(new Event('input')); }`, ver: '#busca-historico', bloco: 'start' },

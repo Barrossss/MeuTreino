@@ -29,7 +29,6 @@ export const AJUDA = [
     ['O aparelho está ocupado. E agora?', 'Na tela do dia, o botão de setas ao lado do exercício troca por outro só hoje. No guiado, "Fazer depois" deixa para o fim.'],
     ['Quero fazer um exercício a mais.', 'No fim da tela do dia, toque em "+ Exercício só hoje". A ficha não muda.'],
     ['Para que servem as séries com A?', 'São de aquecimento. Não contam em volume nem em recorde.'],
-    ['O que é "Montar barra"?', 'Mostra quais anilhas pôr de cada lado para chegar à carga. Marque as que a sua academia tem.'],
   ] },
   { titulo: 'Fichas', itens: [
     ['Como mudo a minha ficha?', 'Em Fichas, toque no treino. Dá para arrastar, editar, excluir e adicionar da Biblioteca.'],

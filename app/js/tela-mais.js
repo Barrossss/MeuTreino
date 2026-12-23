@@ -6,7 +6,6 @@ import { NOVIDADES } from './novidades.js';
 import { CHAVE, CHAVE_BACKUP, CHAVE_BACKUP_EM, CHAVE_CARTAO, CHAVE_COPIA, CHAVE_DESCARTADOS, VERSAO_APP, avisar, avisarDesfazer, copiaGuardada, definirDesc, definirEstado, desenhar, estado, estadoNovo, folha, gravarLS, guardarAgora, guardarCopia, h, ico, irSemHistorico, lerLS, pintarEstadoCopias, redesenhar, rota, salvar, tela, tickDescanso, ultimaBarra } from './app.js';
 import { CHAVE_AGENDA, abrirCopias, perguntarImportacao } from './tela-fichas.js';
 import { CHAVE_INSTALAR } from './tela-inicio.js';
-import { CHAVE_BARRA } from './tela-treino.js';
 
 // outros módulos só enxergam estas variáveis; para trocar o valor, usam estas funções
 export function definirGruposMusc(v) { gruposMusc = v; }
@@ -201,7 +200,7 @@ export function abrirTecnica(e) {
   montarFolha('Como fazer: ' + e.nome, corpo, h('button', { class: 'grande', onclick: fecharFolha }, 'Entendi'));
 }
 async function apagarTudo() {
-  for (const k of [CHAVE, CHAVE_COPIA, CHAVE_DESCARTADOS, CHAVE_BACKUP, CHAVE_BACKUP_EM, CHAVE_CARTAO, CHAVE_BARRA, CHAVE_AGENDA, CHAVE_INSTALAR]) localStorage.removeItem(k); // apagar tudo apaga também as cópias e as preferências
+  for (const k of [CHAVE, CHAVE_COPIA, CHAVE_DESCARTADOS, CHAVE_BACKUP, CHAVE_BACKUP_EM, CHAVE_CARTAO, CHAVE_AGENDA, CHAVE_INSTALAR]) localStorage.removeItem(k); // apagar tudo apaga também as cópias e as preferências
   if (!(await CP.apagarCopias())) console.warn('Cópias automáticas não puderam ser apagadas');
   try { definirDesc(null); tickDescanso(); } catch { /* sem cronômetro */ }
   definirEstado(await estadoNovo());

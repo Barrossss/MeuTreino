@@ -1,4 +1,4 @@
-// Sprint 18 (0.17.0): comparação com o treino anterior, tempo previsto, aquecimento, montar barra e novidades.
+// Sprint 18 (0.17.0): comparação com o treino anterior, tempo previsto, aquecimento e novidades.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -44,26 +44,6 @@ test('aquecimento: cargas crescentes, inteiras e abaixo da carga do treino; sem 
   assert.equal(T.textoAquecimento(40, 2), 'Aquecimento: 16 · 28\u00a0kg'); assert.equal(T.textoAquecimento(null, 2), 'Aquecimento');
 });
 
-test('montar barra: fecha a conta com o menor número de anilhas, conforme as que a academia tem', () => {
-  assert.deepEqual(T.montarBarra(60, 20).lado, [20]); assert.deepEqual(T.montarBarra(62.5, 20).lado, [20, 1.25]); assert.deepEqual(T.montarBarra(100, 20, [25, 15, 10, 5]).lado, [25, 15]);
-  assert.equal(T.montarBarra(32, 20, [5, 3, 1]).lado.length, 2, '5 + 1 ou 3 + 3'); assert.deepEqual(T.montarBarra(38, 20, [5, 3, 1]).lado, [5, 3, 1]); assert.deepEqual(T.montarBarra(32, 20, [5, 3]).lado, [3, 3], 'pegar sempre a maior primeiro não fecharia');
-  const q = T.montarBarra(61, 20, [10, 5]); assert.deepEqual([q.lado, q.total, q.falta], [[10, 10], 60, 1]);
-  assert.deepEqual(T.montarBarra(20, 20), { lado: [], total: 20, falta: 0, menor: false }); assert.equal(T.montarBarra(15, 20).menor, true); assert.equal(T.montarBarra(300, 0).falta, 0);
-  assert.equal(T.textoLado([20, 1.25]), '20 + 1,25\u00a0kg de cada lado'); assert.equal(T.textoLado([]), 'só a barra');
-});
-test('montar barra: a soma das anilhas sempre bate com o total informado', () => {
-  for (let t = 20; t <= 200; t += 0.5) { const m = T.montarBarra(t, 20); assert.ok(Math.abs(20 + 2 * m.lado.reduce((a, b) => a + b, 0) - m.total) < 1e-9); assert.ok(m.falta >= 0 && m.falta < 2.5 && Math.abs(m.total + m.falta - t) < 1e-9, String(t)); }
-});
-test('preferência da barra: valor estranho volta ao padrão', () => {
-  assert.deepEqual(T.lerPrefBarra(null), { barra: 20, anilhas: T.ANILHAS_PADRAO }); assert.deepEqual(T.lerPrefBarra('{"barra":99,"anilhas":[7]}'), { barra: 20, anilhas: T.ANILHAS_PADRAO });
-  assert.deepEqual(T.lerPrefBarra('{"barra":0,"anilhas":[1,20]}'), { barra: 0, anilhas: [20, 1] });
-});
-test('usaBarra: pelo catálogo quando há animação; pelo nome quando não há; polia com barra W não conta', () => {
-  const cat = JSON.parse(readFileSync(new URL('../app/dados/biblioteca.json', import.meta.url), 'utf8')).exercicios;
-  assert.equal(T.usaBarra({ nome: 'X', anim: 'agachamento-smith' }, cat), true); assert.equal(T.usaBarra({ nome: 'Rosca na polia com barra W', anim: 'masc/rosca-polia-barra-w' }, cat), false);
-  assert.equal(T.usaBarra({ nome: 'Supino reto com barra', anim: '' }, cat), true); assert.equal(T.usaBarra({ nome: 'Barra fixa', anim: '' }, cat), false); assert.equal(T.usaBarra({ nome: 'Embarrado', anim: '' }, cat), false);
-  assert.equal(T.usaBarra({ nome: 'Barra', tipo: 'tempo' }, cat), false);
-});
 
 test('novidades: a mais nova é a versão do app, em ordem, e só mostra o que veio depois da versão da pessoa', () => {
   const app = readFileSync(new URL('../app/js/app.js', import.meta.url), 'utf8').match(/VERSAO_APP = '([\d.]+)'/)[1];
