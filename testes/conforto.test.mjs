@@ -25,3 +25,7 @@ test('tema por horário: claro das 6h às 18h, escuro à noite, e não depende d
 test('menos movimento: guardado à parte, desligado por padrão', () => {
   assert.equal(C.lerConforto(null).movimento, 'normal'); assert.equal(C.lerConforto('{"movimento":"menos"}').movimento, 'menos'); assert.equal(C.lerConforto('{"movimento":"x"}').movimento, 'normal');
 });
+
+test('começo da prancha: na hora por padrão; 5 ou 10 segundos se a pessoa escolher', () => {
+  assert.equal(C.lerConforto(null).preparo, '0'); assert.equal(C.lerConforto('{"preparo":"5"}').preparo, '5'); assert.equal(C.lerConforto('{"preparo":5}').preparo, '0'); assert.equal(C.lerConforto('{"preparo":"99"}').preparo, '0');
+});

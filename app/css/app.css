@@ -797,3 +797,4 @@ body:has(.cron.grande) #abas{visibility:hidden}
 .ex-acabou>.btn{flex:1;min-width:0;min-height:48px;padding:0 16px}
 .ex-acabou .corta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .carga-passos input{text-align:center;padding:0 2px;min-width:0;width:100%}
+.cron.preparando b{color:var(--laranja)}

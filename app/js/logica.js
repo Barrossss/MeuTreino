@@ -211,17 +211,17 @@ export function podeJuntarComProximo(lista, exId) {
   return !(i > 0 && normalizarSuperseries(lista)[i - 1].superserie);
 }
 
+/** Descanso com um toque em − ou +: vai de 15 em 15 s (de 50 sobe para 60 e desce para 45), entre 15 s e 10 min. */
+export function passoDoDescanso(atual, d) {
+  const p = Math.abs(d), n = Number(atual) || 0, novo = d > 0 ? (Math.floor(n / p) + 1) * p : (Math.ceil(n / p) - 1) * p;
+  return Math.max(p, Math.min(600, novo));
+}
 /**
  * Depois de marcar uma série de trabalho do exercício exId: quanto descansar e para onde ir.
  * Sem supersérie: descansa o descanso do exercício se ainda sobra série nele. Em supersérie: A1 → A2 sem descanso;
  * depois de A2, um descanso só, o do SEGUNDO exercício, e volta para o primeiro (ou fica no segundo se o primeiro já acabou).
  * Devolve { descanso: segundos (0 = nenhum), ir: id do exercício para abrir, ou null }.
  */
-/** Descanso com um toque em − ou +: vai de 15 em 15 s (de 50 sobe para 60 e desce para 45), entre 15 s e 10 min. */
-export function passoDoDescanso(atual, d) {
-  const p = Math.abs(d), n = Number(atual) || 0, novo = d > 0 ? (Math.floor(n / p) + 1) * p : (Math.ceil(n / p) - 1) * p;
-  return Math.max(p, Math.min(600, novo));
-}
 export function passoDepoisDeMarcar(exercicios, sessao, exId) {
   const restam = (id) => (sessao.feitas[id] || []).some((x) => !x);
   const par = parDaSuperserie(exercicios, exId);

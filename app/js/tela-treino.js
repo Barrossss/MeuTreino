@@ -8,7 +8,7 @@ import * as MU from './musculos.js';
 import { repetirAoSegurar } from './segurar.js';
 import * as T from './treino.js';
 import { blocoCardioResumo } from './tela-cardio.js';
-import { CHAVE_BACKUP, abrirSessao, audio, avisar, avisarDesfazer, barra, bip, dataBonita, definirDirPedida, definirEstado, desfazerTreino, estado, fecharDescanso, guardarAgora, h, ico, iniciarDescanso, ir, irSemHistorico, lerLS, limparSessaoVelha, pedirTrocaDeTreino, redesenhar, resumoDoDia, salvar, tela, ultimaBarra } from './app.js';
+import { CHAVE_BACKUP, abrirSessao, audio, avisar, avisarDesfazer, barra, bip, conforto, dataBonita, definirDirPedida, definirEstado, desfazerTreino, estado, fecharDescanso, guardarAgora, h, ico, iniciarDescanso, ir, irSemHistorico, lerLS, limparSessaoVelha, pedirTrocaDeTreino, redesenhar, resumoDoDia, salvar, tela, ultimaBarra } from './app.js';
 import { linhaSerie } from './tela-editar.js';
 import { miniaturaAnim, telaBiblioteca } from './tela-fichas.js';
 import { abrirTecnica, confirmarFolha, fecharFolha, gruposMusc, montarFolha, salvarBackup, tecnicas } from './tela-mais.js';
@@ -260,33 +260,37 @@ let recemMarcada = null;
 export let cron = null; // { exId, alvo, base (s já contados), inicio (ms) ou null se parado, avisou }
 export const cronDecorrido = (c) => c.base + (c.inicio ? (Date.now() - c.inicio) / 1000 : 0);
 export function cronDoExercicio(e) {
-  if (!cron || cron.exId !== e.id || cron.alvo !== e.tempo) cron = { exId: e.id, alvo: e.tempo, base: 0, inicio: null, avisou: false };
+  if (!cron || cron.exId !== e.id || cron.alvo !== e.tempo) cron = { exId: e.id, alvo: e.tempo, base: 0, inicio: null, avisou: false, prep: null };
   return cron;
 }
 function cronAlternar() {
   if (!cron) return;
-  if (cron.inicio) { cron.base = cronDecorrido(cron); cron.inicio = null; }
-  else { if (cron.base >= cron.alvo) cron.base = 0; cron.avisou = false; cron.inicio = Date.now(); audio(); }
+  const preparo = Number(conforto.preparo) || 0;
+  if (cron.prep) cron.prep = null; // tocou durante a preparação: cancela
+  else if (cron.inicio) { cron.base = cronDecorrido(cron); cron.inicio = null; }
+  else { if (cron.base >= cron.alvo) cron.base = 0; cron.avisou = false; if (preparo && !cron.base) cron.prep = Date.now() + preparo * 1000; else cron.inicio = Date.now(); audio(); }
   pintarCron();
 }
 function pintarCron() {
   const el = document.getElementById('cron-tempo');
   if (!cron) return;
+  if (cron.prep && Date.now() >= cron.prep) { cron.inicio = cron.prep; cron.prep = null; bip([[988, 0, 0.18, 'sine']]); } // conta do instante certo, mesmo se a tela atrasou
   const dec = cronDecorrido(cron), resta = Math.max(0, Math.ceil(cron.alvo - dec));
   if (dec >= cron.alvo && cron.inicio) { // chegou ao fim: para, avisa uma vez (bipe e vibração só com a preferência de som ligada)
     cron.base = cron.alvo; cron.inicio = null;
     if (!cron.avisou) { cron.avisou = true; if (estado.config.som) navigator.vibrate?.([300, 150, 300]); bip(); }
   }
   if (!el) return;
-  el.textContent = L.formatarRelogio(resta);
+  el.textContent = cron.prep ? String(Math.max(1, Math.ceil((cron.prep - Date.now()) / 1000))) : L.formatarRelogio(resta);
+  el.closest('.cron')?.classList.toggle('preparando', !!cron.prep);
   const fim = !cron.inicio && cron.base >= cron.alvo;
   el.closest('.cron')?.classList.toggle('fim', fim);
   const botao = document.getElementById('cron-botao');
-  if (botao) { botao.replaceChildren(ico(cron.inicio ? 'pausa' : 'play'), cron.inicio ? 'Pausar' : fim ? 'Reiniciar' : cron.base > 0 ? 'Continuar' : 'Iniciar'); }
+  if (botao) { botao.replaceChildren(ico(cron.prep ? 'fechar' : cron.inicio ? 'pausa' : 'play'), cron.prep ? 'Cancelar' : cron.inicio ? 'Pausar' : fim ? 'Reiniciar' : cron.base > 0 ? 'Continuar' : 'Iniciar'); }
   const msg = document.getElementById('cron-msg');
-  if (msg) msg.textContent = fim ? (el.closest('.cron.grande') ? 'Tempo!' : 'Tempo! Toque na série para marcar.') : `Alvo: ${cron.alvo} s`;
+  if (msg) msg.textContent = cron.prep ? 'Prepare-se' : fim ? (el.closest('.cron.grande') ? 'Tempo!' : 'Tempo! Toque na série para marcar.') : `Alvo: ${cron.alvo} s`;
 }
-setInterval(() => { if (cron && cron.inicio) pintarCron(); }, 200);
+setInterval(() => { if (cron && (cron.inicio || cron.prep)) pintarCron(); }, 200);
 
 /** marcar = conclui a série pela tela cheia, sem precisar diminuir antes (null se não há série por fazer). */
 export function painelCronometro(e, marcar = null) {

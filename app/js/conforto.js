@@ -19,8 +19,10 @@ export const notasDoSom = (som) => ({ duplo: [[880, 0, 0.16, 'sine'], [880, 0.24
 export const ganhoDoVolume = (v) => (VOLUMES.find(([x]) => x === v) || VOLUMES[0])[2];
 /** Menos movimento: as telas trocam sem deslizar. (Quem já pediu isso no celular continua atendido pelo próprio celular.) */
 export const MOVIMENTO = [['normal', 'Normal'], ['menos', 'Menos movimento']];
+/** Prancha: segundos para se posicionar entre tocar em Iniciar e o tempo começar. */
+export const PREPARO = [['0', 'Na hora'], ['5', '5 segundos'], ['10', '10 segundos']];
 /** Campos e valores aceitos; o primeiro é o padrão (o app como sempre foi). */
-const CAMPOS = { tema: TEMAS.map(([v]) => v), cor: CORES.map(([v]) => v), letra: LETRAS.map(([v]) => v), som: SONS.map(([v]) => v), volume: VOLUMES.map(([v]) => v), contagem: CONTAGEM.map(([v]) => v), movimento: MOVIMENTO.map(([v]) => v) };
+const CAMPOS = { tema: TEMAS.map(([v]) => v), cor: CORES.map(([v]) => v), letra: LETRAS.map(([v]) => v), som: SONS.map(([v]) => v), volume: VOLUMES.map(([v]) => v), contagem: CONTAGEM.map(([v]) => v), movimento: MOVIMENTO.map(([v]) => v), preparo: PREPARO.map(([v]) => v) };
 
 /** Lê as preferências guardadas; valor estranho ou ausente vira o padrão. */
 export function lerConforto(texto) {

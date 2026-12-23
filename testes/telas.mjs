@@ -2038,6 +2038,16 @@ await passo('Descanso do exercício: − e + mudam 15 s sem teclado, guardam na 
   await tamanhoTela(375, 667); await esperar(150); await semVazar('#tela', 'descanso com passos'); if (await js('(() => { const e = document.querySelector("#desc"); return e.scrollWidth > e.clientWidth; })()')) throw new Error('número cortado'); await foto('c30-descanso-passos'); await tamanhoTela(430, 932);
 });
 
+await passo('Prancha: tempo para se posicionar antes de contar; dá para cancelar; sem a opção, começa na hora', async () => {
+  const prancha = "const x = e.treinos[0].exercicios[0]; Object.assign(x, { nome: 'Prancha', anim: 'prancha', tipo: 'tempo', tempo: 4, carga: null, series: 2, aquecimento: 0 }); e.config.som = false; e.sessao = null;", b = () => js('document.querySelector("#cron-tempo").textContent');
+  await comecarDia1(prancha); await pagina('#/aparencia'); await tocar('[data-opcao="preparo:5"]'); await ate('document.querySelector("[data-opcao=\\"preparo:5\\"]").classList.contains("sel")', 'escolheu 5 s'); await foto('c30-preparo-opcao');
+  await pagina('#/dia/dia-1'); await tocar('.ex-link', 'Prancha'); await tocar('#cron-botao', 'Iniciar'); await ate('document.querySelector(".cron.preparando")', 'preparando'); if (!/^[1-5]$/.test(await b()) || !await js(tem('#cron-msg', 'Prepare-se'))) throw new Error('preparação: ' + await b()); await foto('c30-preparo');
+  await tocar('#cron-botao', 'Cancelar'); await esperar(300); if (await b() !== '00:04' || await js('!!document.querySelector(".cron.preparando")')) throw new Error('cancelar não voltou ao começo: ' + await b());
+  await tocar('#cron-botao', 'Iniciar'); const t0 = Date.now(); await ate('document.querySelector("#cron-botao").textContent.includes("Pausar")', 'começou a contar', 8000); const seg = (Date.now() - t0) / 1000; if (seg < 3.5 || seg > 6.5) throw new Error('começou depois de ' + seg + ' s'); if (!/^00:0[34]$/.test(await b())) throw new Error('a preparação gastou o tempo da prancha: ' + await b());
+  await ate('document.querySelector(".cron.fim")', 'terminou', 7000); await tocar('.series:not(.aquec) .serie'); await ate('document.querySelector(".serie.feita")', 'marcou'); await js("localStorage.removeItem('meutreino:conforto'); 0");
+  await tocar('#descanso .pular'); await tocar('#descanso .pular'); await recarregar(); await tocar('#cron-botao', 'Iniciar'); await esperar(150); if (await js('!!document.querySelector(".cron.preparando")')) throw new Error('sem a opção devia começar na hora'); await tocar('#cron-botao', 'Pausar');
+});
+
 await passo('Nenhum botão ou cartão colado em outro (mínimo de 8 px entre eles, em todas as telas visitadas)', async () => {
   if (colados.size) throw new Error(colados.size + ' par(es):\n         ' + [...colados].map(([t, onde]) => t + ' — ' + onde).join('\n         '));
 });
