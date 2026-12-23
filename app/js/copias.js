@@ -2,6 +2,7 @@
 // A primeira parte é lógica pura; a segunda (guarda) fala com o navegador e nunca derruba o app: se ele não deixar, devolve vazio.
 import { historicoOrdenado, normalizarPeso, novoId, dataCompleta, lerMetasCarga } from './logica.js';
 import { normalizarPausas, unirPausas } from './pausas.js';
+import { juntarCardio } from './cardio.js';
 
 export const COPIAS_POR_DIA = 7, COPIAS_POR_MES = 3;
 
@@ -20,8 +21,8 @@ export function copiasQueFicam(copias) {
   return ficam;
 }
 
-/** Há algo que a pessoa registrou e que valha guardar (treino ou férias)? Ficha, nome e ajustes sozinhos não contam. */
-export const temRegistros = (estado) => !!(estado?.historico?.length || estado?.pausas?.length);
+/** Há algo que a pessoa registrou e que valha guardar (treino, cardio ou férias)? Ficha, nome e ajustes sozinhos não contam. */
+export const temRegistros = (estado) => !!(estado?.historico?.length || estado?.cardio?.length || estado?.pausas?.length);
 /** Vale guardar? Só com algum registro e se algo mudou desde a última cópia (o instante da exportação não conta como mudança). */
 export function valeGuardar(estado, ultimoTexto) {
   if (!temRegistros(estado)) return false;
@@ -30,6 +31,8 @@ export function valeGuardar(estado, ultimoTexto) {
   try { return essencia(ultimoTexto) !== essencia({ app: 'MeuTreino', ...estado }); } catch { return true; }
 }
 
+/** " e 3 de cardio", para completar o resumo dos treinos; vazio sem cardio. */
+export const textoDoCardio = (estado) => (estado?.cardio?.length ? ` e ${estado.cardio.length} de cardio` : '');
 /** "45 treinos, de 02/06/2026 a 21/12/2026" */
 export function resumoDosTreinos(historico) {
   const n = historico.length;
@@ -55,16 +58,17 @@ export function juntarHistorico(atual, outro) {
   return { historico: historicoOrdenado([...saida.values()]), novos, repetidos };
 }
 /**
- * Junta um backup ao que está no app: treinos, peso, metas e férias dos dois lados. Fichas, semana, nome, configurações e o treino em andamento ficam como estão aqui.
- * Devolve { estado, novos, repetidos, pesos, ferias (a junção mudou as férias daqui?) }.
+ * Junta um backup ao que está no app: treinos, cardio, peso, metas e férias dos dois lados. Fichas, semana, nome, configurações e o treino em andamento ficam como estão aqui.
+ * Devolve { estado, novos, repetidos, pesos, cardios (quantos entram), ferias (a junção mudou as férias daqui?) }.
  */
 export function juntarBackup(estado, outro) {
   const { historico, novos, repetidos } = juntarHistorico(estado.historico, outro.historico);
   const antes = estado.peso || [], dias = new Set(antes.map((p) => p.data)), pesosNovos = (outro.peso || []).filter((p) => !dias.has(p.data));
   const metas = { ...lerMetasCarga(outro.metas), ...lerMetasCarga(estado.metas) }; // se há nos dois, vale a daqui
   const pausas = unirPausas(estado.pausas, outro.pausas), ferias = JSON.stringify(pausas) !== JSON.stringify(normalizarPausas(estado.pausas));
-  const { metas: _m, pausas: _p, ...base } = estado;
-  return { estado: { ...base, historico, peso: normalizarPeso([...antes, ...pesosNovos]), ...(Object.keys(metas).length ? { metas } : {}), ...(pausas.length ? { pausas } : {}) }, novos, repetidos, pesos: pesosNovos.length, ferias };
+  const { cardio, novos: cardios } = juntarCardio(estado.cardio, outro.cardio);
+  const { metas: _m, pausas: _p, cardio: _c, ...base } = estado;
+  return { estado: { ...base, historico, peso: normalizarPeso([...antes, ...pesosNovos]), ...(Object.keys(metas).length ? { metas } : {}), ...(pausas.length ? { pausas } : {}), ...(cardio.length ? { cardio } : {}) }, novos, repetidos, pesos: pesosNovos.length, cardios, ferias };
 }
 
 // ---------- guarda: IndexedDB ----------

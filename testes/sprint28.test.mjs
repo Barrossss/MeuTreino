@@ -6,6 +6,7 @@ import * as L from '../app/js/logica.js';
 import * as MU from '../app/js/musculos.js';
 import * as ME from '../app/js/metas.js';
 import * as PA from '../app/js/pausas.js';
+import * as CA from '../app/js/cardio.js';
 import * as C from '../app/js/conquistas.js';
 import * as CP from '../app/js/copias.js';
 
@@ -200,6 +201,85 @@ test('dados: a cópia automática guarda quando há férias, mesmo sem treino', 
   assert.equal(CP.valeGuardar(e, null), false);
   assert.equal(CP.valeGuardar({ ...e, pausas: [P('2026-12-01')] }, null), true);
   assert.equal(CP.valeGuardar({ ...e, pausas: [P('2026-12-01')] }, L.exportar(e)), true, 'mudou: guarda');
+});
+
+// ---------- 4. cardio ----------
+const CD = (id, data, extra = {}) => ({ id, data, tipo: 'esteira', min: 30, ...extra });
+test('cardio: minutos de 1 a 600 e distância de 0 a 200 km, com vírgula', () => {
+  assert.deepEqual(['1', '30', ' 600 ', 45].map(CA.lerMinutos), [1, 30, 600, 45]);
+  assert.deepEqual(['0', '601', '', '1,5', 'abc', '-3', null, undefined].map(CA.lerMinutos), Array(8).fill(null));
+  assert.deepEqual(['3,5', '3.5', '0', '200', '5,25', '4 km', 7].map(CA.lerKm), [3.5, 3.5, 0, 200, 5.25, 4, 7]);
+  assert.deepEqual(['', '  ', undefined, null].map(CA.lerKm), Array(4).fill(undefined));
+  assert.deepEqual(['200,5', '201', '-1', 'abc', '3,555', '1.000'].map(CA.lerKm), Array(6).fill(null));
+});
+test('cardio: registrar, editar e apagar; os erros aparecem em português', () => {
+  const hoje = '2026-12-23';
+  let l = CA.salvarCardio(undefined, { data: hoje, tipo: 'bicicleta', min: '25', km: '' }, hoje);
+  assert.equal(l.length, 1); assert.deepEqual({ ...l[0], id: 'x' }, { id: 'x', data: hoje, tipo: 'bicicleta', min: 25 }, 'sem distância, sem o campo km');
+  l = CA.salvarCardio(l, { data: '2026-12-01', tipo: 'caminhada', min: 40, km: '3,2' }, hoje);
+  assert.deepEqual(l.map((c) => c.data), [hoje, '2026-12-01'], 'mais recente primeiro');
+  const editado = CA.salvarCardio(l, { data: '2026-12-02', tipo: 'escada', min: '12', km: '1' }, hoje, l[1].id);
+  assert.equal(editado.length, 2); assert.deepEqual(editado[1], { id: l[1].id, data: '2026-12-02', tipo: 'escada', min: 12, km: 1 });
+  assert.deepEqual(CA.removerCardio(editado, editado[0].id), [editado[1]]);
+  const tenta = (x) => () => CA.salvarCardio([], { data: hoje, tipo: 'esteira', min: '30', km: '', ...x }, hoje);
+  assert.throws(tenta({ data: '' }), /data válida/); assert.throws(tenta({ data: '2026-12-24' }), /futuro/); assert.throws(tenta({ tipo: 'natacao' }), /tipo/);
+  assert.throws(tenta({ min: '' }), /Minutos: de 1 a 600/); assert.throws(tenta({ min: '601' }), /Minutos/); assert.throws(tenta({ km: '201' }), /Distância: de 0 a 200 km/);
+  assert.deepEqual(CA.TIPOS_CARDIO.map((t) => t[1]), ['Esteira', 'Bicicleta', 'Elíptico', 'Escada', 'Caminhada', 'Outro']);
+  assert.equal(CA.textoCardio({ min: 30, km: 3.5 }), '30\u00a0min · 3,5\u00a0km'); assert.equal(CA.textoCardio({ min: 30 }), '30\u00a0min');
+});
+test('cardio: item estranho é ignorado, tipo desconhecido vira "outro" e id repetido entra uma vez', () => {
+  assert.deepEqual(CA.normalizarCardio('x'), []);
+  assert.deepEqual(CA.normalizarCardio([null, 3, {}, { data: '2026-12-01' }, CD('a', '2026-02-30'), CD('b', '2026-12-01', { min: 0 }), CD('c', 'ontem')]), []);
+  assert.deepEqual(CA.normalizarCardio([CD('a', '2026-12-01', { tipo: 'natacao', km: 'muito', lixo: 1 }), CD('a', '2026-12-05')]), [{ id: 'a', data: '2026-12-01', tipo: 'outro', min: 30 }]);
+  assert.ok(CA.normalizarCardio([{ data: '2026-12-01', tipo: 'escada', min: 10 }])[0].id, 'sem id, ganha um');
+});
+test('cardio: minutos por semana, de segunda a domingo, até a atual', () => {
+  const l = [CD('a', '2026-12-21', { min: 20, km: 2.1 }), CD('b', '2026-12-23', { min: 25, km: 1.2 }), CD('c', '2026-12-20', { min: 40 }), CD('d', '2026-09-01', { min: 99 })];
+  const s = CA.cardioPorSemana(l, '2026-12-23', 3);
+  assert.deepEqual(s.map((x) => [x.ini, x.fim, x.min, x.vezes, x.km, x.atual]), [['2026-12-07', '2026-12-13', 0, 0, 0, false], ['2026-12-14', '2026-12-20', 40, 1, 0, false], ['2026-12-21', '2026-12-27', 45, 2, 3.3, true]]);
+  assert.equal(CA.cardioPorSemana([], '2026-12-23').length, 12);
+});
+
+const comCardio = () => { const e = feminina(); e.nome = 'Teste'; e.historico = semana(0); e.cardio = [CD('c1', '2026-12-01', { km: 3.5 }), CD('c2', '2026-11-03', { tipo: 'bicicleta', min: 45 })]; return e; };
+test('dados: o cardio sobrevive a exportar/importar, migrar, cópia de segurança e troca de ficha', () => {
+  const e = comCardio();
+  assert.deepEqual(L.importar(L.exportar(e)).cardio, e.cardio);
+  const antigo = JSON.parse(L.exportar(e)); antigo.versao = 2; delete antigo.peso;
+  assert.deepEqual(L.importar(JSON.stringify(antigo)).cardio, e.cardio);
+  assert.deepEqual(L.migrar(antigo).cardio, e.cardio);
+  const copia = L.lerCopia(L.textoDaCopia(L.montarCopia({ dados: e, versaoOrigem: '0.28.0' })));
+  assert.deepEqual(copia.estado.cardio, e.cardio);
+  assert.equal(L.conferirDados(copia.estado, copia).ok, true);
+  assert.deepEqual(L.conferirDados({ ...copia.estado, cardio: [e.cardio[0]] }, copia).problemas, ['cardio a menos']);
+  const { cardio: _c, ...sem } = copia.estado;
+  assert.ok(!L.conferirDados(sem, copia).ok);
+  assert.deepEqual(L.trocarFicha(e, ler('ficha-masculina.json'), 'masculina').cardio, e.cardio);
+  assert.deepEqual(L.aplicarFicha(e, { treinos: e.treinos, semana: e.semana }, 'substituir').cardio, e.cardio);
+});
+test('dados: backup antigo sem cardio abre como hoje; lixo no campo é ignorado; o esquema continua 3', () => {
+  const e = feminina(); e.nome = 'Teste';
+  const lido = L.importar(L.exportar(e));
+  assert.equal('cardio' in lido, false); assert.equal(lido.versao, 3);
+  assert.equal('cardio' in L.importar(L.exportar({ ...e, cardio: 'abc' })), false);
+  assert.equal('cardio' in L.importar(L.exportar({ ...e, cardio: [{ data: 1 }] })), false);
+});
+test('dados: juntar backups não repete cardio (pelo id) e a cópia automática guarda quando só há cardio', () => {
+  const aqui = comCardio(), outro = { ...comCardio(), cardio: [CD('c1', '2026-12-09', { min: 99 }), CD('c3', '2026-12-05')] };
+  const j = CP.juntarBackup(aqui, outro);
+  assert.deepEqual(j.estado.cardio.map((c) => [c.id, c.min]), [['c3', 30], ['c1', 30], ['c2', 45]], 'do repetido fica o daqui');
+  assert.equal(j.cardios, 1);
+  assert.equal(CP.juntarBackup(aqui, aqui).cardios, 0);
+  assert.deepEqual(CP.juntarBackup(aqui, { historico: [], peso: [] }).estado.cardio, aqui.cardio, 'backup antigo não apaga');
+  assert.equal('cardio' in CP.juntarBackup({ historico: [], peso: [] }, { historico: [], peso: [] }).estado, false);
+  const vazio = { ...feminina(), nome: 'Teste' };
+  assert.equal(CP.valeGuardar({ ...vazio, cardio: [CD('c1', '2026-12-01')] }, null), true);
+});
+test('cardio fica fora de tudo que é de treino: histórico, volume, sequência, meta e conquistas não mudam', () => {
+  const h = historicoInventado(31, 260), muito = Array.from({ length: 200 }, (_, i) => CD('x' + i, L.isoDeDiaNum(L.diaNum('2026-12-23') - i), { min: 600, km: 200 }));
+  const com = L.importar(L.exportar({ ...feminina(), nome: 'Teste', historico: h, cardio: muito })), sem = L.importar(L.exportar({ ...feminina(), nome: 'Teste', historico: h }));
+  assert.equal(com.cardio.length, 200);
+  assert.deepEqual(com.historico, sem.historico, 'nenhum cardio entra no histórico');
+  for (const arq of ['conquistas.js', 'metas.js', 'musculos.js']) assert.ok(!/cardio/i.test(readFileSync(new URL('../app/js/' + arq, import.meta.url), 'utf8')), arq + ' não olha o cardio');
 });
 
 // ---------- sem pausa e sem cardio, os números são os da 0.27.0 ----------

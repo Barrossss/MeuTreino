@@ -405,7 +405,7 @@ const ID1 = 'dia-1';
 const exId = (i, dia = 0) => js(`JSON.parse(localStorage.getItem('${LS}')).treinos[${dia}].exercicios[${i}].id`);
 const avisoTexto = () => js('document.querySelector("#aviso").hidden ? "" : document.querySelector("#aviso").textContent');
 const limparAviso = () => js('document.querySelector("#aviso").hidden = true; 0');
-const base0 = (e) => { e.sessao = null; e.config.som = true; e.config.umaMao = false; e.treinos.forEach((t) => t.exercicios.forEach((x) => { x.superserie = false; x.aquecimento = 0; x.tipo = 'reps'; x.tempo = null; })); };
+const base0 = (e) => { e.sessao = null; delete e.pausas; delete e.cardio; e.config.som = true; e.config.umaMao = false; e.treinos.forEach((t) => t.exercicios.forEach((x) => { x.superserie = false; x.aquecimento = 0; x.tipo = 'reps'; x.tempo = null; })); };
 
 bloco = 4;
 await passo('Edição da ficha: tipo (repetições/tempo), aquecimento e supersérie ("fazer junto com o próximo")', async () => {
@@ -1696,6 +1696,87 @@ await passo('S28 férias: treinar na pausa registra normal; "Voltar agora", edit
   await js('document.querySelector("#ferias").scrollIntoView({ block: "center" }); 0'); await parado(); await foto('s28-ferias-lista');
   await js('document.querySelector(".apagar button").scrollIntoView({ block: "center" }); 0'); await tocar('.apagar button', 'Apagar todos os dados'); await tocar('.apagar button', 'Continuar'); await tocar('.apagar button', 'Apagar tudo agora'); await ate('document.querySelector("#nome")', 'volta à tela do nome');
   if ('pausas' in (await estadoLS())) throw new Error('apagar tudo deixou férias'); await semCopias();
+});
+
+const cardioLS = async () => (await estadoLS()).cardio || [];
+const listaDoHistorico = () => js('[...document.querySelectorAll("#lista-historico > .card")].map((x) => x.classList.contains("cardio-item") ? "cardio " + x.querySelector(".nome").textContent : "treino " + x.querySelector(".mudo").textContent).join("|")');
+const folhaDeCardio = async (sel, texto = '') => { await tocar(sel, texto); await ate('document.querySelector("#folha.aberta #cardio-min")', 'folha de cardio'); await esperar(300); };
+const salvarCardio = async () => { await js('document.querySelector("#salvar-cardio").scrollIntoView({ block: "center" }); 0'); await tocar('#salvar-cardio'); };
+const rotuloCheio = (sel) => js(`[...document.querySelectorAll('${sel} button, ${sel} a.btn')].filter((e) => e.getBoundingClientRect().width && getComputedStyle(e).backgroundColor === getComputedStyle(document.documentElement).getPropertyValue('--laranja').trim().replace(/^#(..)(..)(..)$/, (m, r, g, b) => 'rgb(' + [r, g, b].map((x) => parseInt(x, 16)).join(', ') + ')')).map((e) => e.textContent.trim()).join('|')`);
+await passo('S28 cardio: registrar no resumo do treino e no Histórico (também com data passada); editar e apagar com "Desfazer"; não conta como treino', async () => {
+  await seed([treinoDe('c1', diasAtras(1), [['Leg press 45°', 40]])]); await recarregar();
+  await abrirExercicio(); await tocar('.serie'); await ate('document.querySelector(".serie.feita")', 'série'); await tocar('#descanso .pular'); await tocar('#descanso .pular'); await pagina('#/dia/dia-1'); await ate(tem('button', 'Concluir treino'), 'dia'); await tocar('button', 'Concluir treino'); await ate('document.querySelector("#folha.aberta")', 'confirma'); await tocar('#folha button', 'Concluir'); await ate(tem('h2', 'Recordes do dia'), 'resumo');
+  const rota = await js('location.hash');
+  await recarregar(); await pagina('#/'); await ate('document.querySelector("#meta-semana")', 'hoje'); const meta = await js('document.querySelector("#meta-semana").innerText');
+  const abrirResumo = async () => { await pagina('#/'); await pagina(rota); await ate('document.querySelector("#registrar-cardio")', '"+ Cardio" no resumo'); };
+  await nosDoisTemas('cardio-folha', async () => { await abrirResumo(); await folhaDeCardio('#registrar-cardio'); }, '#folha');
+  await recarregar(); await abrirResumo(); await folhaDeCardio('#registrar-cardio');
+  const padrao = await js('["#cardio-tipo", "#cardio-data", "#cardio-min", "#cardio-km"].map((s) => document.querySelector(s).value).join("|")');
+  if (padrao !== `esteira|${HOJE}||`) throw new Error('padrão: ' + padrao);
+  if (await rotuloCheio('#folha') !== 'Salvar') throw new Error('um só botão cheio na folha: ' + await rotuloCheio('#folha'));
+  await salvarCardio(); await ate(tem('#folha .erro', 'Minutos: de 1 a 600'), 'erro dos minutos');
+  await digitar('#cardio-min', '25'); await digitar('#cardio-km', '201'); await salvarCardio(); await ate(tem('#folha .erro', 'Distância: de 0 a 200'), 'erro da distância');
+  await definirData('#cardio-data', diasAtras(-2)); await digitar('#cardio-km', '3,5'); await salvarCardio(); await ate(tem('#folha .erro', 'não pode ser no futuro'), 'erro da data');
+  if ((await cardioLS()).length) throw new Error('gravou com erro');
+  await definirData('#cardio-data', HOJE); await salvarCardio(); await folhaFechada(); await ate(tem('#cardio-resumo .cardio-item', '25\u00a0min · 3,5\u00a0km'), 'cartão no resumo');
+  let e = await estadoLS(); const c = e.cardio[0];
+  if (e.cardio.length !== 1 || c.data !== HOJE || c.tipo !== 'esteira' || c.min !== 25 || c.km !== 3.5 || e.historico.length !== 2) throw new Error('gravou: ' + JSON.stringify(e.cardio) + ' / ' + e.historico.length);
+  const cheios = await rotuloCheio('#tela'); if (cheios !== 'Voltar ao início') throw new Error('um só botão cheio no resumo: ' + cheios);
+  await nosDoisTemas('cardio-resumo', async () => { await abrirResumo(); await js('document.querySelector("#cardio-resumo").scrollIntoView({ block: "center" }); 0'); });
+  await recarregar(); await tamanhoTela(375, 667); await abrirResumo(); await semVazar('#tela', 'resumo em 375'); await folhaDeCardio('#registrar-cardio'); await semVazar('#folha', 'folha em 375'); await foto('s28-cardio-folha'); await tocar('#folha .folha-cab button'); await folhaFechada(); await tamanhoTela(430, 932); await esperar(200);
+  // editar (tira a distância) e apagar com Desfazer, ainda no resumo
+  await folhaDeCardio('#cardio-resumo .cardio-abrir'); if (!await js(tem('#folha h2', 'Editar cardio')) || await js('document.querySelector("#cardio-min").value + "|" + document.querySelector("#cardio-km").value') !== '25|3,5') throw new Error('edição sem os valores');
+  await digitar('#cardio-min', '30'); await definirData('#cardio-km', ''); await salvarCardio(); await folhaFechada(); e = await estadoLS();
+  if (e.cardio.length !== 1 || e.cardio[0].id !== c.id || e.cardio[0].min !== 30 || 'km' in e.cardio[0]) throw new Error('editou: ' + JSON.stringify(e.cardio));
+  await tocar('#cardio-resumo .cardio-item .perigo'); await ate(tem('#folha', 'Apagar este cardio?'), 'confirma'); await tocar('#folha button', 'Apagar'); await folhaFechada(); if ('cardio' in (await estadoLS())) throw new Error('não apagou');
+  if (await js('!!document.querySelector("#cardio-resumo .cardio-item")')) throw new Error('o cartão continuou');
+  await tocar('#aviso button', 'Desfazer'); await ate('document.querySelector("#cardio-resumo .cardio-item")', 'voltou'); if ((await cardioLS()).length !== 1) throw new Error('desfazer');
+  // não conta na meta da semana
+  await pagina('#/'); await ate('document.querySelector("#meta-semana")', 'hoje'); if (await js('document.querySelector("#meta-semana").innerText') !== meta) throw new Error('o cardio mexeu na meta: ' + await js('document.querySelector("#meta-semana").innerText'));
+  // no Histórico, com data passada: cai no lugar certo, depois do treino do mesmo dia
+  await pagina('#/historico'); await ate('document.querySelector("#adicionar-cardio")', 'histórico'); await folhaDeCardio('#adicionar-cardio');
+  await definirSelect('#cardio-tipo', 'caminhada'); await digitar('#cardio-min', '40'); await definirData('#cardio-data', diasAtras(10)); await salvarCardio(); await folhaFechada(); await ate(tem('#lista-historico .cardio-item', 'Caminhada'), 'na lista');
+  const hoje2 = await js(`(() => { const [a, m, d] = '${HOJE}'.split('-'); return d + '/' + m; })()`);
+  const lista = (await listaDoHistorico()).split('|');
+  if (lista.map((x) => x.split(' ')[0]).join() !== 'treino,cardio,treino,cardio' || !lista[1].includes('Esteira') || !lista[3].includes('Caminhada')) throw new Error(`ordem (hoje ${hoje2}): ` + lista.join(' | '));
+  await nosDoisTemas('cardio-historico', async () => { await pagina('#/historico'); await ate('document.querySelector("#lista-historico .cardio-item")', 'lista'); await js('document.querySelector("#adicionar-cardio").scrollIntoView({ block: "start" }); 0'); });
+  await recarregar(); await tamanhoTela(375, 667); await pagina('#/historico'); await ate('document.querySelector("#lista-historico .cardio-item")', 'lista'); await js('document.querySelector("#adicionar-cardio").scrollIntoView({ block: "start" }); 0'); await semVazar('#tela', 'Histórico em 375'); await foto('s28-cardio-historico'); await tamanhoTela(430, 932); await esperar(200);
+  await folhaDeCardio('#lista-historico .cardio-abrir', 'Caminhada'); await definirData('#cardio-data', diasAtras(2)); await salvarCardio(); await folhaFechada(); if ((await cardioLS()).at(-1).data !== diasAtras(2)) throw new Error('data não mudou');
+  await tocar('#lista-historico .cardio-item .perigo'); await ate(tem('#folha', 'Apagar este cardio?'), 'confirma'); await tocar('#folha button', 'Apagar'); await folhaFechada(); if ((await cardioLS()).length !== 1) throw new Error('não apagou no Histórico'); await tocar('#aviso button', 'Desfazer'); await ate(tem('#lista-historico .cardio-item', 'Esteira'), 'voltou'); if ((await cardioLS()).length !== 2) throw new Error('desfazer no Histórico');
+  // calendário: só os dias com treino ficam marcados
+  await pagina('#/calendario'); await ate('document.querySelector(".cal-dia")', 'calendário');
+  const marcados = await js('document.querySelectorAll(".cal-dia.treinou").length'), esperado = [HOJE, diasAtras(1)].filter((d) => d.slice(0, 7) === HOJE.slice(0, 7)).length;
+  if (marcados !== esperado) throw new Error(`calendário marcou ${marcados}, deveria ${esperado}`);
+});
+
+await passo('S28 cardio: Análises mostra os minutos por semana (também só com cardio); a busca acha; juntar backup não repete; apagar tudo leva', async () => {
+  const itens = Array.from({ length: 11 }, (_, i) => `{ id: 'k${i}', data: '${diasAtras(i * 5)}', tipo: '${i % 2 ? 'bicicleta' : 'esteira'}', min: ${20 + i}, km: 2.5 }`);
+  await seed([], `e.cardio = [${itens.join(',')}];`); await recarregar();
+  await pagina('#/historico'); await ate('document.querySelector("#busca-historico")', 'busca com 10 itens ou mais');
+  if (await js(tem('#tela', 'Nada por aqui ainda'))) throw new Error('só com cardio não é vazio');
+  if (await js('document.querySelectorAll("#lista-historico .cardio-item").length') !== 11) throw new Error('lista');
+  await digitar('#busca-historico', 'bicicleta'); await ate('document.querySelectorAll("#lista-historico .cardio-item").length === 5', 'busca bicicleta');
+  await digitar('#busca-historico', 'cardio'); await ate('document.querySelectorAll("#lista-historico .cardio-item").length === 11', 'busca cardio');
+  await digitar('#busca-historico', 'xyz'); await ate(tem('#lista-historico', 'Nada encontrado'), 'nada');
+  if (!await js(tem('#abrir-analises', 'Cardio por semana'))) throw new Error('entrada das Análises');
+  await pagina('#/analises'); await ate('document.querySelector("#an-cardio .barras-graf")', 'gráfico'); if (await js('!!document.querySelector("#an-semanas")')) throw new Error('sem treino, sem os gráficos de treino');
+  const texto = () => js('document.querySelector("#an-cardio-sel").textContent');
+  if (!/: 1 vez, 20 min, 2,5 km$|: 2 vezes, 41 min, 5 km$/.test(await texto())) throw new Error('semana atual: ' + await texto());
+  await tocar('#an-cardio .b-item:nth-of-type(1)'); await ate('document.querySelector("#an-cardio-sel").textContent.includes("sem cardio")', 'semana antiga sem cardio');
+  await seed([...semanaDeTreinos(1)], `e.cardio = [${itens.join(',')}];`); await recarregar();
+  await nosDoisTemas('cardio-analises', async () => { await pagina('#/analises'); await ate('document.querySelector("#an-cardio .barras-graf")', 'gráfico'); await js('document.querySelector("#an-cardio").scrollIntoView({ block: "center" }); 0'); });
+  await recarregar(); await pagina('#/analises'); await ate('document.querySelector("#an-cardio")', 'bloco');
+  if (await js('[...document.querySelectorAll("#tela section")].map((s) => s.id).join()') !== 'an-semanas,an-cardio,an-equilibrio,an-ano,an-habitos') throw new Error('ordem: ' + await js('[...document.querySelectorAll("#tela section")].map((s) => s.id).join()'));
+  if (!await js(tem('#an-dias', '3 dias treinados')) && new Date().getMonth() > 0) throw new Error('dias treinados: ' + await js('document.querySelector("#an-dias").textContent'));
+  await tamanhoTela(375, 667); await esperar(200); await semVazar('#tela', 'Análises em 375'); await foto('s28-cardio-analises'); await tamanhoTela(430, 932); await esperar(200);
+  // juntar um backup: o repetido (mesmo id) não entra duas vezes
+  const e = await estadoLS(), outro = { app: 'MeuTreino', ...e, cardio: [e.cardio[0], { id: 'novo', data: diasAtras(60), tipo: 'escada', min: 15 }] };
+  await pagina('#/mais'); await ate('document.querySelector("#ferias")', 'mais'); await anexarArquivo(arqBackup('cardio.json', outro)); await ate('document.querySelector("#folha.aberta #juntar-backup")', 'juntar ou substituir');
+  if (!await js(tem('#folha', 'Também entra 1 registro de cardio')) || !await js(tem('#folha', 'e 11 de cardio'))) throw new Error(await js('document.querySelector("#folha").innerText'));
+  await esperar(300); await foto('s28-cardio-juntar'); await tocar('#juntar-backup'); await folhaFechada();
+  const juntou = await cardioLS(); if (juntou.length !== 12 || juntou.filter((c) => c.id === 'k0').length !== 1) throw new Error('juntou ' + juntou.length);
+  await js('document.querySelector(".apagar button").scrollIntoView({ block: "center" }); 0'); await tocar('.apagar button', 'Apagar todos os dados'); await tocar('.apagar button', 'Continuar'); await tocar('.apagar button', 'Apagar tudo agora'); await ate('document.querySelector("#nome")', 'volta à tela do nome');
+  if ('cardio' in (await estadoLS())) throw new Error('apagar tudo deixou cardio'); await semCopias();
 });
 
 await passo('Nenhum confirm()/alert() nativo no app', async () => {

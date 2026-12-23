@@ -62,6 +62,7 @@ const ICONES = {
   lixo: '<path d="M9 3h6l1 1.5h4V7H4V4.5h4zM5.5 8.5h13l-1 12.5h-11z"/>',
   play: '<path d="M8 5v14l11-7z"/>',
   pausa: '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>',
+  cardio: '<path d="M2 12.5h4.6l2.6-7 5 13 2.8-6h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
   troca: '<path d="M3 8l5-5v3.5h13v3H8V13zM21 16l-5 5v-3.5H3v-3h13V11z"/>',
   compartilhar: '<path d="M12 2l5 5-1.4 1.4L13 5.8V15h-2V5.8L8.4 8.4 7 7zM5 11h3v2H6v7h12v-7h-2v-2h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z"/>',
   perna: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5 12.5 12" stroke-width="6.5"/><path d="M12.5 12 10.5 19" stroke-width="4.8"/><path d="M9.5 21.5h7" stroke-width="3"/></g>',

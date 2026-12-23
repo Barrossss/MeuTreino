@@ -716,3 +716,12 @@ button.g-voltar{width:100%;min-height:72px;text-align:left;color:var(--txt);back
 #tela:not(.ex-fit)>.topo{position:sticky;top:calc(-14px - env(safe-area-inset-top));z-index:5;background:var(--fundo);margin:-6px -4px 6px;padding:6px 4px;border-radius:0 0 12px 12px}
 .anim-grande{padding:6px 0}.anim-grande .anim{aspect-ratio:1/1;max-height:62dvh;margin-bottom:12px}
 .anim-grande.perto .anim{display:block;overflow:auto;touch-action:pan-x pan-y;overscroll-behavior:contain}.anim-grande.perto .anim img{width:190%;height:190%;max-width:none}
+/* 0.28.0: cardio. Cartão com ícone e etiqueta próprios, para não se confundir com um treino */
+.add-hist{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.add-hist>*{flex:1 1 auto;width:auto}
+button.cardio-abrir{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:44px;padding:0;background:none;box-shadow:none;border-radius:10px;color:inherit;font-weight:400;font-size:inherit;letter-spacing:0;text-align:left;overflow-wrap:anywhere}
+.cardio-abrir .etiqueta{margin-bottom:2px}.cardio-abrir .etiqueta,.cardio-abrir b,.cardio-abrir .mudo{display:block;width:fit-content;max-width:100%}
+.cardio-ico{flex:none;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--laranja);box-shadow:inset 0 0 0 1px var(--borda)}
+.cardio-ico .ico svg{width:22px;height:22px}
+.cardio-item .perigo{flex:none;min-width:44px}
+.cardio-campos{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+#cardio-resumo{margin-top:10px}#cardio-resumo .card{text-align:left;margin-bottom:8px}

@@ -4,6 +4,7 @@
 // Esquema 3 (0.13.0): a configuração ganha metaSemanal (treinos por semana) e o estado ganha `peso` (registros de peso corporal, opcionais).
 // Registros do histórico podem ganhar `editadoEm` (editado ou registrado depois). Dados dos esquemas 1 e 2 abrem pela mesma migração.
 import { normalizarPausas, semanaTemPausa } from './pausas.js';
+import { normalizarCardio } from './cardio.js';
 export const VERSAO_ESQUEMA = 3;
 export const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 export const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -606,8 +607,8 @@ export function importar(texto) {
   const sessao = o.sessao && ids.has(o.sessao.treinoId) && o.sessao.feitas && o.sessao.cargas ? normalizarSessao(o.sessao, treinos) : null;
   const nome = ehTexto(o.nome) ? nomeValido(o.nome) : null;
   const config = { som: o.config?.som !== false, telaAcesa: o.config?.telaAcesa !== false, umaMao: o.config?.umaMao === true, metaSemanal: lerMeta(o.config?.metaSemanal), ficha: lerFichaEscolhida(o.config?.ficha === undefined ? 'feminina' : o.config.ficha) }; // chaves novas ausentes = padrão
-  const pausas = normalizarPausas(o.pausas);
-  return { versao: VERSAO_ESQUEMA, nome, config, treinos, semana: o.semana, historico: o.historico, peso: normalizarPeso(o.peso), ...(Object.keys(lerMetasCarga(o.metas)).length ? { metas: lerMetasCarga(o.metas) } : {}), ...(pausas.length ? { pausas } : {}), sessao };
+  const pausas = normalizarPausas(o.pausas), cardio = normalizarCardio(o.cardio);
+  return { versao: VERSAO_ESQUEMA, nome, config, treinos, semana: o.semana, historico: o.historico, peso: normalizarPeso(o.peso), ...(Object.keys(lerMetasCarga(o.metas)).length ? { metas: lerMetasCarga(o.metas) } : {}), ...(pausas.length ? { pausas } : {}), ...(cardio.length ? { cardio } : {}), sessao };
 }
 
 // ---------- Edição de fichas ----------
@@ -1219,6 +1220,7 @@ export function conferirDados(estado, copia) {
     if (base.nome && !estado.nome) problemas.push('nome perdido');
     if (Array.isArray(base.peso) && base.peso.length && (!Array.isArray(estado.peso) || estado.peso.length < base.peso.length)) problemas.push('peso a menos');
     if (base.pausas?.length && !(estado.pausas?.length >= base.pausas.length)) problemas.push('pausas a menos');
+    if (base.cardio?.length && !(estado.cardio?.length >= base.cardio.length)) problemas.push('cardio a menos');
   }
   return { ok: problemas.length === 0, problemas };
 }

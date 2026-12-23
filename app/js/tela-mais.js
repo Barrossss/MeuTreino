@@ -55,7 +55,7 @@ export async function importarArquivo(ev, msg) {
   if (!arq) return;
   try {
     const novo = L.importar(await arq.text());
-    const resumo = `${novo.treinos.length} treinos e ${novo.historico.length} registros de histórico`;
+    const resumo = `${novo.treinos.length} treinos e ${novo.historico.length} registros de histórico${novo.cardio ? `, mais ${novo.cardio.length} de cardio` : ''}`;
     const aberturaVazia = L.oferecerRestaurarNaAbertura(estado) && !L.nomeValido(estado.nome); // instalação nova: não há nada para perder
     const texto = aberturaVazia ? `Vai carregar o backup: ${resumo}.` : `Vai SUBSTITUIR tudo que está no app agora por: ${resumo}. Não dá para desfazer. O app guarda uma cópia do que está aqui agora (você restaura em Mais).`;
     if (!aberturaVazia && CP.temRegistros(estado) && CP.temRegistros(novo)) {
@@ -63,7 +63,7 @@ export async function importarArquivo(ev, msg) {
       if (!como) { msg.textContent = 'Importação cancelada.'; return; }
       if (como === 'juntar') {
         await guardarAgora('juntar'); const antes = estado, j = CP.juntarBackup(estado, novo);
-        definirEstado(j.estado); salvar(); redesenhar(); avisarDesfazer(j.novos ? `${j.novos} ${j.novos === 1 ? 'treino entrou' : 'treinos entraram'} no histórico.` : 'Backup juntado.', () => { definirEstado(antes); }); return;
+        definirEstado(j.estado); salvar(); redesenhar(); avisarDesfazer(j.novos ? `${j.novos} ${j.novos === 1 ? 'treino entrou' : 'treinos entraram'} no histórico.` : j.cardios ? `${j.cardios} de cardio no histórico.` : 'Backup juntado.', () => { definirEstado(antes); }); return;
       }
     } else if (!(await confirmarFolha(aberturaVazia ? 'Restaurar este backup?' : 'Importar este backup?', texto, aberturaVazia ? 'Restaurar' : 'Importar', !aberturaVazia))) { msg.textContent = 'Importação cancelada.'; return; }
     // a mesma cópia de segurança da atualização e da ficha: o que estava no app fica guardado e se restaura em Mais
@@ -168,7 +168,7 @@ export function telaMais() {
   // apagar tudo: duas etapas, com texto claro de que não tem volta
   const zona = h('div', { class: 'apagar' });
   const etapa0 = () => zona.replaceChildren(h('button', { class: 'perigo grande', onclick: etapa1 }, 'Apagar todos os dados'));
-  const etapa1 = () => zona.replaceChildren(h('div', { class: 'aviso-perigo' }, 'Isso apaga o seu nome, as fichas, o histórico e as cargas deste telefone. Não dá para desfazer.'),
+  const etapa1 = () => zona.replaceChildren(h('div', { class: 'aviso-perigo' }, 'Isso apaga o seu nome, as fichas, o histórico (com o cardio e as férias) e as cargas deste telefone. Não dá para desfazer.'),
     h('div', { class: 'acoes' }, h('button', { class: 'sec', onclick: etapa0 }, 'Cancelar'), h('button', { class: 'perigo', onclick: etapa2 }, 'Continuar')));
   const etapa2 = () => zona.replaceChildren(h('div', { class: 'aviso-perigo' }, 'Última confirmação: tudo será apagado agora e o app volta para a tela do nome. Faça um backup antes se quiser guardar uma cópia.'),
     h('div', { class: 'acoes' }, h('button', { class: 'sec', onclick: etapa0 }, 'Voltar'), h('button', { class: 'perigo', onclick: apagarTudo }, 'Apagar tudo agora')));
@@ -186,7 +186,7 @@ export function telaMais() {
     h('button', { class: 'sec mini', onclick: () => salvarBackup() }, 'Salvar backup')) : null;
   tela.append(h('h1', {}, 'Mais'), h('p', { class: 'sub' }, 'Nome, backup e ajustes'), avisoBackup,
     h('h2', { class: 'mais-sec' }, 'Trocar nome'), h('div', { class: 'card' }, h('div', { class: 'linha' }, campo, salvarNome)),
-    h('h2', { class: 'mais-sec' }, 'Backup'), h('div', { class: 'card' }, h('div', { class: 'mudo' }, 'Salva um arquivo com fichas, histórico, férias, peso e nome. No iPhone, escolha "Salvar em Arquivos" (iCloud Drive). Importar substitui tudo.'),
+    h('h2', { class: 'mais-sec' }, 'Backup'), h('div', { class: 'card' }, h('div', { class: 'mudo' }, 'Salva um arquivo com fichas, histórico, cardio, férias, peso e nome. No iPhone, escolha "Salvar em Arquivos" (iCloud Drive). Importar substitui tudo.'),
       h('div', { class: 'mudo', id: 'ultimo-backup', style: 'margin-top:6px' }, ultimo && /^\d{4}-\d{2}-\d{2}$/.test(ultimo) ? `Último backup: ${L.dataCompleta(ultimo)}` : 'Você ainda não salvou nenhum backup.'),
       h('div', { class: 'acoes' }, h('button', { id: 'salvar-backup', onclick: () => salvarBackup() }, 'Salvar backup'), h('button', { class: 'sec', onclick: () => arq.click() }, 'Importar')), restaurarCopia, arq, msg),
     h('h2', { class: 'mais-sec' }, 'Seus dados'), h('div', { class: 'card' }, h('div', { class: 'mudo' }, 'Uma planilha com cada série do histórico (abre no Numbers e no Excel). Não leva nome nem peso corporal.'),

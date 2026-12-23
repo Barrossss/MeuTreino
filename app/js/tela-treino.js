@@ -5,6 +5,7 @@ import * as L from './logica.js';
 import * as ME from './metas.js';
 import * as MU from './musculos.js';
 import * as T from './treino.js';
+import { blocoCardioResumo } from './tela-cardio.js';
 import { CHAVE_BACKUP, abrirSessao, audio, avisar, avisarDesfazer, barra, bip, dataBonita, definirDirPedida, definirEstado, desfazerTreino, estado, fecharDescanso, guardarAgora, h, ico, iniciarDescanso, ir, irSemHistorico, lerLS, limparSessaoVelha, pedirTrocaDeTreino, redesenhar, resumoDoDia, salvar, tela, ultimaBarra } from './app.js';
 import { linhaSerie } from './tela-editar.js';
 import { miniaturaAnim, telaBiblioteca } from './tela-fichas.js';
@@ -142,6 +143,7 @@ export function telaResumo(r) {
     h('div', { class: 'card', id: 'feito-no-treino' }, h('div', { class: 'reg-exs' }, reg.exercicios.map((e) => linhaDoHistorico(e, false)))),
     // consultando o histórico: Editar é a ação principal; recém-concluído: Voltar ao início é a principal e o backup é secundário
     veio ? h('a', { class: 'btn grande', id: 'editar-treino', style: 'margin-top:10px;width:100%', href: '#/editar/' + encodeURIComponent(reg.id) }, ico('lapis'), 'Editar treino') : null,
+    veio ? null : blocoCardioResumo(reg.data),
     reg.nota ? null : h('button', { class: 'sec grande', id: 'anotar-treino', style: 'margin-top:10px', onclick: () => abrirNotaTreino(reg) }, ico('lapis'), 'Anotar como foi o treino'),
     h('button', { class: 'sec grande', id: 'compartilhar-treino', style: 'margin-top:10px', onclick: () => compartilharTreino(reg) }, ico('compartilhar'), 'Compartilhar'),
     !veio && L.oferecerBackupNoResumo({ ultimoBackup: lerLS(CHAVE_BACKUP) }) ? h('button', { class: 'sec grande', id: 'resumo-backup', style: 'margin-top:10px', onclick: async (ev) => {

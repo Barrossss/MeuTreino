@@ -1,4 +1,5 @@
 // Telas do MeuTreino: histórico, evolução, recordes, calendário e conquistas. Usa a base que fica em app.js (estado, desenho, navegação).
+import * as CA from './cardio.js';
 import * as CQ from './conquistas.js';
 import * as FO from './forca.js';
 import * as L from './logica.js';
@@ -6,6 +7,7 @@ import * as ME from './metas.js';
 import * as MU from './musculos.js';
 import * as PA from './pausas.js';
 import { avisar, avisarDesfazer, barra, dataBonita, definirDetalheDoHistorico, definirOpcaoProgresso, desfazerTreino, detalheDoHistorico, estado, guardarRolagem, h, ico, irSemHistorico, opcaoProgresso, redesenhar, salvar, tela } from './app.js';
+import { abrirCardio, cartaoCardio } from './tela-cardio.js';
 import { seletorCarga } from './tela-editar.js';
 import { confirmarFolha, fecharFolha, gruposMusc, montarFolha } from './tela-mais.js';
 import { compartilharImagem, definirResumoVoltar, desenharImagemTreino } from './tela-treino.js';
@@ -92,16 +94,20 @@ export async function abrirImagem(d, titulo, arquivo) {
 // ---------- Histórico ----------
 function telaHistorico(alvo = tela) {
   blocoMusculos(alvo); blocoResumoMes(alvo);
-  alvo.append(h('a', { class: 'btn sec grande', id: 'adicionar-passado', style: 'margin-bottom:12px', href: '#/treino-passado' }, '+ Adicionar treino passado'));
-  if (!estado.historico.length) { alvo.append(h('div', { class: 'vazio' }, 'Nada por aqui ainda. Conclua um treino para ele aparecer.')); return; }
-  // lista longa: abre os 20 mais recentes e cresce sob demanda; com 10 treinos ou mais aparece a busca. A busca e o tamanho continuam ao voltar de um treino.
-  const lista = h('div', { id: 'lista-historico' }), mais = h('div', {}), todos = L.historicoOrdenado(estado.historico);
+  alvo.append(h('div', { class: 'add-hist' }, h('a', { class: 'btn sec grande', id: 'adicionar-passado', href: '#/treino-passado' }, '+ Adicionar treino passado'),
+    h('button', { class: 'sec grande', type: 'button', id: 'adicionar-cardio', onclick: () => abrirCardio(null, { aoMudar: redesenhar }) }, '+ Cardio')));
+  // treinos e cardio na mesma lista, por data (no mesmo dia, o treino primeiro). O cardio não é treino: só aparece aqui e na análise dele.
+  const cardio = CA.normalizarCardio(estado.cardio), todos = [...L.historicoOrdenado(estado.historico).map((reg) => ({ data: reg.data, reg, busca: reg })),
+    ...cardio.map((c) => ({ data: c.data, c, busca: { data: c.data, treinoNome: 'Cardio ' + CA.nomeCardio(c.tipo) } }))].sort((a, b) => b.data.localeCompare(a.data));
+  if (!todos.length) { alvo.append(h('div', { class: 'vazio' }, 'Nada por aqui ainda. Conclua um treino para ele aparecer.')); return; }
+  // lista longa: abre os 20 mais recentes e cresce sob demanda; com 10 itens ou mais aparece a busca. A busca e o tamanho continuam ao voltar de um treino.
+  const lista = h('div', { id: 'lista-historico' }), mais = h('div', {});
   const campo = todos.length >= 10 ? h('input', { id: 'busca-historico', type: 'search', autocomplete: 'off', placeholder: 'Buscar exercício, dia, mês ou nota', 'aria-label': 'Buscar no histórico', value: buscaHistorico,
     oninput: (e) => { buscaHistorico = e.target.value; quantosHistorico = PAGINA_HISTORICO; pintar(); } }) : null;
   if (!campo) buscaHistorico = '';
   const pintar = () => {
-    const achados = L.buscarHistorico(todos, buscaHistorico);
-    lista.replaceChildren(...(achados.length ? achados.slice(0, quantosHistorico).map(cartaoDoHistorico) : [h('div', { class: 'vazio' }, 'Nenhum treino encontrado.')]));
+    const achou = new Set(L.buscarHistorico(todos.map((x) => x.busca), buscaHistorico)), achados = todos.filter((x) => achou.has(x.busca));
+    lista.replaceChildren(...(achados.length ? achados.slice(0, quantosHistorico).map((x) => (x.reg ? cartaoDoHistorico(x.reg) : cartaoCardio(x.c, redesenhar))) : [h('div', { class: 'vazio' }, cardio.length ? 'Nada encontrado.' : 'Nenhum treino encontrado.')]));
     const resto = achados.length - quantosHistorico;
     mais.replaceChildren(...(resto > 0 ? [h('button', { class: 'sec grande', id: 'mais-historico', onclick: () => { quantosHistorico += PAGINA_HISTORICO; pintar(); } }, `Mostrar mais (${resto})`)] : []));
   };
@@ -353,7 +359,7 @@ export function telaProgresso(r) {
   const pl = CQ.placarConquistas(CQ.conquistas(estado.historico, CQ.contextoConquistas(estado)));
   tela.append(h('h1', {}, 'Progresso'), h('a', { class: 'card linha cq-entrada', id: 'abrir-conquistas', href: '#/conquistas' }, h('span', { class: 'musculo' }, ico('trofeu')),
     h('div', { class: 'cresce' }, h('div', { class: 'nome' }, 'Conquistas'), h('div', { class: 'mudo' }, `${pl.ganhas} de ${pl.total} conquistadas`)), ico('seta')),
-    estado.historico.length ? h('a', { class: 'card linha cq-entrada', id: 'abrir-analises', href: '#/analises' }, h('span', { class: 'musculo' }, ico('barras')), h('div', { class: 'cresce' }, h('div', { class: 'nome' }, 'Análises'), h('div', { class: 'mudo' }, 'Semanas, músculos, ano e hábitos')), ico('seta')) : null, seg, corpo);
+    estado.historico.length || estado.cardio?.length ? h('a', { class: 'card linha cq-entrada', id: 'abrir-analises', href: '#/analises' }, h('span', { class: 'musculo' }, ico('barras')), h('div', { class: 'cresce' }, h('div', { class: 'nome' }, 'Análises'), h('div', { class: 'mudo' }, estado.historico.length ? 'Semanas, músculos, ano e hábitos' : 'Cardio por semana')), ico('seta')) : null, seg, corpo);
   mostrar(L.rotaProgresso(r[0], opcaoProgresso).opcao, false);
 }
 

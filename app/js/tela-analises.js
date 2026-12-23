@@ -1,5 +1,6 @@
 // Telas do MeuTreino: análises. Usa a base que fica em app.js (estado, desenho, navegação).
 import * as AN from './analises.js';
+import * as CA from './cardio.js';
 import * as L from './logica.js';
 import * as MU from './musculos.js';
 import { estado, h, ico, tela } from './app.js';
@@ -10,10 +11,12 @@ import { abrirImagem, sv } from './tela-progresso.js';
 // Um matiz só (laranja); número e texto sempre na cor do texto; tocar numa barra mostra os valores escritos.
 let medidaSemanas = 'series', anoMapa = null;
 export function telaAnalises() {
-  const hoje = L.dataLocal(), hist = estado.historico;
+  const hoje = L.dataLocal(), hist = estado.historico, cardio = CA.normalizarCardio(estado.cardio);
   tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/historico' }, ico('voltar'), 'Progresso')), h('h1', {}, 'Análises'));
-  if (!hist.length) { tela.append(h('div', { class: 'vazio' }, 'Conclua um treino e as análises aparecem aqui.')); return; }
-  tela.append(blocoSemanas(hist, hoje), blocoEquilibrio(hist, hoje), blocoAno(hist, hoje), blocoHabitos(hist));
+  if (!hist.length && !cardio.length) { tela.append(h('div', { class: 'vazio' }, 'Conclua um treino e as análises aparecem aqui.')); return; }
+  if (hist.length) tela.append(blocoSemanas(hist, hoje));
+  if (cardio.length) tela.append(blocoCardio(cardio, hoje));
+  if (hist.length) tela.append(blocoEquilibrio(hist, hoje), blocoAno(hist, hoje), blocoHabitos(hist));
 }
 /** Barras verticais em SVG. itens: [{ rotulo, valor, texto, destaque }]; aoTocar(i). O rótulo do eixo aparece só onde vem preenchido. */
 function graficoBarras(itens, { nome, formato, sel = null, aoTocar = null, H = 170 }) {
@@ -41,6 +44,17 @@ function blocoSemanas(hist, hoje) {
     caixa.replaceChildren(h('h2', {}, 'Últimas 12 semanas'), h('div', { class: 'gf-periodo', role: 'group', 'aria-label': 'O que mostrar' }, medidas.map(([k, r]) => h('button', { class: 'sec' + (k === medidaSemanas ? ' on' : ''), 'aria-pressed': String(k === medidaSemanas), onclick: () => { medidaSemanas = k; pintar(); } }, r))),
       h('div', { class: 'graf-caixa' }, graficoBarras(l.map((s, i) => ({ valor: s[medidaSemanas], texto: semanaEscrita(s), destaque: s.atual, rotulo: i === l.length - 1 ? 'agora' : i % 3 === 0 ? L.dataCurta(s.ini) : '' })), { nome: `${nome} por semana`, formato: fmt, sel, aoTocar: (i) => { sel = i; pintar(); } })),
       h('p', { class: 'mudo centro graf-aviso', id: 'an-semana-sel', role: 'status' }, semanaEscrita(l[sel])));
+  };
+  pintar(); return caixa;
+}
+/** Minutos de cardio por semana: o mesmo gráfico de barras das séries, à parte delas. Só aparece quando há cardio. */
+function blocoCardio(cardio, hoje) {
+  const l = CA.cardioPorSemana(cardio, hoje), caixa = h('section', { id: 'an-cardio' }); let sel = l.length - 1;
+  const escrita = (s) => `${L.dataCurta(s.ini)} a ${L.dataCurta(s.fim)}: ${s.vezes ? `${s.vezes} ${s.vezes === 1 ? 'vez' : 'vezes'}, ${s.min} min${s.km ? `, ${String(s.km).replace('.', ',')} km` : ''}` : 'sem cardio'}`;
+  const pintar = () => {
+    caixa.replaceChildren(h('h2', {}, 'Cardio: minutos por semana'), ...(l.some((s) => s.vezes) ? [
+      h('div', { class: 'graf-caixa' }, graficoBarras(l.map((s, i) => ({ valor: s.min, texto: escrita(s), destaque: s.atual, rotulo: i === l.length - 1 ? 'agora' : i % 3 === 0 ? L.dataCurta(s.ini) : '' })), { nome: 'Minutos de cardio por semana', formato: String, sel, aoTocar: (i) => { sel = i; pintar(); } })),
+      h('p', { class: 'mudo centro graf-aviso', id: 'an-cardio-sel', role: 'status' }, escrita(l[sel]))] : [h('div', { class: 'card mudo' }, 'Nenhum cardio nas últimas 12 semanas.')]));
   };
   pintar(); return caixa;
 }
