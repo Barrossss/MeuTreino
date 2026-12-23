@@ -563,14 +563,16 @@ button.pilula.sel{color:var(--laranja);box-shadow:inset 0 0 0 1.5px var(--laranj
 #restaurar-copia{margin-top:10px;width:100%}
 .ex-dock .series-grupo{gap:10px}
 .topo>[aria-label]+[aria-label]{margin-left:2px}
+.ex-fit .anim{min-height:20dvh} /* tela pequena com fonte grande: sobra os 8 px entre os círculos e o "Iniciar descanso" */
 /* Sprint 17: séries feitas na tela do exercício, série por série na edição, nota do treino e exercício tocável no Histórico */
-button.feitas{position:relative;align-self:center;max-width:100%;min-height:32px;margin:6px 0 0;padding:0 12px;gap:8px;background:none;color:var(--txt);font-size:0.765rem;font-weight:600;letter-spacing:0;text-transform:none}
+button.feitas{position:relative;align-self:center;max-width:100%;height:32px;min-height:32px;margin:8px 0 0;padding:0 12px;gap:8px;background:none;color:var(--txt);font-size:0.765rem;font-weight:600;letter-spacing:0;text-transform:none}
 button.feitas>span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 button.feitas .ico{flex:none;color:var(--laranja)}
 button.feitas .ico svg{width:15px;height:15px}
-button.feitas::after{content:"";position:absolute;inset:-4px 0 -8px}
+button.feitas::after{content:"";position:absolute;inset:-6px 0}
+.ex-fit button.feitas+.series{margin-top:8px}
 button.feitas:disabled{opacity:1;color:var(--mudo);font-weight:500}
-.ex-dock button.feitas{margin:0}
+.ex-dock button.feitas,.ex-dock button.feitas+.series{margin:0}
 .linha-serie{display:grid;grid-template-columns:4.2rem minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;margin:8px 0}
 .por-serie{margin-top:6px}
 .por-serie summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;cursor:pointer;list-style:none;color:var(--laranja);font-weight:600;font-size:0.824rem}
@@ -588,5 +590,10 @@ button.feitas:disabled{opacity:1;color:var(--mudo);font-weight:500}
 button.nota-treino{display:flex;align-items:center;gap:12px;width:100%;height:auto;min-height:56px;text-align:left;background:var(--card);color:var(--txt);font-weight:500;letter-spacing:0;text-transform:none;border-radius:var(--r)}
 button.nota-treino .cresce>*{display:block;overflow-wrap:anywhere}
 button.nota-treino small{color:var(--mudo);margin-bottom:2px}
+button.nota-treino .cresce>span{font-weight:400}
+.dados+.card,.dados+.meta-batida,.meta-batida+.card{margin-top:10px} /* cartão logo depois dos números não encosta neles */
+button.sec.gf-info{flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border-radius:50%}
+button.sec.gf-info .ico{display:flex}
+.folha-corpo>textarea:first-child{margin-top:4px} /* o contorno do campo em foco não é cortado */
 button.nota-treino .ico{flex:none;color:var(--laranja)}
 button.nota-treino .ico svg{width:18px;height:18px}

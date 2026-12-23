@@ -701,7 +701,8 @@ function telaExercicio(r) {
   pintarFeitas();
   const grupoSeries = h('div', { class: 'series-grupo' },
     aquec.length ? h('div', { class: 'series aquec', role: 'group', 'aria-label': 'Séries de aquecimento (não contam no treino)' }, h('span', { class: 'rot-aquec mudo' }, 'Aquecimento'), botoesAquec) : null,
-    h('div', { class: 'series', role: 'group', 'aria-label': 'Séries (toque ao terminar cada uma)' }, botoesSerie), linhaFeitas);
+    linhaFeitas, // acima dos círculos: o painel de descanso cobre os círculos, e é no descanso que se corrige a série
+    h('div', { class: 'series', role: 'group', 'aria-label': 'Séries (toque ao terminar cada uma)' }, botoesSerie));
   const iniciarBtn = h('button', { class: (tempo ? 'sec ' : '') + 'ex-descanso' + (umaMao ? '-dock' : ''), onclick: () => iniciarDescanso(eFicha.descanso) }, `Iniciar descanso (${eFicha.descanso} s)`);
   let painelCron = null;
   if (tempo) {

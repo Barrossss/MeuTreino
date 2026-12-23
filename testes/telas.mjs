@@ -96,12 +96,12 @@ const foto = async (nome) => {
 };
 const tamanhoTela = async (w, h2) => { tamanho = `${w}x${h2}`; await P('Emulation.setDeviceMetricsOverride', { width: w, height: h2, deviceScaleFactor: 2, mobile: true }); };
 
-// Espaçamento: dois botões visíveis com caixa (fundo, contorno ou borda) lado a lado ou um embaixo do outro precisam de pelo menos 8 px entre si.
+// Espaçamento (botões e cartões): dois visíveis com caixa (fundo, contorno ou borda) lado a lado ou um embaixo do outro precisam de pelo menos 8 px entre si.
 const ESPACO_MIN = 8, colados = new Map();
 const JS_COLADOS = `(() => {
   const vis = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && !e.closest('[hidden],#abas,[role=tablist]') ? r : null; };
   const folha = [...document.querySelectorAll('.folha')].find((f) => getComputedStyle(f).visibility === 'visible'), raiz = folha || document;
-  const els = [...raiz.querySelectorAll('button,a.btn')].map((e) => [e, vis(e)]).filter(([, r]) => r), achou = [];
+  const els = [...raiz.querySelectorAll('button,a.btn,.card,.meta-batida')].map((e) => [e, vis(e)]).filter(([, r]) => r), achou = [];
   const caixa = (e) => { const c = getComputedStyle(e); return (c.backgroundColor !== 'rgba(0, 0, 0, 0)' && c.backgroundColor !== 'transparent') || c.boxShadow !== 'none' || parseFloat(c.borderTopWidth) > 0; };
   const nome = (e) => (e.id ? '#' + e.id + ' ' : '') + '"' + (e.getAttribute('aria-label') || e.textContent).trim().replace(/\\s+/g, ' ').slice(0, 40) + '"';
   for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
@@ -113,7 +113,7 @@ const JS_COLADOS = `(() => {
 })()`;
 const conferirEspaco = async (onde) => { let l = []; try { l = await js(JS_COLADOS); } catch { return; } for (const t of l || []) if (!colados.has(t)) colados.set(t, onde + ' ' + String(await js('location.hash')).slice(0, 40)); };
 const resultados = [];
-// PARTE=1|2|3: roda só um terço dos passos (cada parte recria os dados de que precisa). testes/telas-paralelo.mjs roda as três ao mesmo tempo.
+// PARTE=1 a 5: roda só uma parte dos passos (cada parte recria os dados de que precisa). testes/telas-paralelo.mjs roda todas ao mesmo tempo.
 let bloco = 1;
 async function passo(nome, fn) {
   if (process.env.PARTE && process.env.PARTE !== String(bloco) && !nome.startsWith('1ª abertura: pede') && !nome.startsWith('Nenhum ')) return;
@@ -369,6 +369,8 @@ await passo('Fonte maior (iPhone com texto grande): exercício sem cortar e com 
 const LS = 'meutreino:v1';
 const alterar = (corpo) => js(`(() => { const e = JSON.parse(localStorage.getItem('${LS}')); (${corpo})(e); localStorage.setItem('${LS}', JSON.stringify(e)); return 0; })()`);
 const recarregar = async () => { await P('Page.reload'); await ate('document.querySelector("#abas")', 'app'); };
+// espera acabar a animação de entrada (as linhas de baixo só começam a se mexer depois, e o toque erraria o alvo)
+const parado = () => ate('!document.getAnimations().some((a) => a.playState !== "finished" && a.effect.getComputedTiming().endTime !== Infinity)', 'fim da animação de entrada');
 const estadoLS = () => js(`JSON.parse(localStorage.getItem('${LS}'))`);
 const folhaFechada = async () => { await ate('!document.querySelector("#folha.aberta")', 'folha fechou'); await esperar(450); };
 const ID1 = 'dia-1';
@@ -377,6 +379,7 @@ const avisoTexto = () => js('document.querySelector("#aviso").hidden ? "" : docu
 const limparAviso = () => js('document.querySelector("#aviso").hidden = true; 0');
 const base0 = (e) => { e.sessao = null; e.config.som = true; e.config.umaMao = false; e.treinos.forEach((t) => t.exercicios.forEach((x) => { x.superserie = false; x.aquecimento = 0; x.tipo = 'reps'; x.tempo = null; })); };
 
+bloco = 4;
 await passo('Edição da ficha: tipo (repetições/tempo), aquecimento e supersérie ("fazer junto com o próximo")', async () => {
   await alterar(`(e) => { (${base0})(e); }`); await recarregar();
   const a = await exId(0), b = await exId(1), c = await exId(2);
@@ -1210,19 +1213,22 @@ await passo('Biblioteca: lista, busca sem acento, filtro por grupo, prévia, adi
   await tocar('#folha button', 'Cancelar'); await folhaFechada();
   if (await js('JSON.parse(localStorage.getItem("meutreino:v1")).treinos[0].exercicios.length') !== antes + 1) throw new Error('adicionou repetido sem confirmar');
 });
+bloco = 5;
 // ===================== Sprint 17 (0.16.0): série por série, nota do treino, exercício tocável =====================
 await passo('Série por série: marca com um toque, círculos não saem do lugar, ajustar carga e repetições, histórico e última vez com as séries reais', async () => {
   await seed([]); await recarregar();
   const e0 = await estadoLS(), dia = e0.treinos[0].id, ex = e0.treinos[0].exercicios[0];
-  await pagina('#/dia/' + dia); await ate(tem('button', 'Concluir treino'), 'dia'); await tocar('a.ex-link'); await ate('document.querySelector("#ajustar-series")', 'exercício'); await esperar(600);
+  await pagina('#/dia/' + dia); await ate(tem('button', 'Concluir treino'), 'dia'); await parado(); await tocar('a.ex-link'); await ate('document.querySelector("#ajustar-series")', 'exercício'); await parado();
   if (!await js('document.querySelector("#ajustar-series").disabled && document.querySelector("#ajustar-series").innerText.includes("Toque na série")')) throw new Error('sem série feita, a linha só orienta');
-  const topo = () => js('document.querySelector("#tela .serie").getBoundingClientRect().top');
+  const semDescanso = async () => { await tocar('#descanso .pular'); await tocar('#descanso .pular'); await ate('!document.querySelector("#descanso.aberto")', 'descanso pulado'); await esperar(300); }; // o painel cobre os círculos
+  const topo = () => js('document.querySelector("#tela .serie:last-child").getBoundingClientRect().top'); // a última: a marcada tem a animação de "pop"
   await definirSelect('#carga', 40); const y0 = await topo();
   await tocar('#tela .serie:nth-child(1)'); await ate(tem('#ajustar-series', '1 série · 40'), 'primeira série na linha');
   if (Math.abs(await topo() - y0) > 1) throw new Error('os círculos saíram do lugar ao marcar: ' + y0 + ' → ' + await topo());
-  await tocar('#tela .serie:nth-child(2)'); await ate(tem('#ajustar-series', '2 séries · 40'), 'duas iguais juntas');
-  await definirSelect('#carga', 35); await tocar('#tela .serie:nth-child(3)'); await ate(tem('#ajustar-series', '40 × 12 · 40 × 12 · 35 × 12'), 'terceira com outra carga');
-  await js('fecharDescanso?.()').catch(() => {}); await foto('s17-exercicio');
+  await semDescanso(); await tocar('#tela .serie:nth-child(2)'); await ate(tem('#ajustar-series', '2 séries · 40'), 'duas iguais juntas');
+  await semDescanso(); await definirSelect('#carga', 35); await tocar('#tela .serie:nth-child(3)'); await ate(tem('#ajustar-series', '40 × 12 · 40 × 12 · 35 × 12'), 'terceira com outra carga');
+  if (!await js('(() => { const l = document.querySelector("#ajustar-series").getBoundingClientRect(), d = document.querySelector("#descanso.aberto"); return !!d && l.bottom <= d.getBoundingClientRect().top; })()')) throw new Error('o painel de descanso cobre a linha de ajustar séries');
+  await foto('s17-exercicio-descanso');
   await tocar('#ajustar-series'); await ate('document.querySelectorAll("#folha.aberta .linha-serie").length === 3', 'folha com as 3 séries'); await esperar(400); await foto('s17-ajustar');
   await definirSelect('#folha .linha-serie:nth-of-type(2) select[aria-label^="Repetições"]', 9); await tocar('#salvar-series'); await folhaFechada();
   await ate(tem('#ajustar-series', '40 × '), 'linha atualizada');
@@ -1230,14 +1236,14 @@ await passo('Série por série: marca com um toque, círculos não saem do lugar
   await recarregar(); await ate(tem('#ajustar-series', ' × 9'), 'ajuste continua depois de reabrir o app no meio do treino');
   await pagina('#/dia/' + dia); await tocar('button', 'Concluir treino'); await ate('document.querySelector("#folha.aberta")', 'confirma'); await tocar('#folha button', 'Concluir'); await ate('document.querySelector("#compartilhar-treino")', 'resumo');
   const reg = (await estadoLS()).historico[0].exercicios[0]; if (reg.porSerie.length !== 3 || reg.carga !== 40) throw new Error('registro sem as séries: ' + JSON.stringify(reg));
-  await pagina('#/dia/' + dia); await tocar('a.ex-link'); await ate(tem('.ex-ultima', ' × 9'), 'última vez mostra as séries reais');
+  await pagina('#/dia/' + dia); await ate(tem('button', 'Concluir treino'), 'dia de novo'); await parado(); await tocar('a.ex-link'); await ate(tem('.ex-ultima', ' × 9'), 'última vez mostra as séries reais');
   if (await js('!!document.querySelector(".sugestao")')) throw new Error('não deveria sugerir mais carga: baixou a carga e fez menos repetições');
 });
 await passo('Série por série na edição: recolhido, muda uma série, a carga geral acompanha; cabe em 375×667', async () => {
   await seed([registro('v1', diasAtras(1), 40)]); await recarregar(); await tamanhoTela(375, 667);
   await pagina('#/editar/v1'); await ate('document.querySelector("#por-serie-0")', 'edição');
   if (await js('document.querySelector("#por-serie-0").open')) throw new Error('deveria começar recolhido');
-  await tocar('#por-serie-0 summary'); await ate('document.querySelector("#por-serie-0").open && document.querySelectorAll("#por-serie-0 .linha-serie").length === 3', 'aberto com 3 séries'); await esperar(200); await foto('s17-editar');
+  await parado(); await tocar('#por-serie-0 summary'); await ate('document.querySelector("#por-serie-0").open && document.querySelectorAll("#por-serie-0 .linha-serie").length === 3', 'aberto com 3 séries'); await esperar(200); await foto('s17-editar');
   const vaza = await js('[...document.querySelectorAll("#por-serie-0 select")].some((s) => s.getBoundingClientRect().right > innerWidth || s.getBoundingClientRect().height < 44)'); if (vaza) throw new Error('série por série vazando ou com toque menor que 44 px');
   await definirSelect('#por-serie-0 .linha-serie:nth-child(3) select[aria-label^="Carga"]', 50); await definirSelect('#por-serie-0 .linha-serie:nth-child(3) select[aria-label^="Repetições"]', 6);
   if (await js('document.querySelector("#carga-0").value') !== '50') throw new Error('a carga geral deveria mostrar a maior');
@@ -1273,7 +1279,7 @@ await passo('Nenhum confirm()/alert() nativo no app', async () => {
   if (achou.length) throw new Error('ainda há: ' + achou.join(' / ').trim());
 });
 
-await passo('Nenhum botão colado em outro (mínimo de 8 px entre eles, em todas as telas visitadas)', async () => {
+await passo('Nenhum botão ou cartão colado em outro (mínimo de 8 px entre eles, em todas as telas visitadas)', async () => {
   if (colados.size) throw new Error(colados.size + ' par(es):\n         ' + [...colados].map(([t, onde]) => t + ' — ' + onde).join('\n         '));
 });
 
