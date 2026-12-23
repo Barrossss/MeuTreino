@@ -393,6 +393,13 @@ export function telaExercicio(r) {
     linhaFeitas, // acima dos círculos: o painel de descanso cobre os círculos, e é no descanso que se corrige a série
     h('div', { class: 'series', role: 'group', 'aria-label': 'Séries (toque ao terminar cada uma)' }, botoesSerie));
   const iniciarBtn = h('button', { class: (tempo ? 'sec ' : '') + 'ex-descanso' + (umaMao ? '-dock' : ''), onclick: () => iniciarDescanso(eFicha.descanso) }, `Iniciar descanso (${eFicha.descanso} s)`);
+  // descanso: 15 s por toque (segurar continua) ou digitado; vale para este exercício da ficha
+  const guardarDescansoDoEx = (n) => { eFicha.descanso = n; salvar(); campoDescanso.value = n; if (/\d/.test(iniciarBtn.textContent)) iniciarBtn.textContent = `Iniciar descanso (${n} s)`; };
+  const campoDescanso = h('input', { id: 'desc', inputmode: 'numeric', value: eFicha.descanso, onchange: (ev) => {
+    const n = parseInt(ev.target.value, 10);
+    if (!(n > 0 && n < 1800)) { ev.target.value = eFicha.descanso; return; }
+    guardarDescansoDoEx(n); avisar('Descanso salvo para este exercício.'); } });
+  const passoDescanso = (d) => repetirAoSegurar(h('button', { class: 'sec', type: 'button', 'aria-label': d < 0 ? '15 segundos a menos de descanso' : '15 segundos a mais de descanso' }, d < 0 ? '−' : '+'), () => guardarDescansoDoEx(L.passoDoDescanso(eFicha.descanso, d)));
   const falta = marcas.indexOf(false), painelCron = tempo ? painelCronometro(e, falta >= 0 ? () => marcarSerie(falta) : null) : null;
   const sub = [rotulo ? `Supersérie ${rotulo}` : null, `${e.series} séries × ${tempo ? e.tempo + ' s' : e.reps}`].filter(Boolean).join(' · ');
   const dock = umaMao ? h('div', { class: 'ex-dock' }, grupoSeries, h('div', { class: 'dock-botoes' }, vizinho(-1, 'voltar', 'Exercício anterior'), iniciarBtn, vizinho(1, 'seta', 'Próximo exercício'))) : null;
@@ -411,10 +418,7 @@ export function telaExercicio(r) {
     h('div', { class: 'ex-campos' + (tempo ? ' so-descanso' : '') },
       tempo ? null : h('div', {}, h('label', { for: 'carga' }, 'Carga (kg)'), h('div', { class: 'carga-passos' }, passoCarga(-1), campoCarga, passoCarga(1))),
       h('div', {}, h('label', { for: 'desc' }, 'Descanso (s)'),
-        h('input', { id: 'desc', inputmode: 'numeric', value: eFicha.descanso, onchange: (ev) => {
-          const n = parseInt(ev.target.value, 10);
-          if (!(n > 0 && n < 1800)) { ev.target.value = eFicha.descanso; return; }
-          eFicha.descanso = n; salvar(); avisar('Descanso salvo para este exercício.'); } }))),
+        h('div', { class: 'carga-passos' }, passoDescanso(-15), campoDescanso, passoDescanso(15)))),
     ...(umaMao ? [dock] : [grupoSeries, marcas.length && marcas.every(Boolean) ? rodapeAcabou(t, e, iniciarBtn) : iniciarBtn]));
 }
 

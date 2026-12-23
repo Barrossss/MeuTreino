@@ -2031,6 +2031,13 @@ await passo('Exercício terminado: o botão principal leva ao próximo que falta
   await tocar('#proximo-ex'); await ate(`document.querySelector(".ex-titulo")?.textContent === ${JSON.stringify(nomes[1])}`, 'segundo exercício'); await tocar('.series:not(.aquec) .serie'); await ate(tem('#proximo-ex', 'ir concluir'), 'tudo feito'); await tocar('#proximo-ex'); await ate(tem('button.grande', 'Concluir treino'), 'tela do dia');
 });
 
+await passo('Descanso do exercício: − e + mudam 15 s sem teclado, guardam na ficha e atualizam o botão', async () => {
+  await comecarDia1(); await tocar('.ex-link'); await ate('document.querySelector("#desc")', 'exercício'); const n = () => js('Number(document.querySelector("#desc").value)'), n0 = await n(); await foto('c30-descanso-passos');
+  await tocar('[aria-label="15 segundos a mais de descanso"]'); if (await n() !== n0 + 15 || (await estadoLS()).treinos[0].exercicios[0].descanso !== n0 + 15 || !await js(tem('.ex-descanso', (n0 + 15) + ' s'))) throw new Error('+15 não valeu: ' + await n());
+  await tocar('[aria-label="15 segundos a menos de descanso"]'); await tocar('[aria-label="15 segundos a menos de descanso"]'); if (await n() !== n0 - 15) throw new Error('−15 não valeu: ' + await n()); await digitar('#desc', '50'); if ((await estadoLS()).treinos[0].exercicios[0].descanso !== 50) throw new Error('digitar parou de valer');
+  await tamanhoTela(375, 667); await esperar(150); await semVazar('#tela', 'descanso com passos'); if (await js('(() => { const e = document.querySelector("#desc"); return e.scrollWidth > e.clientWidth; })()')) throw new Error('número cortado'); await foto('c30-descanso-passos'); await tamanhoTela(430, 932);
+});
+
 await passo('Nenhum botão ou cartão colado em outro (mínimo de 8 px entre eles, em todas as telas visitadas)', async () => {
   if (colados.size) throw new Error(colados.size + ' par(es):\n         ' + [...colados].map(([t, onde]) => t + ' — ' + onde).join('\n         '));
 });
