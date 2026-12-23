@@ -15,7 +15,7 @@ import { telaGuiado, tickGuiado } from './tela-guiado.js';
 import { cartaoInstalar, telaAjuda } from './tela-inicio.js';
 import { abrirNovidades, confirmarFolha, definirBiblioteca, definirGruposMusc, definirTecnicas, fecharFolha, gruposMusc, importarArquivo, lembreteAtual, salvarBackup, telaMais } from './tela-mais.js';
 import { PAGINA_HISTORICO, definirBuscaHistorico, definirQuantosHistorico, telaConquistas, telaProgresso, telaRecordes } from './tela-progresso.js';
-import { aSeguirDoDescanso, pararTempoTotal, telaDia, telaExercicio, telaResumo } from './tela-treino.js';
+import { aSeguirDoDescanso, atalhoDaProximaSerie, pararTempoTotal, telaDia, telaExercicio, telaResumo } from './tela-treino.js';
 import { CHAVE_CONFORTO, corDoTema, fatorDaLetra, ganhoDoVolume, lerConforto, notasDoSom, temaEfetivo, tripla } from './conforto.js';
 import { telaAparencia } from './tela-conforto.js';
 
@@ -477,6 +477,7 @@ function telaInicio() {
     tela.append(h('a', { class: 'card destaque continuar', href: '#/dia/' + encodeURIComponent(t.id) },
       h('div', { class: 'cresce' }, h('div', { class: 'etiqueta' }, 'Continuar treino'), h('div', { class: 'nome grande-nome' }, t.nome),
         h('div', { class: 'mudo' }, `${p.feitas} de ${p.total} séries feitas`), barra(p.feitas, p.total)), ico('seta')));
+    const direto = atalhoDaProximaSerie(); if (direto) tela.append(h('a', { class: 'btn sec grande', id: 'proxima-serie', href: direto.href, 'aria-label': `Ir para a próxima série: ${direto.texto}` }, ico('play'), h('span', { class: 'corta' }, direto.texto)));
   }
   const rec = L.recomendadoId(estado);
   if (!rec) tela.append(h('div', { class: 'descanso-aviso' }, ico('lua'), h('span', {}, 'Hoje é dia de descanso. Se quiser, treine mesmo assim:')));

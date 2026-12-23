@@ -424,6 +424,12 @@ function abrirListaDoTreino(t, idAberto) {
   });
   montarFolha('Exercícios de hoje', h('div', { class: 'lista-treino' }, linhas), h('button', { class: 'sec grande', onclick: fecharFolha }, 'Fechar'));
 }
+/** Do Hoje direto para a próxima série: { href, texto } ou null. Prefere o exercício que ficou pela metade. */
+export function atalhoDaProximaSerie() {
+  const s = estado.sessao, t0 = s && L.acharTreino(estado, s.treinoId); if (!t0) return null;
+  const lista = L.treinoEfetivo(t0, s).exercicios, meio = lista.find((x) => (s.feitas[x.id] || []).some(Boolean) && !s.feitas[x.id].every(Boolean));
+  const p = G.proximaSerie(lista, s, meio?.id); return p.ex ? { href: '#/ex/' + encodeURIComponent(p.ex.id), texto: `${p.ex.nome} · ${G.tituloDoPasso(p)}` } : null;
+}
 /** "A seguir" da contagem em tela cheia. */
 export function aSeguirDoDescanso(idAberto) {
   const s = estado.sessao, t0 = s && L.acharTreino(estado, s.treinoId); if (!t0) return '';

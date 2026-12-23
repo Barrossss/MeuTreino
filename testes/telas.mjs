@@ -2003,6 +2003,13 @@ await passo('Descanso continua de onde estava se o celular fechar o app; pulado 
   await js('localStorage.removeItem("meutreino:descanso"); 0'); await P('Page.navigate', { url: base }); await ate('document.documentElement?.dataset.app === "ok"', 'app');
 });
 
+await passo('Hoje: com treino em andamento, um toque leva direto à próxima série', async () => {
+  await comecarDia1(); await pagina('#/'); await ate('document.querySelector(".card.dia")', 'hoje'); if (await js('!!document.querySelector("#proxima-serie")')) throw new Error('sem série marcada não há atalho');
+  await pagina('#/dia/dia-1'); await ate('document.querySelector(".ex-link")', 'dia'); await js('document.querySelectorAll(".ex-link")[2].click(); 0'); await ate('document.querySelector(".ex-titulo")', 'terceiro'); const nome = await js('document.querySelector(".ex-titulo").textContent');
+  await tocar('.series:not(.aquec) .serie'); await tocar('#descanso .pular'); await tocar('#descanso .pular'); await tocar('#abas a[data-aba=hoje]'); await tocar('#folha button', 'Sair'); await folhaFechada(); await ate(tem('#proxima-serie', nome + ' · Série 2 de '), 'atalho do que ficou pela metade'); await foto('c29-hoje-direto');
+  await semVazar('#tela', 'Hoje com atalho'); await tocar('#proxima-serie'); await ate(`document.querySelector(".ex-titulo")?.textContent === ${JSON.stringify(nome)}`, 'abriu o exercício'); await tocar('.topo a', 'Voltar'); await ate('document.querySelector(".ex-link")', 'Voltar leva ao dia');
+});
+
 await passo('Nenhum botão ou cartão colado em outro (mínimo de 8 px entre eles, em todas as telas visitadas)', async () => {
   if (colados.size) throw new Error(colados.size + ' par(es):\n         ' + [...colados].map(([t, onde]) => t + ' — ' + onde).join('\n         '));
 });
