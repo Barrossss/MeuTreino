@@ -1,14 +1,14 @@
 // Telas do MeuTreino: instalar o app e ajuda. Usa a base que fica em app.js (estado, desenho, navegação).
 import * as AJ from './ajuda.js';
 import * as L from './logica.js';
-import { estado, gravarLS, h, ico, lerLS, redesenhar, rota, tela } from './app.js';
+import { estado, gravarLS, h, ico, lerLS, redesenhar, tela } from './app.js';
 import { fecharFolha, montarFolha } from './tela-mais.js';
 
 // ---------- Instalar e ajuda (Sprint 27) ----------
 export const CHAVE_INSTALAR = 'meutreino:instalar-dispensado';
 let conviteInstalar = null; // Android: o navegador oferece instalar e a gente guarda o convite para o botão
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); conviteInstalar = e; if (estado && rota()[0] === '') redesenhar(); });
-window.addEventListener('appinstalled', () => { conviteInstalar = null; if (estado) redesenhar(); });
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); conviteInstalar = e; }); // sem redesenhar: o convite chega a qualquer momento e apagaria o que a pessoa está digitando; "Ver como" olha na hora do toque
+window.addEventListener('appinstalled', () => { conviteInstalar = null; document.getElementById('cartao-instalar')?.remove(); });
 const jeitoDeInstalar = (semDispensa = false) => AJ.comoInstalar({ ua: navigator.userAgent, toques: navigator.maxTouchPoints || 0, instalado: navigator.standalone === true || matchMedia('(display-mode: standalone)').matches, temConvite: !!conviteInstalar, dispensadoEm: semDispensa ? null : lerLS(CHAVE_INSTALAR), hoje: L.dataLocal() });
 /** Cartão em Hoje para quem usa pelo navegador do celular. Instalado ou no computador: nada. */
 export function cartaoInstalar() {

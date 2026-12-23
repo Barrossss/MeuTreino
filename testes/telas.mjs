@@ -1476,7 +1476,8 @@ await passo('Importar com treinos dos dois lados: juntar sem repetir (com desfaz
 await passo('Apagar todos os dados leva também as cópias automáticas', async () => {
   await seed([registro('z1', diasAtras(1), 45)]); await recarregar(); await pagina('#/mais'); await ate(tem('#estado-copias', 'A última é de'), 'há cópias');
   await tocar('button', 'Apagar todos os dados'); await tocar('button', 'Continuar'); await tocar('button', 'Apagar tudo agora'); await ate('document.querySelector("#nome")', 'tela do nome'); await P('Page.reload'); await ate('document.querySelector("#nome")', 'continua vazio: nada foi recuperado');
-  await digitar('#nome', 'Teste'); await tocar('button', 'Continuar'); await ate('document.querySelector(".ficha-op")', 'escolha da ficha'); await tocar('.ficha-op'); await ate('document.querySelectorAll("a.card.dia").length === 3', 'app pronto');
+  await digitar('#nome', 'Teste'); await js("window.dispatchEvent(new Event('beforeinstallprompt', { cancelable: true })); 0"); await esperar(200); if (await js('document.querySelector("#nome").value') !== 'Teste') throw new Error('o convite de instalar apagou o nome digitado');
+  await tocar('button', 'Continuar'); await ate('document.querySelector(".ficha-op")', 'escolha da ficha'); await tocar('.ficha-op'); await ate('document.querySelectorAll("a.card.dia").length === 3', 'app pronto');
 });
 
 bloco = 9;
