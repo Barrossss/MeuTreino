@@ -7,10 +7,11 @@ import * as FO from './forca.js';
 import * as EX from './exportar.js';
 import * as T from './treino.js';
 import { NOVIDADES, novidadesDesde } from './novidades.js';
+import * as ME from './metas.js';
 
 const CHAVE = 'meutreino:v1';
 const CHAVE_BACKUP = 'meutreino:ultimo-backup'; // AAAA-MM-DD do último backup exportado (fora do estado: o esquema não muda)
-const VERSAO_APP = '0.18.0'; // mostrada em Mais > Sobre
+const VERSAO_APP = '0.19.0'; // mostrada em Mais > Sobre
 const CHAVE_BACKUP_EM = 'meutreino:ultimo-backup-em'; // instante (ISO) do último backup: separa o que é novo depois dele
 const CHAVE_CARTAO = 'meutreino:cartao-backup-dispensado'; // AAAA-MM-DD em que o cartão de Hoje foi dispensado (some por 3 dias)
 const CHAVE_COPIA = 'meutreino-copia-atualizacao'; // última cópia de segurança feita antes de atualizar (só uma)
@@ -127,7 +128,7 @@ async function carregar() {
     estado = lido;
     try { if (JSON.parse(bruto).versao !== lido.versao) salvar(); } catch { /* a migração já está em memória; grava na próxima alteração */ } // dados de esquema antigo ficam gravados no esquema atual
     if (d.acao === 'ok') {
-      const novas = novidadesDesde(copia?.versaoOrigem).slice(0, 3);
+      const novas = novidadesDesde(copia?.versaoOrigem).slice(0, 5);
       avisoInicial = { texto: `Atualizado para ${VERSAO_APP}. Seus dados estão salvos.`, ms: novas.length ? 8000 : 3500, ...(novas.length ? { acao: { rotulo: 'Ver novidades', fn: () => abrirNovidades(novas) } } : {}) };
     }
   }
@@ -254,6 +255,7 @@ function desenhar(animar = false) {
   const bloqueado = semNome || semFicha;
   if (semNome) telaNome(); else if (semFicha) telaEscolherFicha(); else (telas[r[0]] || telaInicio)(r);
   tela.classList.toggle('ex-fit', !bloqueado && r[0] === 'ex');
+  document.body.classList.toggle('no-exercicio', !bloqueado && r[0] === 'ex'); // no meio da série a faixa de versão nova não aparece (só aperta a tela); volta nas outras
   tela.classList.toggle('uma-mao', !bloqueado && r[0] === 'ex' && !!estado.config.umaMao);
   tela.classList.remove('com-brilho'); // 0.12.4: sem brilho no topo de Hoje (a usuária prefere o fundo preto contínuo com a barra da hora)
   const nivel = r[0] in NIVEL ? NIVEL[r[0]] : -1;
@@ -531,6 +533,7 @@ function telaResumo(r) {
     h('div', { class: 'dados' }, dado('Duração', L.formatarDuracao(dur)), dado('Séries feitas', `${sf.feitas}/${sf.total}`),
       dado('Volume total', L.formatarVolume(L.volumeTotal(reg))), dado('Recordes', String(recs.length))),
     bateu ? h('div', { class: 'meta-batida', id: 'meta-batida', role: 'status' }, ico('check'), h('div', {}, h('b', {}, 'Meta da semana batida'), h('div', { class: 'mudo' }, `${meta.feitos} de ${meta.meta} treinos nesta semana`), seqNova ? h('div', { class: 'seq-meta', id: 'seq-resumo' }, ico('chama'), CQ.textoSequenciaMeta(seqNova)) : null)) : null,
+    ...ME.metasBatidas(estado.historico, reg, estado.metas).map((m) => h('div', { class: 'meta-batida meta-carga-batida', role: 'status' }, ico('trofeu'), h('div', {}, h('b', {}, 'Meta de carga batida'), h('div', { class: 'mudo' }, `${m.nome}: ${L.formatarCarga(m.meta)}`)))),
     ...novas.map(cartaoNovaConquista),
     reg.nota ? h('button', { class: 'card nota-treino', id: 'nota-treino', type: 'button', 'aria-label': 'Editar a nota do treino: ' + reg.nota, onclick: () => abrirNotaTreino(reg) },
       h('span', { class: 'cresce' }, h('small', {}, 'Nota do treino'), h('span', {}, reg.nota)), ico('lapis')) : null,
@@ -589,8 +592,8 @@ function desenharImagemTreino(d) {
   g.beginPath(); g.arc(150, 170, 70, 0, Math.PI * 2); g.stroke();
   g.beginPath(); g.moveTo(120, 172); g.lineTo(143, 196); g.lineTo(184, 144); g.stroke();
   g.textBaseline = 'alphabetic'; g.textAlign = 'left';
-  g.fillStyle = '#F79443'; cabe('TREINO CONCLUÍDO', 700, 40, 760); g.fillText('TREINO CONCLUÍDO', 260, 160);
-  g.fillStyle = '#B3B3B3'; g.font = '500 38px ' + F; g.fillText(d.nome ? d.nome + '  ·  ' + d.data : d.data, 260, 214);
+  g.fillStyle = '#F79443'; const cabecalho = d.titulo || 'TREINO CONCLUÍDO'; cabe(cabecalho, 700, 40, 760); g.fillText(cabecalho, 260, d.nome || d.data ? 160 : 184);
+  g.fillStyle = '#B3B3B3'; g.font = '500 38px ' + F; g.fillText([d.nome, d.data].filter(Boolean).join('  ·  '), 260, 214);
   g.fillStyle = '#fff'; const t = cabe(d.dia, 800, 104, 920); g.fillText(d.dia, 80, 400);
   // números
   const lx = 80, ly = 470, lw = 450, lh = 210, gap = 40;
@@ -601,8 +604,8 @@ function desenharImagemTreino(d) {
     g.fillStyle = '#B3B3B3'; g.font = '500 36px ' + F; g.fillText(n.rotulo, x + lw / 2, y + 166);
   });
   // recordes
-  g.textAlign = 'left'; g.fillStyle = '#F79443'; g.font = '700 38px ' + F; g.fillText('RECORDES DO DIA', 80, 1010);
-  if (!d.recordes.length) { g.fillStyle = '#B3B3B3'; g.font = '500 44px ' + F; g.fillText('Sem recordes hoje. Continue firme.', 80, 1090); }
+  g.textAlign = 'left'; g.fillStyle = '#F79443'; g.font = '700 38px ' + F; g.fillText(d.tituloLista || 'RECORDES DO DIA', 80, 1010);
+  if (!d.recordes.length) { g.fillStyle = '#B3B3B3'; g.font = '500 44px ' + F; g.fillText(d.semLista || 'Sem recordes hoje. Continue firme.', 80, 1090); }
   d.recordes.forEach((r, i) => {
     const y = 1090 + i * 80;
     g.textAlign = 'right'; g.fillStyle = '#F79443'; g.font = '700 46px ' + F; const lv = g.measureText(r.texto).width; g.fillText(r.texto, W - 80, y);
@@ -627,9 +630,12 @@ async function compartilharTreino(reg) {
   const pronta = imagemTreino;
   const blob = pronta.blob || await pronta.promessa;
   if (!blob) { avisar('Não consegui gerar a imagem.'); return; }
-  const nome = `meutreino-${reg.data}.png`, arq = new File([blob], nome, { type: 'image/png' });
+  await compartilharImagem(blob, `meutreino-${reg.data}.png`, 'Meu treino');
+}
+async function compartilharImagem(blob, nome, titulo) {
+  const arq = new File([blob], nome, { type: 'image/png' });
   try {
-    if (navigator.canShare?.({ files: [arq] })) { await navigator.share({ files: [arq], title: 'Meu treino' }); return; }
+    if (navigator.canShare?.({ files: [arq] })) { await navigator.share({ files: [arq], title: titulo }); return; }
   } catch (e) { if (e.name === 'AbortError') return; }
   const url = URL.createObjectURL(arq);
   const a = h('a', { href: url, download: nome }); document.body.append(a); a.click(); a.remove();
@@ -869,13 +875,13 @@ function blocoResumoMes(alvo) {
   if (idx(mesResumo) < idx(lim.min) || idx(mesResumo) > idx(lim.max)) mesResumo = { ...lim.max };
   const caixa = h('div', { class: 'resumo-mes', id: 'resumo-mes' });
   const desenhar = () => {
-    const r = MU.resumoDoMes(estado.historico, mesResumo.ano, mesResumo.mes);
+    const r = MU.resumoDoMes(estado.historico, mesResumo.ano, mesResumo.mes, hoje);
     const mudar = (d) => { mesResumo = L.somarMes(mesResumo.ano, mesResumo.mes, d); desenhar(); };
     const dado = (rot, m, texto, tipo) => h('div', { class: 'rm-dado' },
       h('div', { class: 'valor' }, texto),
       h('div', { class: 'mudo' }, rot),
-      r.temAnterior ? h('div', { class: 'rm-dif ' + m.sentido, 'aria-label': m.sentido === 'igual' ? 'igual ao mês anterior' : `${m.sentido === 'subiu' ? 'a mais' : 'a menos'} que no mês anterior: ${MU.textoDif(Math.abs(m.dif), tipo)}` },
-        setaDif(m.sentido), h('span', {}, m.sentido === 'igual' ? 'igual' : MU.textoDif(Math.abs(m.dif), tipo))) : null);
+      r.temAnterior ? h('div', { class: 'rm-dif ' + m.sentido, 'aria-label': m.sentido === 'igual' ? 'igual ao mês anterior' : `${m.sentido === 'subiu' ? 'a mais' : 'a menos'} que no mês anterior: ${MU.textoDif(Math.abs(m.dif), tipo).slice(1)}` },
+        setaDif(m.sentido), h('span', {}, MU.textoDif(m.dif, tipo))) : null);
     caixa.replaceChildren(h('h2', {}, 'Resumo do mês'),
       h('div', { class: 'card' },
         h('div', { class: 'cal-cab' },
@@ -888,10 +894,21 @@ function blocoResumoMes(alvo) {
             dado('séries', r.series, MU.formatarSeriesGrupo(r.series.valor)),
             dado('volume', r.volume, MU.formatarVolumeMes(r.volume.valor), 'volume'),
             dado(r.recordes.valor === 1 ? 'recorde' : 'recordes', r.recordes, String(r.recordes.valor))),
-        !r.vazio && r.temAnterior ? h('div', { class: 'mudo musc-nota' }, 'Comparado com o mês anterior.') : null));
+        !r.vazio && r.temAnterior ? h('div', { class: 'mudo musc-nota' }, r.parcial ? 'Comparado com o mês anterior até o mesmo dia.' : 'Comparado com o mês anterior.') : null,
+        r.vazio ? null : h('button', { class: 'sec', id: 'compartilhar-mes', style: 'width:100%;margin-top:12px', onclick: () => abrirImagemDoMes(r) }, ico('compartilhar'), 'Compartilhar o mês')));
   };
   desenhar();
   alvo.append(caixa);
+}
+
+// Retrospectiva: mostra a imagem pronta antes de compartilhar (o iPhone só aceita compartilhar logo depois do toque, então ela já precisa existir).
+async function abrirImagemDoMes(r) {
+  const canvas = desenharImagemTreino(ME.dadosImagemMes(estado.historico, r.ano, r.mes, estado.nome));
+  const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/png'));
+  if (!blob) { avisar('Não consegui gerar a imagem.'); return; }
+  const url = URL.createObjectURL(blob);
+  montarFolha('Meu mês', [h('img', { src: url, class: 'previa-imagem', id: 'previa-mes', alt: `Imagem de ${r.nome}: ${r.treinos.valor} treinos, ${r.series.valor} séries` })],
+    h('button', { class: 'grande', id: 'enviar-mes', onclick: () => compartilharImagem(blob, `meutreino-${r.ano}-${String(r.mes + 1).padStart(2, '0')}.png`, 'Meu mês no treino') }, ico('compartilhar'), 'Compartilhar'));
 }
 
 // ---------- Histórico ----------
@@ -1148,11 +1165,28 @@ function telaDetalheForca(nome) {
       h('button', { class: 'sec' + (periodoForca === k ? ' on' : ''), 'aria-pressed': String(periodoForca === k), onclick: () => { periodoForca = k; redesenhar(); } }, r))));
   tela.append(d.pontos.length ? h('div', { class: 'graf-caixa' }, graficoForca(d)) : h('div', { class: 'vazio' }, 'Nenhum treino neste período. Escolha "Tudo".'));
   if (d.pontos.length) tela.append(h('p', { class: 'mudo centro graf-aviso' }, d.pontos.length === 1 ? 'Treine mais vezes para ver a evolução.' : 'Toque num ponto para ver a data e a força.'));
+  tela.append(...blocoMetaCarga(nome));
   const dado = (rot, m, fmt) => h('div', { class: 'card dado' }, h('div', { class: 'valor' }, m ? fmt(m.valor) : '—'), h('div', { class: 'mudo' }, rot), m ? h('div', { class: 'mudo pequeno' }, L.dataCurta(m.data)) : null);
   tela.append(h('h2', {}, 'Melhores marcas'), h('div', { class: 'dados tres', id: 'marcas' }, dado('Carga', d.marcas.carga, FO.formatarKg), dado('Força estimada', d.marcas.forca, FO.formatarKg), dado('Volume num treino', d.marcas.volume, L.formatarVolume)));
   tela.append(h('h2', {}, 'Últimos treinos'), ...d.ultimos.map((t) => h('div', { class: 'card gf-treino' },
     h('div', { class: 'linha' }, h('div', { class: 'cresce' }, dataBonita(t.data)), t.forca !== null ? h('b', {}, FO.formatarKg(t.forca)) : null),
     h('div', { class: 'mudo' }, t.texto), t.nota ? h('div', { class: 'mudo pequeno' }, t.nota) : null)));
+}
+// Meta de carga do exercício (opcional): barra até a meta, ou o botão para definir. Embaixo, um toque se a carga está parada.
+function blocoMetaCarga(nome) {
+  const s = ME.situacaoDaMeta(estado.historico, nome, estado.metas), parado = s?.batida ? 0 : ME.treinosParado(estado.historico, nome, L.dataLocal());
+  return [s ? h('button', { class: 'card nota-treino meta-carga', id: 'meta-carga', type: 'button', 'aria-label': `Mudar a meta de ${nome}`, onclick: () => abrirMetaCarga(nome) },
+      h('span', { class: 'cresce' }, h('small', {}, s.batida ? ME.textoMetaBatida(s) : 'Meta de carga'), h('span', {}, h('b', {}, L.formatarCarga(s.meta)), s.batida ? ' — que tal uma nova?' : ` · faltam ${L.formatarCarga(s.falta)}`), barra(s.fracao, 1, 'meta-' + nome)), ico('lapis'))
+    : h('button', { class: 'sec grande', id: 'definir-meta', style: 'margin-top:4px', onclick: () => abrirMetaCarga(nome) }, 'Definir meta de carga'),
+  parado ? h('p', { class: 'mudo parado', id: 'carga-parada' }, `Sem subir há ${parado} treinos. Tente uma repetição a mais em cada série antes de pôr mais peso.`) : null].filter(Boolean);
+}
+function abrirMetaCarga(nome) {
+  const s = ME.situacaoDaMeta(estado.historico, nome, estado.metas), maior = FO.treinosDoExercicio(estado.historico, nome).reduce((m, t) => Math.max(m, t.carga), 0);
+  const sel = seletorCarga(s && !s.batida ? s.meta : Math.min(L.CARGA_MAX, Math.max(Math.floor(maior) + 1, Math.round(maior * 1.1)))); sel.id = 'sel-meta'; sel.setAttribute('aria-label', 'Meta de carga em kg');
+  const gravar = (kg, msg) => { const m = ME.definirMeta(estado.metas, nome, kg); if (Object.keys(m).length) estado.metas = m; else delete estado.metas; salvar(); fecharFolha(); redesenhar(); avisar(msg); };
+  montarFolha('Meta de carga', [h('p', { class: 'mudo' }, `${nome}. Sua maior carga até hoje: ${maior ? L.formatarCarga(maior) : '—'}.`), h('label', { for: 'sel-meta' }, 'Quero chegar a'), sel,
+    s ? h('button', { class: 'sec', id: 'tirar-meta', style: 'margin-top:14px;width:100%', onclick: () => gravar(null, 'Meta tirada.') }, 'Tirar a meta') : null].filter(Boolean),
+  h('button', { class: 'grande', id: 'salvar-meta', onclick: () => { const kg = L.lerCarga(sel.value); if (!kg) { avisar('Escolha a carga.'); return; } gravar(kg, 'Meta salva.'); } }, 'Salvar meta'));
 }
 const voltarDoDetalhe = () => (detalheDoHistorico ? h('a', { class: 'btn sec mini', href: '#/historico' }, ico('voltar'), 'Histórico') : h('a', { class: 'btn sec mini', href: '#/evolucao' }, ico('voltar'), 'Evolução'));
 function telaEvolucaoExercicio(nome) {
@@ -1180,7 +1214,7 @@ function telaEvolucao(r, alvo = tela, comRecordes = false) {
   for (const it of lista) {
     const ev = L.evolucao(estado.historico, it.nome);
     alvo.append(h('a', { class: 'card linha', href: '#/evolucao/' + encodeURIComponent(it.nome) },
-      h('div', { class: 'cresce' }, h('div', { class: 'nome' }, it.nome), h('div', { class: 'mudo' }, `${it.n} registro${it.n > 1 ? 's' : ''}`)), h('b', {}, L.formatarValor(ev.ultimo, ev.tipo)), ico('seta')));
+      h('div', { class: 'cresce' }, h('div', { class: 'nome' }, it.nome), h('div', { class: 'mudo' }, `${it.n} registro${it.n > 1 ? 's' : ''}${estado.metas?.[it.nome] ? ` · meta ${L.formatarCarga(estado.metas[it.nome])}` : ''}`)), h('b', {}, L.formatarValor(ev.ultimo, ev.tipo)), ico('seta')));
   }
 }
 

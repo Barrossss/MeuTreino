@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.19.0 - 2026-12-23
+- Meta de carga por exercício, na Evolução: barra, quanto falta, "Meta batida" no resumo do treino. Guardada no campo opcional `metas` (esquema continua 3) e no backup.
+- Aviso discreto quando um exercício está há 4 treinos ou mais sem subir (nem carga nem repetições).
+- "Compartilhar o mês": imagem com treinos, séries, volume, recordes e o que mais subiu, com prévia. Leva só o nome escolhido no app.
+- Correção: no Resumo do mês, queda aparecia com sinal de "+". E o mês atual agora se compara com o anterior até o mesmo dia, não com o mês inteiro.
+- A faixa "Nova versão disponível" não aparece na tela do exercício: apertava a tela no meio da série.
+- O período escolhido no gráfico de força ficou mais visível.
+
 ## 0.18.0 - 2026-12-22
 - Correção importante: os arquivos do app de cada versão são baixados todos juntos e não mudam mais. Antes, abrir o app com internet depois de uma publicação e, na vez seguinte, sem internet, podia dar tela em branco (existe até a 0.17.0).
 - Rede de segurança: se faltar um arquivo, o app usa a versão nova já baixada ou explica o que fazer, em vez de ficar em branco.

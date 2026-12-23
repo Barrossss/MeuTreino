@@ -618,3 +618,11 @@ button.link-barra::after{content:"";position:absolute;inset:-14px -8px -12px}
 .pilulas.quebra .pilula{min-width:52px;padding:0 12px}
 /* Sprint 19: busca no Histórico */
 #busca-historico{margin:0 0 12px}
+/* Sprint 20: meta de carga e retrospectiva */
+.meta-carga .barra{margin:8px 0 2px}
+.meta-carga .cresce>span b{color:var(--laranja)}
+.parado{margin:10px 0 12px}
+.gf-periodo button.on{color:#fff;background:#F7944326;box-shadow:inset 0 0 0 2px var(--laranja)}
+.meta-batida+.meta-batida{margin-top:0}
+.previa-imagem{display:block;width:100%;max-width:300px;height:auto;margin:4px auto 0;border-radius:14px;border:1px solid var(--linha)}
+.no-exercicio #nova-versao{display:none}

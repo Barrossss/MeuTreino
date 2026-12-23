@@ -91,6 +91,9 @@ Motivo: reinstalar o app na tela de início apaga o armazenamento no iOS; quem n
 - **Service worker** com arquivos do app imutáveis por versão, migração das animações e tela de ajuda. Um teste cobra que todo módulo esteja no `BASE` do `sw.js`.
 - **Miniaturas** (`ferramentas/gerar-miniaturas.mjs`, rodar ao criar ou trocar animação), **Histórico em páginas com busca**, **recordes numa passada**.
 
+## Sprint 20: metas e retrospectiva (0.19.0)
+- **Meta de carga**, **carga parada** e **imagem do mês** (`js/metas.js`); **Resumo do mês** com sinal certo e comparação até o mesmo dia.
+
 ## Depois, só quando o usuário pedir ou decidir
 - Efeito Liquid Glass.
 - Versão oficial da academia: nome e logo da PulseOn. É decisão do usuário e do dono.

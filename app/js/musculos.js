@@ -71,9 +71,9 @@ export function musculosDaSemana(historico, hojeIso, dados) {
 }
 
 /** Totais de um mês (ano, mes 0-11): treinos, séries, volume (kg), recordes batidos. Recorde = o de recordesDoDia, contado por treino do mês. */
-export function totaisDoMes(historico, ano, mes) {
+export function totaisDoMes(historico, ano, mes, ateDia = 31) {
   const p = (x) => String(x).padStart(2, '0');
-  const ini = `${ano}-${p(mes + 1)}-01`, fim = `${ano}-${p(mes + 1)}-31`;
+  const ini = `${ano}-${p(mes + 1)}-01`, fim = `${ano}-${p(mes + 1)}-${p(ateDia)}`;
   const regs = noPeriodo(historico, ini, fim);
   let series = 0, volume = 0, recordes = 0;
   for (const r of regs) {
@@ -85,11 +85,15 @@ export function totaisDoMes(historico, ano, mes) {
 }
 
 const sentido = (dif) => (dif > 0 ? 'subiu' : dif < 0 ? 'caiu' : 'igual');
-/** Resumo do mês com a diferença para o mês anterior: cada métrica vira { valor, anterior, dif, sentido }. */
-export function resumoDoMes(historico, ano, mes) {
-  const a = totaisDoMes(historico, ano, mes), pm = somarMes(ano, mes, -1), b = totaisDoMes(historico, pm.ano, pm.mes);
+/**
+ * Resumo do mês com a diferença para o mês anterior: cada métrica vira { valor, anterior, dif, sentido }.
+ * Com `hojeIso` no próprio mês, o anterior conta só até o mesmo dia (`parcial`): dia 5 contra os 5 primeiros dias, não contra o mês inteiro.
+ */
+export function resumoDoMes(historico, ano, mes, hojeIso = null) {
+  const parcial = !!hojeIso && hojeIso.slice(0, 7) === `${ano}-${String(mes + 1).padStart(2, '0')}`;
+  const a = totaisDoMes(historico, ano, mes), pm = somarMes(ano, mes, -1), b = totaisDoMes(historico, pm.ano, pm.mes, parcial ? Number(hojeIso.slice(8)) : 31);
   const m = (k) => ({ valor: a[k], anterior: b[k], dif: Math.round((a[k] - b[k]) * 100) / 100, sentido: sentido(a[k] - b[k]) });
-  return { ano, mes, nome: `${MESES[mes]} ${ano}`, vazio: a.treinos === 0, temAnterior: b.treinos > 0,
+  return { ano, mes, nome: `${MESES[mes]} ${ano}`, parcial, vazio: a.treinos === 0, temAnterior: b.treinos > 0,
     treinos: m('treinos'), series: m('series'), volume: m('volume'), recordes: m('recordes') };
 }
 

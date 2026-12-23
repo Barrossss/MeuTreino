@@ -506,6 +506,13 @@ export function lerMeta(v) {
   return Number.isFinite(n) && n >= 1 && n <= 7 ? n : META_PADRAO;
 }
 
+export const META_CARGA_MAX = 1000;
+/** Metas de carga por nome de exercício (kg), só as válidas. Campo opcional do estado (0.19.0): o esquema continua 3. */
+export function lerMetasCarga(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return {};
+  return Object.fromEntries(Object.entries(o).filter(([nome, kg]) => nome.trim() && nome.length <= 120 && typeof kg === 'number' && kg > 0 && kg <= META_CARGA_MAX));
+}
+
 /** Migração do esquema: 1 (0.7.1 a 0.11.1) → 2 → 3 (0.13.0). Só acrescenta o que falta (valores padrão); nada é apagado ou renomeado. */
 export function migrar(o) {
   if (o.versao >= VERSAO_ESQUEMA) return o;
@@ -558,7 +565,7 @@ export function importar(texto) {
   const sessao = o.sessao && ids.has(o.sessao.treinoId) && o.sessao.feitas && o.sessao.cargas ? normalizarSessao(o.sessao, treinos) : null;
   const nome = ehTexto(o.nome) ? nomeValido(o.nome) : null;
   const config = { som: o.config?.som !== false, telaAcesa: o.config?.telaAcesa !== false, umaMao: o.config?.umaMao === true, metaSemanal: lerMeta(o.config?.metaSemanal), ficha: lerFichaEscolhida(o.config?.ficha === undefined ? 'feminina' : o.config.ficha) }; // chaves novas ausentes = padrão
-  return { versao: VERSAO_ESQUEMA, nome, config, treinos, semana: o.semana, historico: o.historico, peso: normalizarPeso(o.peso), sessao };
+  return { versao: VERSAO_ESQUEMA, nome, config, treinos, semana: o.semana, historico: o.historico, peso: normalizarPeso(o.peso), ...(Object.keys(lerMetasCarga(o.metas)).length ? { metas: lerMetasCarga(o.metas) } : {}), sessao };
 }
 
 // ---------- Edição de fichas ----------

@@ -1,6 +1,6 @@
 # Manual do MeuTreino
 
-Vale para a versão 0.18.0. O número da sua versão aparece em **Mais → Sobre o app**.
+Vale para a versão 0.19.0. O número da sua versão aparece em **Mais → Sobre o app**.
 
 ## Seus dados
 Tudo fica **só no seu iPhone**: fichas, histórico, peso, notas e nome. Nada vai para a internet. Por isso, a única proteção contra perder o aparelho ou apagar o app é o **backup** (veja em *Mais*). Salve um de vez em quando.
@@ -37,9 +37,9 @@ Quando houver novidade, aparece no topo a faixa **Nova versão disponível — t
 Duração, séries, volume (carga × repetições somadas), recordes, conquistas novas e a comparação com o último treino daquele dia. **Anotar como foi o treino** guarda uma nota daquele dia. **Compartilhar** gera uma imagem com os números; a nota **não** vai na imagem.
 
 ## Progresso
-- **Histórico**: músculos da semana (séries por grupo; o traço branco é a semana passada), resumo do mês e a lista de treinos. Toque no **nome do dia** para ver, editar ou apagar o treino; toque num **exercício** para ver a evolução dele. Com 10 treinos ou mais, dá para buscar por exercício, dia, mês ou nota.
+- **Histórico**: músculos da semana (séries por grupo; o traço branco é a semana passada), resumo do mês (com **Compartilhar o mês**) e a lista de treinos. Toque no **nome do dia** para ver, editar ou apagar o treino; toque num **exercício** para ver a evolução dele. Com 10 treinos ou mais, dá para buscar por exercício, dia, mês ou nota.
 - **Editar treino**: data, séries e carga. Em **Série por série** você corrige cada uma. **+ Adicionar treino passado** registra um treino esquecido.
-- **Evolução**: gráfico de cada exercício, melhores marcas, últimos treinos e o peso corporal (opcional). A **força estimada** é a carga que você levantaria uma vez, calculada pela sua melhor série de até 12 repetições. Não é para testar.
+- **Evolução**: gráfico de cada exercício, melhores marcas, últimos treinos e o peso corporal (opcional). A **força estimada** é a carga que você levantaria uma vez, calculada pela sua melhor série de até 12 repetições. Não é para testar. Ali mesmo você pode **Definir meta de carga** e ver quanto falta.
 - **Calendário**: os dias treinados.
 - **Conquistas**: medalhas por treinos, semanas seguidas, volume, recordes e constância.
 
