@@ -1,5 +1,5 @@
 // Sprint 20 (0.19.0): meta de carga por exercício, carga parada e retrospectiva do mês. Lógica pura, sem tela.
-import { valorDoRegistro, recordesPorTreino, dataCompleta, limparNome, formatarCarga, formatarValor, numeroParaCampo, diaNum, META_CARGA_MAX } from './logica.js';
+import { valorDoRegistro, recordesPorTreino, dataCompleta, limparNome, formatarCarga, formatarValor, numeroParaCampo, diaNum, DIAS_VOLTA, META_CARGA_MAX } from './logica.js';
 import { treinosDoExercicio } from './forca.js';
 import { resumoDoMes, formatarSeriesGrupo, formatarVolumeMes } from './musculos.js';
 
@@ -25,10 +25,13 @@ export function metasBatidas(historico, registro, metas) {
 }
 
 export const TREINOS_PARADO = 4;
-/** Quantos treinos seguidos sem melhorar (nem mais carga, nem mais repetições com a mesma carga). Só avisa com 4 ou mais e se o exercício foi feito nos últimos 30 dias; senão, 0. */
+/**
+ * Quantos treinos seguidos sem melhorar (nem mais carga, nem mais repetições com a mesma carga). Só avisa com 4 ou mais e se o exercício foi feito
+ * há menos de DIAS_VOLTA dias: depois disso o app sugere voltar mais leve, e pedir mais esforço contradiria.
+ */
 export function treinosParado(historico, nome, hojeIso) {
   const t = treinosDoExercicio(historico, nome);
-  if (t.length < TREINOS_PARADO + 1 || diaNum(hojeIso) - diaNum(t[t.length - 1].data) > 30) return 0;
+  if (t.length < TREINOS_PARADO + 1 || diaNum(hojeIso) - diaNum(t[t.length - 1].data) >= DIAS_VOLTA) return 0;
   const reps = (x) => x.itens.filter((s) => s.carga === x.carga).reduce((n, s) => n + s.reps, 0);
   let carga = 0, melhorReps = 0, desde = 0;
   for (const x of t) { const r = reps(x); if (x.carga > carga || (x.carga === carga && r > melhorReps)) { carga = x.carga; melhorReps = r; desde = 0; } else desde++; }

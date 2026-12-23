@@ -1632,6 +1632,23 @@ await passo('S28 máquina ocupada: "Trocar hoje" mostra o mesmo músculo primeir
   if (await js('document.querySelector("#carga").value') !== '') throw new Error('sem histórico deveria vir vazia');
 });
 
+/** A tela do exercício tem de caber sem rolar. */
+const semRolar = async (onde) => { const sobra = await js('(() => { const t = document.querySelector("#tela"); return t.scrollHeight - t.clientHeight; })()'); if (sobra > 1) throw new Error(`a tela do exercício rola ${sobra} px em ${onde}`); };
+const abrirExercicio = async (i = 0) => { await pagina('#/dia/dia-1'); await ate(tem('button', 'Concluir treino'), 'dia'); await pagina('#/ex/' + await exId(i)); await ate('document.querySelector("#carga")', 'exercício'); await parado(); };
+await passo('S28 volta sem exagero: 14 dias parado sugere uns 10% a menos (nunca aumento), sem mudar a carga sozinho; com 13 dias, como antes', async () => {
+  await seed([treinoDe('v1', diasAtras(13), [['Leg press 45°', 40]])]); await recarregar(); await abrirExercicio();
+  if (!await js(tem('.sugestao', 'Que tal 42\u00a0kg hoje? (+2\u00a0kg)'))) throw new Error('13 dias deveria ser como antes: ' + await js('document.querySelector(".sugestao")?.textContent'));
+  await seed([treinoDe('v1', diasAtras(20), [['Leg press 45°', 40]])]); await recarregar();
+  await nosDoisTemas('volta-leve', () => abrirExercicio()); await recarregar(); await abrirExercicio();
+  if (await js('document.querySelector(".sugestao")?.textContent') !== 'Voltando agora? Que tal 36\u00a0kg') throw new Error('texto: ' + await js('document.querySelector(".sugestao")?.textContent'));
+  if (await js('document.querySelector("#carga").value') !== '' || (await estadoLS()).sessao.cargas[await exId(0)] !== null) throw new Error('a carga mudou sem o toque');
+  await semRolar('430x932'); await tamanhoTela(375, 667); await esperar(250); await semRolar('375x667'); await semVazar('#tela', 'exercício em 375'); await foto('s28-volta-leve'); await tamanhoTela(430, 932); await esperar(200);
+  await tocar('.sugestao'); await ate('document.querySelector("#carga").value === "36"', 'sugestão aplicada'); if ((await estadoLS()).sessao.cargas[await exId(0)] !== 36 || await js('!!document.querySelector(".sugestao")')) throw new Error('não salvou a sugestão');
+  // o aviso de carga parada some depois de 14 dias, para não pedir mais esforço de quem está voltando
+  await seed([1, 4, 8, 11, 15, 18].map((d, i) => treinoDe('p' + i, diasAtras(d + 14), [['Leg press 45°', 40]]))); await recarregar();
+  await pagina('#/evolucao/' + encodeURIComponent('Leg press 45°')); await ate('document.querySelector("#definir-meta")', 'evolução'); if (await js('!!document.querySelector("#carga-parada")')) throw new Error('aviso de carga parada depois de 15 dias sem fazer');
+});
+
 await passo('Nenhum confirm()/alert() nativo no app', async () => {
   const src = fs.readdirSync(new URL('../app/js/', import.meta.url)).map((f) => fs.readFileSync(new URL('../app/js/' + f, import.meta.url), 'utf8')).join('\n').split('\n').filter((l) => !l.trim().startsWith('//'));
   const achou = src.filter((l) => /(^|[^.\w])(confirm|alert|prompt)\s*\(|window\.(confirm|alert|prompt)\b/.test(l.replace(/\/\/.*$/, '')));

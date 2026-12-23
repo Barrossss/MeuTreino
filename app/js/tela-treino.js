@@ -327,7 +327,7 @@ export function telaExercicio(r) {
   const marcas = s.feitas[e.id], aquec = s.aquec?.[e.id] || [];
   const tempo = L.ehTempo(e), umaMao = !!estado.config.umaMao;
   const rotulo = L.rotulosSuperserie(t.exercicios).get(e.id) || null;
-  const ultima = L.ultimaVez(estado.historico, e.nome), sug = tempo ? null : L.sugestaoCarga(ultima, s.cargas[e.id]);
+  const ultima = L.ultimaVez(estado.historico, e.nome), sug = tempo ? null : L.sugestaoCarga(ultima, s.cargas[e.id], L.dataLocal());
   // carga: <select> nativo (no iPhone abre a roleta do sistema); 0 a 300 kg de 1 em 1, mais o valor salvo se for quebrado (42,5)
   const cargaSalva = typeof s.cargas[e.id] === 'number' ? s.cargas[e.id] : null;
   const campoCarga = h('select', { id: 'carga', 'aria-label': 'Carga em kg', onchange: (ev) => { estado.sessao = L.definirCarga(estado.sessao, e.id, ev.target.value); salvar(); pintarFeitas(); pintarAquec(); } },
@@ -389,7 +389,7 @@ export function telaExercicio(r) {
       h('span', { class: 'ex-botoes' }, e.trocado || e.extra ? null : h('button', { class: 'sec como-fazer so-ico', 'aria-label': 'Anotação', onclick: () => abrirNota(eFicha) }, ico('lapis')),
         tecnicas?.[e.anim] ? h('button', { class: 'sec como-fazer', onclick: () => abrirTecnica(e) }, ico('ajuda'), 'Como fazer?') : null)),
     ultima ? h('div', { class: 'ex-ultima' }, h('span', { class: 'mudo' }, `Última vez: ${L.dataCurta(ultima.data)} · ${ultima.tipo === 'tempo' ? L.formatarValor(ultima.tempo, 'tempo') : ultima.series ? L.resumoSeries(ultima.series) : L.formatarCarga(ultima.carga)} · ${ultima.seriesFeitas}/${ultima.seriesTotal}`),
-      sug !== null ? h('button', { class: 'sec sugestao', onclick: (ev) => { campoCarga.value = String(sug); campoCarga.dispatchEvent(new Event('change')); ev.currentTarget.remove(); } }, `Que tal ${L.numeroParaCampo(sug)} kg hoje? (+${L.numeroParaCampo(Math.round((sug - ultima.carga) * 100) / 100)} kg)`) : null) : null,
+      sug !== null ? h('button', { class: 'sec sugestao', onclick: (ev) => { campoCarga.value = String(sug); campoCarga.dispatchEvent(new Event('change')); ev.currentTarget.remove(); } }, sug < ultima.carga ? `Voltando agora? Que tal ${L.numeroParaCampo(sug)} kg` : `Que tal ${L.numeroParaCampo(sug)} kg hoje? (+${L.numeroParaCampo(Math.round((sug - ultima.carga) * 100) / 100)} kg)`) : null) : null,
     deslizavel(quadroAnimacao(e.anim), () => ampliarAnimacao(e)),
     painelCron,
     h('div', { class: 'ex-campos' + (tempo ? ' so-descanso' : '') },

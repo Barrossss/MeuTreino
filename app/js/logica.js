@@ -845,9 +845,20 @@ export function dataCurta(iso) {
   return `${d}/${m}`;
 }
 
-/** Sugestão de carga em kg inteiros: +1 kg se a última foi até 20 kg, +2 kg acima disso (45 vira 47; 42,5 vira 44), se todas as séries foram feitas com a mesma carga, sem ficar abaixo do mínimo de repetições da ficha, e a atual ainda é menor. Senão null. */
-export function sugestaoCarga(ultima, cargaAtual = null) {
+/** A partir de quantos dias sem fazer o exercício a sugestão vira "volta leve". */
+export const DIAS_VOLTA = 14;
+/** Uns 10% a menos, em kg inteiro, pelo menos 1 kg a menos e nunca abaixo de 1 kg. null se não há como baixar ou se a atual já está nisso. */
+function voltaLeve(carga, cargaAtual) {
+  const s = Math.max(1, Math.min(Math.round(carga * 0.9), Math.floor(carga - 1)));
+  return s >= carga || (typeof cargaAtual === 'number' && cargaAtual <= s) ? null : s;
+}
+/**
+ * Sugestão de carga em kg inteiros: +1 kg se a última foi até 20 kg, +2 kg acima disso (45 vira 47; 42,5 vira 44), se todas as séries foram feitas com a mesma carga, sem ficar abaixo do mínimo de repetições da ficha, e a atual ainda é menor. Senão null.
+ * Com `hojeIso` e DIAS_VOLTA dias ou mais desde a última vez, nunca sugere aumento: sugere a volta leve (menor que a última).
+ */
+export function sugestaoCarga(ultima, cargaAtual = null, hojeIso = null) {
   if (!ultima || typeof ultima.carga !== 'number' || !(ultima.carga > 0)) return null;
+  if (hojeIso && diaNum(hojeIso) - diaNum(ultima.data) >= DIAS_VOLTA) return voltaLeve(ultima.carga, cargaAtual);
   if (!(ultima.seriesTotal > 0) || ultima.seriesFeitas < ultima.seriesTotal || ultima.abaixo) return null;
   const s = Math.floor(ultima.carga + (ultima.carga <= 20 ? 1 : 2));
   if (typeof cargaAtual === 'number' && cargaAtual >= s) return null;

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as L from '../app/js/logica.js';
 import * as MU from '../app/js/musculos.js';
+import * as ME from '../app/js/metas.js';
 
 const ler = (arq) => JSON.parse(readFileSync(new URL('../app/dados/' + arq, import.meta.url), 'utf8'));
 const GRUPOS = ler('grupos.json');
@@ -62,4 +63,38 @@ test('trocar hoje: a troca entra com a última carga daquele exercício; sem his
   const base = feminina(), t = base.treinos[0], s = L.iniciarSessao(t);
   const r = L.trocarExercicioHoje(s, t.exercicios[0].id, { nome: 'Cadeira extensora', anim: 'cadeira-extensora', carga: L.cargaDaTroca(h, 'Cadeira extensora') });
   assert.equal(r.sessao.cargas[t.exercicios[0].id], 35);
+});
+
+// ---------- 2. volta sem exagero ----------
+const ultima = (data, carga, extra = {}) => ({ data, carga, seriesFeitas: 3, seriesTotal: 3, ...extra });
+const HOJE = '2026-12-23', ha = (n) => L.isoDeDiaNum(L.diaNum(HOJE) - n);
+test('volta: com 14 dias ou mais sem o exercício, nunca sugere aumento; sugere uns 10% a menos em kg inteiro', () => {
+  assert.equal(L.DIAS_VOLTA, 14);
+  assert.equal(L.sugestaoCarga(ultima(ha(13), 40), 40, HOJE), 42, 'com 13 dias, como sempre');
+  assert.equal(L.sugestaoCarga(ultima(ha(14), 40), 40, HOJE), 36);
+  assert.equal(L.sugestaoCarga(ultima(ha(90), 45), 45, HOJE), 41);
+  assert.equal(L.sugestaoCarga(ultima(ha(20), 42.5), null, HOJE), 38);
+  assert.equal(L.sugestaoCarga(ultima(ha(20), 5), 5, HOJE), 4, 'pelo menos 1 kg a menos');
+  assert.equal(L.sugestaoCarga(ultima(ha(20), 2), 2, HOJE), 1);
+  assert.equal(L.sugestaoCarga(ultima(ha(20), 1), 1, HOJE), null, 'nunca abaixo de 1 kg: não há o que sugerir');
+  assert.equal(L.sugestaoCarga(ultima(ha(20), 40, { seriesFeitas: 1, abaixo: true }), 40, HOJE), 36, 'vale mesmo se a última vez ficou incompleta');
+});
+test('volta: só sugestão; some se a carga já está mais leve, se não há carga e sem a data de hoje nada muda', () => {
+  assert.equal(L.sugestaoCarga(ultima(ha(20), 40), 36, HOJE), null);
+  assert.equal(L.sugestaoCarga(ultima(ha(20), 40), 30, HOJE), null);
+  assert.equal(L.sugestaoCarga(ultima(ha(20), 40), 37, HOJE), 36);
+  assert.equal(L.sugestaoCarga(ultima(ha(20), null), 40, HOJE), null);
+  assert.equal(L.sugestaoCarga(null, 40, HOJE), null);
+  assert.equal(L.sugestaoCarga(ultima(ha(20), 40), 40), 42, 'sem a data de hoje, a regra antiga');
+  assert.equal(L.sugestaoCarga(ultima(ha(-3), 40), 40, HOJE), 42, 'data no futuro (relógio mexido) não conta como volta');
+});
+test('volta: conta a última vez DAQUELE exercício, não o último treino', () => {
+  const h = [reg('1', ha(30), [feito('Leg', 40)]), reg('2', ha(1), [feito('Extensora', 30)])];
+  assert.equal(L.sugestaoCarga(L.ultimaVez(h, 'Leg'), 40, HOJE), 36);
+  assert.equal(L.sugestaoCarga(L.ultimaVez(h, 'Extensora'), 30, HOJE), 32);
+});
+test('volta: o aviso de carga parada não pede mais esforço de quem está voltando', () => {
+  const h = (dias) => dias.map((d, i) => reg('p' + i, ha(d), [feito('Leg', 40)]));
+  assert.equal(ME.treinosParado(h([41, 38, 35, 33, 13]), 'Leg', HOJE), 4);
+  assert.equal(ME.treinosParado(h([42, 39, 36, 34, 14]), 'Leg', HOJE), 0);
 });
