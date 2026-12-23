@@ -13,6 +13,11 @@ Cada sprint vira uma versão. Uma sessão por sprint, porque todas mexem em `app
 | 12: treino na academia | 0.12.0 | publicada (junto com a 13, tela cheia e luz) |
 | 13: fichas pelo professor, sem servidor | dentro da 0.12.0 | publicada |
 | 14: dados seguros, histórico editável, metas e peso | 0.13.0 | publicada |
+| 15 e 16 | 0.14.0 a 0.15.1 | publicadas |
+| 17 | 0.16.0 | publicada |
+| 18 a 27 e conforto | 0.17.0 a 0.27.0 | publicadas juntas em 23/12/2026 (sem "Montar barra", a pedido) |
+| 28: academia cheia, férias e volta | 0.28.0 | PLANEJADA, espera o OK do usuário |
+| 29: exercícios novos | 0.29.0 | ideia, depois da 28 |
 
 ## Sprint 7: acabamento e enfeites (0.7.0), publicada
 Enfeites, cronômetro em anel (−15 s, +15 s, pular), tela acesa durante o treino, resumo ao concluir e remoção do diagnóstico.
@@ -125,6 +130,19 @@ Motivo: reinstalar o app na tela de início apaga o armazenamento no iOS; quem n
 - `app.js`: base (dados, navegação, descanso, Hoje e início). Telas em `tela-treino`, `tela-guiado`, `tela-progresso`, `tela-analises`, `tela-editar`, `tela-fichas`, `tela-mais` e `tela-inicio`. Regras de negócio, sem tela, nos outros módulos (`logica`, `treino`, `guiado`, `forca`, `metas`, `musculos`, `analises`, `conquistas`, `copias`, `montador`, `agenda`, `ajuda`).
 - As telas importam `estado` do `app.js` só para ler; para trocar o objeto inteiro, `definirEstado(novo)`. Nada de usar a base ao carregar o módulo, só dentro de funções.
 - Módulo novo: pôr no `BASE` do `sw.js` (um teste cobra). Versão nova: `VERSAO_APP`, `VERSAO` do `sw.js`, `novidades.js`, CHANGELOG, MANUAL e "Atualizado para" em `testes/telas.mjs`.
+
+## Sprint 28: academia cheia, férias e volta (0.28.0), PLANEJADA
+Ordem de entrega: um commit por item, telas para aprovar antes de publicar. Esquema de dados continua 3, só com campos opcionais.
+1. **Máquina ocupada**: em "Trocar hoje" (dia e guiado), primeiro os exercícios do mesmo músculo, cada um com a última carga usada. Hoje a lista (`opcoesDeTroca`) não olha o músculo e a carga vem vazia quando o exercício não é da ficha do dia.
+2. **Volta sem exagero**: depois de 14 dias sem fazer o exercício, não sugerir mais carga (hoje `sugestaoCarga` ignora o tempo parado); sugerir uns 10% a menos, sempre como sugestão.
+3. **Férias**: marcar um período de pausa. As semanas pausadas não quebram nem aumentam a sequência (`sequenciaMeta`, `sequenciaSemanas`), a meta da semana fica em pausa e o calendário mostra o período.
+4. **Cardio**: registrar esteira, bicicleta, elíptico, escada ou caminhada, com minutos e distância opcional, no fim do treino ou à parte. Lista própria no estado, para não entrar em volume, recordes nem músculos. Aparece no Histórico, em Análises e no backup.
+5. **Pequenos confortos**: voltar à Biblioteca no ponto em que estava, "repetir a última carga" com um toque e saudação pelo horário.
+Regras propostas, a confirmar: cardio sozinho não conta como treino na meta da semana; 14 dias e 10% na volta.
+Pronto quando: backup e cópias levam pausa e cardio; dados da 0.27.0 abrem iguais; atualização 0.27.0 para 0.28.0 provada sem internet; suíte completa limpa; página de antes e depois gerada.
+
+## Sprint 29: exercícios novos (0.29.0), ideia
+Músculos com só 2 exercícios na Biblioteca: posterior, bíceps, tríceps, panturrilha e abdome; costas tem 3. Candidatos: cadeira flexora, rosca direta com halteres, tríceps testa, elevação de pernas, puxada com triângulo. Animação 3D própria, uma por vez, cada uma aprovada pelo usuário.
 
 ## Depois, só quando o usuário pedir ou decidir
 - Efeito Liquid Glass.
