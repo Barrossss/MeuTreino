@@ -60,6 +60,7 @@ const js = async (expr) => {
   if (r.exceptionDetails) throw new Error('JS: ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
   return r.result.value;
 };
+const semCopias = () => js("new Promise((ok) => { const r = indexedDB.deleteDatabase('meutreino-copias'); r.onsuccess = r.onerror = r.onblocked = () => ok(0); })"); // instalação nova de verdade não tem cópia automática
 const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const ate = async (expr, rot, ms = 10000) => { // folga para várias partes ao mesmo tempo; só pesa quando falha
   const t0 = Date.now();
@@ -296,7 +297,7 @@ await passo('Versão nova: faixa só com sw novo esperando; toque recarrega uma 
   await tocar('#nova-versao');
   await ate('window.__marca === undefined', 'recarregou depois do toque', 10000);
   await ate('document.querySelector("#tela").children.length', 'app de volta');
-  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.21.0. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
+  await ate('!document.querySelector("#aviso").hidden && document.querySelector("#aviso").textContent.includes("Atualizado para 0.22.0. Seus dados estão salvos.")', 'aviso discreto de atualização', 8000); await foto('aviso-atualizado');
   const guardada = await js('JSON.parse(localStorage.getItem("meutreino-copia-atualizacao"))');
   if (!guardada || guardada.conferida !== true || !JSON.parse(guardada.dados).treinos.length || !guardada.versaoOrigem) throw new Error('cópia de antes da atualização não ficou guardada e conferida');
   await esperar(2500);
@@ -331,7 +332,7 @@ await passo('Abertura normal com dados ilegíveis: não apaga, tenta a cópia; s
   await js(`localStorage.setItem('meutreino:v1', '{lixo'); 0`); await P('Page.reload'); // há cópia (já conferida): é a "abertura" que falhou
   await ate(avisoTem('Seus dados não abriram. Restauramos a última cópia'), 'aviso de abertura restaurada', 8000);
   if (!await js("JSON.parse(localStorage.getItem('meutreino:v1')).treinos.length")) throw new Error('sem dados depois de restaurar');
-  await js(`localStorage.removeItem('${COPIA}'); localStorage.setItem('meutreino:v1', '{lixo2'); 0`); await P('Page.reload');
+  await js(`localStorage.removeItem('${COPIA}'); localStorage.setItem('meutreino:v1', '{lixo2'); 0`); await semCopias(); await P('Page.reload');
   await ate(avisoTem('Não consegui ler seus dados antigos'), 'aviso sem cópia', 8000);
   if (await js("localStorage.getItem('meutreino:dados-descartados')") !== '{lixo2') throw new Error('dados ilegíveis não foram guardados à parte');
   if (!await js('document.querySelector("#tela").children.length')) throw new Error('tela vazia');
@@ -388,7 +389,7 @@ await passo('Fonte maior (iPhone com texto grande): exercício sem cortar e com 
 // ===================== Sprint 12 (0.12.0) =====================
 const LS = 'meutreino:v1';
 const alterar = (corpo) => js(`(() => { const e = JSON.parse(localStorage.getItem('${LS}')); (${corpo})(e); localStorage.setItem('${LS}', JSON.stringify(e)); return 0; })()`);
-const recarregar = async () => { await P('Page.reload'); await ate('document.querySelector("#abas")', 'app'); };
+const recarregar = async () => { await js('delete document.documentElement.dataset.app; 0'); await P('Page.reload'); await ate('document.documentElement?.dataset.app === "ok"', 'app aberto', 20000); }; // o #abas já vem no HTML: não prova que o app abriu
 const estadoLS = () => js(`JSON.parse(localStorage.getItem('${LS}'))`);
 const folhaFechada = async () => { await ate('!document.querySelector("#folha.aberta")', 'folha fechou'); await esperar(450); };
 const ID1 = 'dia-1';
@@ -994,7 +995,7 @@ await passo('Peso corporal: seletor de 30 a 200 kg (0,5), registros por data, gr
 
 await passo('Atualização 0.12.x → 0.13.0 sem reinstalar: dados do esquema 2 abrem, ficam no esquema 3, e a cópia do esquema 2 restaura', async () => {
   await seed([registro('u1', diasAtras(2))]);
-  await alterar(`(e) => { e.versao = 2; delete e.peso; delete e.config.metaSemanal; }`); await js(`localStorage.removeItem('${COPIA}'); localStorage.removeItem('meutreino:versao-app'); 0`); await P('Page.reload'); await ate(avisoTem('Atualizado para 0.21.0'), 'aviso de atualização', 8000);
+  await alterar(`(e) => { e.versao = 2; delete e.peso; delete e.config.metaSemanal; }`); await js(`localStorage.removeItem('${COPIA}'); localStorage.removeItem('meutreino:versao-app'); 0`); await P('Page.reload'); await ate(avisoTem('Atualizado para 0.22.0'), 'aviso de atualização', 8000);
   let e = await estadoLS(); if (e.versao !== 3 || e.config.metaSemanal !== 3 || !Array.isArray(e.peso) || e.nome !== 'Ana' || e.historico.length !== 1) throw new Error('dados do esquema 2 não migraram: ' + JSON.stringify(e).slice(0, 160));
   const c = await js(`JSON.parse(localStorage.getItem('${COPIA}'))`); if (!c || JSON.parse(c.dados).versao !== 2) throw new Error('a cópia de antes da atualização deveria guardar o esquema 2 original');
   // dados quebrados na atualização: restaura a cópia (esquema 2) já migrada
@@ -1032,7 +1033,7 @@ await passo('Telas novas com fonte grande em 430×932 e 375×667: sem vazar na l
 // ---- 0.14.0: ficha masculina ----
 bloco = 3;
 await passo('1ª abertura escolhendo a ficha masculina: grava só "masculina" (sem sexo), Hoje mostra os 3 dias; quem já usa o app não vê a escolha', async () => {
-  await js(`localStorage.clear(); 0`); await P('Page.reload'); await ate('document.querySelector("#nome")', 'tela do nome');
+  await js(`localStorage.clear(); 0`); await semCopias(); await P('Page.reload'); await ate('document.querySelector("#nome")', 'tela do nome');
   await digitar('#nome', 'Caio'); await tocar('button', 'Continuar'); await ate('document.querySelector("#ficha-masculina")', 'escolha da ficha');
   await tocar('#ficha-masculina'); await ate(tem('h1', 'Caio'), 'Hoje');
   const e = await js('JSON.parse(localStorage.getItem("meutreino:v1"))');
@@ -1329,8 +1330,8 @@ await passo('Desfazer: treino, exercício e dia apagados voltam pelo aviso, no m
   await ate(`JSON.parse(localStorage.getItem('${LS}')).treinos.length === ${e0.treinos.length}`, 'dia voltou'); const e1 = await estadoLS(); if (JSON.stringify([e1.semana, e1.treinos.map((t) => t.id)]) !== JSON.stringify([e0.semana, e0.treinos.map((t) => t.id)])) throw new Error('semana ou ordem dos dias mudou');
 });
 await passo('Novidades: depois de atualizar, o aviso oferece "Ver novidades" desde a versão anterior; em Mais ficam todas', async () => {
-  await js("localStorage.setItem('meutreino:versao-app', '0.15.1'); localStorage.removeItem('meutreino-copia-atualizacao'); 0"); await recarregar(); await ate(avisoTem('Atualizado para 0.21.0'), 'aviso de atualização');
-  await tocar('#aviso button', 'Ver novidades'); await ate(tem('#folha.aberta h3', 'Versão 0.21.0'), 'novidades'); if (!await js(tem('#folha h3', 'Versão 0.17.0')) || await js(tem('#folha h3', 'Versão 0.15.0'))) throw new Error('só o que veio depois da 0.15.1'); await esperar(400); await foto('s18-novidades');
+  await js("localStorage.setItem('meutreino:versao-app', '0.15.1'); localStorage.removeItem('meutreino-copia-atualizacao'); 0"); await recarregar(); await ate(avisoTem('Atualizado para 0.22.0'), 'aviso de atualização');
+  await tocar('#aviso button', 'Ver novidades'); await ate(tem('#folha.aberta h3', 'Versão 0.22.0'), 'novidades'); if (!await js(tem('#folha h3', 'Versão 0.18.0')) || await js(tem('#folha h3', 'Versão 0.15.0'))) throw new Error('só o que veio depois da 0.15.1'); await esperar(400); await foto('s18-novidades');
   await tocar('#folha button', 'Entendi'); await folhaFechada(); await pagina('#/mais'); await ate('document.querySelector("#ver-novidades")', 'Mais'); await tocar('#ver-novidades'); await ate(tem('#folha.aberta h3', 'Versão 0.15.0'), 'todas em Mais'); await tocar('#folha button', 'Entendi'); await folhaFechada();
 });
 
@@ -1435,6 +1436,35 @@ await passo('Treino guiado: descanso acaba sozinho e mostra a próxima série; s
   await tocar('#tela .topo a'); await ate(tem('#ir-guiado', 'Continuar no modo guiado'), 'lista'); await tocar('#ir-guiado'); await ate('document.querySelector("#g-alvo")?.textContent.includes("Série 2 de 2")', 'continua de onde parou');
   await tamanhoTela(375, 667); await esperar(200); await parado(); await foto('s22-serie'); const m = await js('(() => { const T = document.querySelector("#tela"); return { rola: T.scrollHeight - T.clientHeight, vaza: [...T.querySelectorAll("button,select")].some((e) => e.getBoundingClientRect().right > innerWidth + 1), feito: document.querySelector("#g-feito").getBoundingClientRect().bottom <= document.querySelector("#abas").getBoundingClientRect().top }; })()');
   if (m.vaza || !m.feito || m.rola > 2) throw new Error('não cabe em 375×667: ' + JSON.stringify(m)); await tamanhoTela(430, 932);
+});
+
+// ===================== Sprint 23 (0.22.0): dados à prova de perda =====================
+await passo('Cópias automáticas: guarda sozinho, aparece em Mais, dados principais sumidos ou ilegíveis voltam sozinhos, restaurar com desfazer', async () => {
+  await semCopias(); await seed([registro('k2', diasAtras(1), 45), registro('k1', diasAtras(8), 40)]); await recarregar(); await pagina('#/mais'); await ate(tem('#estado-copias', 'Cópias automáticas: 1.'), 'guardou na abertura');
+  await js('document.querySelector("#ver-copias").scrollIntoView({ block: "center" }); 0'); await parado(); await foto('s23-mais');
+  // some tudo do armazenamento principal: o app volta com os treinos
+  await js("['meutreino:v1', 'meutreino-copia-atualizacao'].forEach((k) => localStorage.removeItem(k)); 0"); await P('Page.reload'); await ate(avisoTem('Recuperamos seus treinos da cópia automática'), 'recuperou sozinho', 12000); await foto('s23-recuperou');
+  if ((await estadoLS()).historico.length !== 2) throw new Error('não voltaram os 2 treinos');
+  const erros0 = erros.length; await js("localStorage.removeItem('meutreino-copia-atualizacao'); localStorage.setItem('meutreino:v1', '{lixo3'); 0"); await P('Page.reload'); await ate(avisoTem('Recuperamos a cópia automática'), 'ilegível também volta', 12000); erros.length = erros0; if ((await estadoLS()).historico.length !== 2) throw new Error('ilegível: não voltou');
+  // restaurar uma cópia antiga e desfazer
+  await alterar(`(e) => { e.historico = [${registro('k3', HOJE, 50)}, ...e.historico]; }`); await recarregar(); await pagina('#/mais'); await ate('document.querySelector("#ver-copias")', 'mais'); await tocar('#ver-copias'); await ate('document.querySelectorAll("#folha.aberta .copia-auto").length === 1', 'uma por dia: a mais nova do dia');
+  if (!await js(tem('.copia-auto', '3 treinos'))) throw new Error('a cópia do dia deveria ser a mais nova'); await esperar(300); await foto('s23-copias');
+  await tocar('#folha .copia-auto button'); await ate(tem('#folha h2', 'Restaurar esta cópia?'), 'confirma'); await tocar('#folha button', 'Restaurar'); await folhaFechada(); await ate(avisoTem('Cópia restaurada'), 'restaurou'); await tocar('#aviso button', 'Desfazer'); await ate(avisoTem('voltou'), 'desfez');
+});
+await passo('Importar com treinos dos dois lados: juntar sem repetir (com desfazer), substituir tudo ou cancelar', async () => {
+  await seed([registro('j1', diasAtras(1), 45), registro('j2', diasAtras(8), 40)]); await recarregar(); const e0 = await estadoLS();
+  const outro = JSON.parse(JSON.stringify(e0)); outro.nome = 'Outro aparelho'; outro.historico = [{ ...e0.historico[1] }, { ...e0.historico[1], id: 'j9', data: diasAtras(20), concluidoEm: diasAtras(20) + 'T10:00:00.000Z' }]; outro.peso = [{ id: 'pz', data: diasAtras(20), kg: 61 }];
+  const arq = arqBackup('juntar.json', outro); await pagina('#/mais'); await ate('document.querySelector("#salvar-backup")', 'mais');
+  await anexarArquivo(arq); await ate('document.querySelector("#folha.aberta #juntar-backup")', 'pergunta'); await esperar(400); await foto('s23-juntar'); if (!await js(tem('#folha', 'entram 1 treino que falta'))) throw new Error(await js('document.querySelector("#folha").innerText'));
+  await tocar('#folha button', 'Cancelar'); await folhaFechada(); if ((await estadoLS()).historico.length !== 2) throw new Error('cancelar mudou');
+  await anexarArquivo(arq); await ate('document.querySelector("#folha.aberta #juntar-backup")', 'de novo'); await tocar('#juntar-backup'); await ate(`JSON.parse(localStorage.getItem('${LS}')).historico.length === 3`, 'juntou'); let e1 = await estadoLS(); if (e1.nome !== 'Ana' || e1.peso.length !== 1 || e1.historico.at(-1).id !== 'j9') throw new Error('junção errada'); await folhaFechada();
+  await tocar('#aviso button', 'Desfazer'); await ate(`JSON.parse(localStorage.getItem('${LS}')).historico.length === 2`, 'desfez');
+  await anexarArquivo(arq); await ate('document.querySelector("#folha.aberta #importar-substituir")', 'mais uma'); await tocar('#importar-substituir'); await ate(`JSON.parse(localStorage.getItem('${LS}')).nome === 'Outro aparelho'`, 'substituiu');
+});
+await passo('Apagar todos os dados leva também as cópias automáticas', async () => {
+  await seed([registro('z1', diasAtras(1), 45)]); await recarregar(); await pagina('#/mais'); await ate(tem('#estado-copias', 'A última é de'), 'há cópias');
+  await tocar('button', 'Apagar todos os dados'); await tocar('button', 'Continuar'); await tocar('button', 'Apagar tudo agora'); await ate('document.querySelector("#nome")', 'tela do nome'); await P('Page.reload'); await ate('document.querySelector("#nome")', 'continua vazio: nada foi recuperado');
+  await digitar('#nome', 'Teste'); await tocar('button', 'Continuar'); await ate('document.querySelector(".ficha-op")', 'escolha da ficha'); await tocar('.ficha-op'); await ate('document.querySelectorAll("a.card.dia").length === 3', 'app pronto');
 });
 
 await passo('Nenhum confirm()/alert() nativo no app', async () => {

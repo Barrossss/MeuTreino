@@ -1,9 +1,9 @@
 # Manual do MeuTreino
 
-Vale para a versão 0.21.0. O número da sua versão aparece em **Mais → Sobre o app**.
+Vale para a versão 0.22.0. O número da sua versão aparece em **Mais → Sobre o app**.
 
 ## Seus dados
-Tudo fica **só no seu iPhone**: fichas, histórico, peso, notas e nome. Nada vai para a internet. Por isso, a única proteção contra perder o aparelho ou apagar o app é o **backup** (veja em *Mais*). Salve um de vez em quando.
+Tudo fica **só no seu iPhone**: fichas, histórico, peso, notas e nome. Nada vai para a internet. O app guarda sozinho uma cópia por dia, mas ela também fica no aparelho. A única proteção contra perder o iPhone ou apagar o app é o **backup em arquivo** (veja em *Mais*). Salve um de vez em quando.
 
 ## Instalar no iPhone
 1. Abra https://barrossss.github.io/MeuTreino/ no **Safari**.
@@ -59,7 +59,8 @@ Duração, séries, volume (carga × repetições somadas), recordes, conquistas
 - **Trocar para a ficha masculina/feminina** muda os treinos e mantém o histórico. A ficha anterior fica guardada em Mais.
 
 ## Mais
-- **Salvar backup**: escolha **Salvar em Arquivos** (iCloud Drive). **Importar** substitui tudo pelo que está no arquivo e pede confirmação.
+- **Salvar backup**: escolha **Salvar em Arquivos** (iCloud Drive). **Importar** abre um arquivo de backup: você escolhe **Juntar os treinos** (entra só o que falta) ou **Importar e substituir tudo**.
+- **Ver cópias automáticas**: volte o app a como estava num dos últimos dias.
 - **Restaurar…**: aparece quando o app guardou uma cópia antes de atualizar, trocar a ficha ou importar.
 - **Exportar histórico (planilha)**: abre no Numbers ou no Excel, com uma linha por série. Leva as suas notas; não leva nome nem peso corporal. Não serve como backup.
 - **Meta semanal**, **som e vibração**, **manter a tela acesa** e **modo uma mão** (botões na metade de baixo da tela).

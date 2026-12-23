@@ -9,10 +9,11 @@ import * as T from './treino.js';
 import { NOVIDADES, novidadesDesde } from './novidades.js';
 import * as ME from './metas.js';
 import * as G from './guiado.js';
+import * as CP from './copias.js';
 
 const CHAVE = 'meutreino:v1';
 const CHAVE_BACKUP = 'meutreino:ultimo-backup'; // AAAA-MM-DD do último backup exportado (fora do estado: o esquema não muda)
-const VERSAO_APP = '0.21.0'; // mostrada em Mais > Sobre
+const VERSAO_APP = '0.22.0'; // mostrada em Mais > Sobre
 const CHAVE_BACKUP_EM = 'meutreino:ultimo-backup-em'; // instante (ISO) do último backup: separa o que é novo depois dele
 const CHAVE_CARTAO = 'meutreino:cartao-backup-dispensado'; // AAAA-MM-DD em que o cartão de Hoje foi dispensado (some por 3 dias)
 const CHAVE_COPIA = 'meutreino-copia-atualizacao'; // última cópia de segurança feita antes de atualizar (só uma)
@@ -97,6 +98,19 @@ function salvar() {
 let avisoInicial = null; // {texto, ms}: mostrado depois da primeira tela
 const guardarCopia = (copia) => gravarLS(CHAVE_COPIA, L.textoDaCopia(copia));
 const copiaGuardada = () => L.lerCopia(lerLS(CHAVE_COPIA));
+// Cópia automática (IndexedDB): uma por dia, sem a pessoa pedir. Roda por trás e não atrapalha se o navegador não deixar.
+const guardarAgora = (motivo) => CP.guardarAutomatica({ estado, texto: L.exportar(estado), dia: L.dataLocal(), versao: VERSAO_APP, motivo }).then((ok) => { if (ok) pintarEstadoCopias(); return ok; });
+// linha em Mais > Seus dados; se a tela não está aberta, não faz nada
+async function pintarEstadoCopias() {
+  if (!document.getElementById('estado-copias')) return;
+  const l = await CP.listarCopias(), el = document.getElementById('estado-copias');
+  if (el) el.textContent = l.length ? `Cópias automáticas: ${l.length}. A última é de ${L.dataCompleta(l[0].dia)}, com ${l[0].treinos} ${l[0].treinos === 1 ? 'treino' : 'treinos'}.` : 'Cópias automáticas: nenhuma ainda.';
+}
+/** A cópia automática mais nova que abre e tem treinos: { copia, estado } ou null. */
+async function ultimaCopiaBoa() {
+  for (const copia of await CP.listarCopias()) { try { const e = L.importar(copia.texto); if (e.historico.length) return { copia, estado: e }; } catch { /* ilegível: tenta a anterior */ } }
+  return null;
+}
 async function estadoNovo(escolher = true) { // 1ª abertura e "apagar tudo": ficha ainda não escolhida (config.ficha = null); a escolha vem depois do nome
   const e = L.estadoDaFichaInicial(await (await fetch(L.FICHAS.feminina.arquivo)).json());
   if (escolher) e.config.ficha = null;
@@ -112,7 +126,12 @@ async function carregar() {
     if (nova && guardarCopia(nova)) copia = nova;
   }
   const pendente = !!copia && !copia.conferida;
-  if (!bruto && !pendente) { estado = await estadoNovo(); gravarLS(CHAVE_VERSAO, VERSAO_APP); salvar(); return; } // 1ª abertura
+  if (!bruto && !pendente) { // 1ª abertura; ou os dados principais sumiram e a cópia automática salva a situação
+    const boa = await ultimaCopiaBoa();
+    estado = boa ? boa.estado : await estadoNovo(); gravarLS(CHAVE_VERSAO, VERSAO_APP); salvar();
+    if (boa) avisoInicial = { texto: `Recuperamos seus treinos da cópia automática de ${L.dataCompleta(boa.copia.dia)}.`, ms: 8000 };
+    return;
+  }
   let lido = null, erro = null;
   if (bruto) { try { lido = L.importar(bruto); } catch (e) { erro = e; console.warn('Dados salvos não abriram', e); } }
   const d = L.decidirPosCarga({ copia, estado: lido, erro });
@@ -123,8 +142,9 @@ async function carregar() {
     console.warn('Dados restaurados da cópia:', d.problemas.join(', '));
   } else if (d.acao === 'preservar') {
     if (bruto) gravarLS(CHAVE_DESCARTADOS, bruto);
-    estado = await estadoNovo(false); salvar(); // dados antigos não abriram: segue com a ficha feminina, sem pedir a escolha
-    avisoInicial = { texto: 'Não consegui ler seus dados antigos. Guardei o que estava salvo à parte e abri com a ficha inicial.', ms: 9000 };
+    const boa = await ultimaCopiaBoa();
+    estado = boa ? boa.estado : await estadoNovo(false); salvar(); // sem cópia nenhuma: segue com a ficha feminina, sem pedir a escolha
+    avisoInicial = boa ? { texto: `Seus dados não abriram. Recuperamos a cópia automática de ${L.dataCompleta(boa.copia.dia)}.`, ms: 9000 } : { texto: 'Não consegui ler seus dados antigos. Guardei o que estava salvo à parte e abri com a ficha inicial.', ms: 9000 };
   } else {
     estado = lido;
     try { if (JSON.parse(bruto).versao !== lido.versao) salvar(); } catch { /* a migração já está em memória; grava na próxima alteração */ } // dados de esquema antigo ficam gravados no esquema atual
@@ -508,7 +528,7 @@ async function concluir() {
   const p = L.progresso(estado.sessao);
   if (p.feitas < p.total && !(await confirmarFolha('Concluir assim mesmo?', `Você fez ${p.feitas} de ${p.total} séries.`, 'Concluir'))) return;
   estado = L.concluirSessao(estado);
-  salvar(); fecharDescanso();
+  salvar(); fecharDescanso(); guardarAgora('treino'); CP.protegerArmazenamento();
   ultimaBarra.clear();
   irSemHistorico(['resumo', estado.historico[0].id]);
 }
@@ -1702,7 +1722,34 @@ function telaCompartilharFicha() {
 
 // Guarda uma cópia dos dados antes de a ficha ser trocada (a mesma cópia de segurança da atualização; fica em Mais para restaurar).
 function guardarCopiaAntesDeSubstituir(motivo = 'ficha') {
+  guardarAgora(motivo);
   return guardarCopia({ ...L.montarCopia({ dados: L.exportar(estado), versaoOrigem: VERSAO_APP, motivo }), conferida: true });
+}
+/** Backup com treinos chegando num app que também tem treinos: 'juntar', 'substituir' ou null (cancelou). */
+function perguntarImportacao(novo) {
+  const j = CP.juntarBackup(estado, novo);
+  return new Promise((ok) => {
+    let resposta = null; const responder = (r) => () => { resposta = r; fecharFolha(); };
+    montarFolha('Importar este backup?', [h('div', { class: 'card' }, h('div', { class: 'mudo pequeno' }, 'No backup'), h('div', {}, CP.resumoDosTreinos(novo.historico)), h('div', { class: 'mudo pequeno', style: 'margin-top:8px' }, 'Aqui no app'), h('div', {}, CP.resumoDosTreinos(estado.historico))),
+      h('p', {}, h('b', {}, 'Juntar: '), j.novos ? `entram ${j.novos} ${j.novos === 1 ? 'treino que falta' : 'treinos que faltam'} aqui, sem repetir${j.pesos ? `, e ${j.pesos} ${j.pesos === 1 ? 'registro' : 'registros'} de peso` : ''}. A ficha e o nome continuam os daqui.` : 'o backup não tem nenhum treino novo.'),
+      h('p', { class: 'mudo' }, 'Substituir: vai SUBSTITUIR tudo que está aqui pelo que está no arquivo. O app guarda uma cópia do que está aqui agora.')],
+    h('div', {}, h('button', { class: 'grande', id: 'juntar-backup', disabled: !j.novos && !j.pesos, onclick: responder('juntar') }, 'Juntar os treinos'), h('button', { class: 'perigo grande', id: 'importar-substituir', style: 'margin-top:10px', onclick: responder('substituir') }, 'Importar e substituir tudo'),
+      h('button', { class: 'sec grande', style: 'margin-top:10px', onclick: responder(null) }, 'Cancelar')));
+    const vigia = setInterval(() => { if (!folha.classList.contains('aberta')) { clearInterval(vigia); ok(resposta); } }, 80); // também cobre fechar arrastando ou pelo X
+  });
+}
+async function abrirCopias() {
+  const lista = await CP.listarCopias();
+  montarFolha('Cópias automáticas', [h('p', { class: 'mudo' }, 'O app guarda sozinho uma cópia por dia de uso, só neste aparelho: as dos últimos 7 dias e uma por mês antes disso. Elas não substituem o backup em arquivo: se o aparelho se perder, vão junto.'),
+    ...(lista.length ? lista.map((c) => h('div', { class: 'card linha copia-auto' }, h('div', { class: 'cresce' }, h('div', { class: 'nome' }, dataBonita(c.dia)), h('div', { class: 'mudo' }, `${c.treinos} ${c.treinos === 1 ? 'treino' : 'treinos'} · versão ${c.versao}`)),
+      h('button', { class: 'sec mini', 'aria-label': `Restaurar a cópia de ${L.dataCompleta(c.dia)}`, onclick: () => restaurarAutomatica(c) }, 'Restaurar'))) : [h('div', { class: 'vazio' }, 'Nenhuma cópia ainda. A primeira aparece depois do próximo treino.')])], h('button', { class: 'grande', onclick: fecharFolha }, 'Fechar'));
+}
+async function restaurarAutomatica(c) {
+  let novo; try { novo = L.importar(c.texto); } catch { avisar('Esta cópia não abre. Tente a anterior.'); return; }
+  if (!(await confirmarFolha('Restaurar esta cópia?', `O app volta a como estava em ${L.dataCompleta(c.dia)}: ${CP.resumoDosTreinos(novo.historico)}. O que está aqui agora fica guardado nas cópias automáticas.`, 'Restaurar', true))) return;
+  await guardarAgora('restaurar'); gravarLS(CHAVE_DESCARTADOS, L.exportar(estado));
+  const antes = estado; estado = novo; salvar(); ultimaBarra.clear(); redesenhar();
+  avisarDesfazer('Cópia restaurada.', () => { estado = antes; });
 }
 function telaImportarFicha(r) {
   tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/fichas' }, ico('voltar'), 'Fichas')), h('h1', {}, 'Ficha recebida'));
@@ -1777,7 +1824,14 @@ async function importarArquivo(ev, msg) {
     const resumo = `${novo.treinos.length} treinos e ${novo.historico.length} registros de histórico`;
     const aberturaVazia = L.oferecerRestaurarNaAbertura(estado) && !L.nomeValido(estado.nome); // instalação nova: não há nada para perder
     const texto = aberturaVazia ? `Vai carregar o backup: ${resumo}.` : `Vai SUBSTITUIR tudo que está no app agora por: ${resumo}. Não dá para desfazer. O app guarda uma cópia do que está aqui agora (você restaura em Mais).`;
-    if (!(await confirmarFolha(aberturaVazia ? 'Restaurar este backup?' : 'Importar este backup?', texto, aberturaVazia ? 'Restaurar' : 'Importar', !aberturaVazia))) { msg.textContent = 'Importação cancelada.'; return; }
+    if (!aberturaVazia && estado.historico.length && novo.historico.length) {
+      const como = await perguntarImportacao(novo);
+      if (!como) { msg.textContent = 'Importação cancelada.'; return; }
+      if (como === 'juntar') {
+        await guardarAgora('juntar'); const antes = estado, j = CP.juntarBackup(estado, novo);
+        estado = j.estado; salvar(); redesenhar(); avisarDesfazer(`${j.novos} ${j.novos === 1 ? 'treino entrou' : 'treinos entraram'} no histórico.`, () => { estado = antes; }); return;
+      }
+    } else if (!(await confirmarFolha(aberturaVazia ? 'Restaurar este backup?' : 'Importar este backup?', texto, aberturaVazia ? 'Restaurar' : 'Importar', !aberturaVazia))) { msg.textContent = 'Importação cancelada.'; return; }
     // a mesma cópia de segurança da atualização e da ficha: o que estava no app fica guardado e se restaura em Mais
     if (estado.historico.length && !guardarCopia({ ...L.montarCopia({ dados: L.exportar(estado), versaoOrigem: VERSAO_APP, motivo: 'importar' }), conferida: true })) {
       msg.className = 'erro'; msg.textContent = 'Não consegui guardar a cópia do que está no app (armazenamento cheio?). Nada foi importado.'; return;
@@ -1869,7 +1923,8 @@ function telaMais() {
       h('div', { class: 'mudo', id: 'ultimo-backup', style: 'margin-top:6px' }, ultimo && /^\d{4}-\d{2}-\d{2}$/.test(ultimo) ? `Último backup: ${L.dataCompleta(ultimo)}` : 'Você ainda não salvou nenhum backup.'),
       h('div', { class: 'acoes' }, h('button', { id: 'salvar-backup', onclick: () => salvarBackup() }, 'Salvar backup'), h('button', { class: 'sec', onclick: () => arq.click() }, 'Importar')), restaurarCopia, arq, msg),
     h('h2', { class: 'mais-sec' }, 'Seus dados'), h('div', { class: 'card' }, h('div', { class: 'mudo' }, 'Uma planilha com cada série do histórico (abre no Numbers e no Excel). Não leva nome nem peso corporal.'),
-      h('div', { class: 'acoes' }, h('button', { class: 'sec', id: 'exportar-planilha', onclick: () => exportarPlanilha() }, 'Exportar histórico (planilha)'))),
+      h('div', { class: 'acoes' }, h('button', { class: 'sec', id: 'exportar-planilha', onclick: () => exportarPlanilha() }, 'Exportar histórico (planilha)')),
+      h('div', { class: 'mudo', id: 'estado-copias', style: 'margin-top:14px' }, 'Cópias automáticas: verificando…'), h('button', { class: 'sec', id: 'ver-copias', style: 'width:100%;margin-top:10px', onclick: abrirCopias }, 'Ver cópias automáticas')),
     h('h2', { class: 'mais-sec' }, 'Meta semanal'), h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Treinos por semana (aparece em Hoje)'), meta),
     h('h2', { class: 'mais-sec' }, 'Som e vibração'), h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Avisar o fim do descanso com bipe e vibração'), chave),
     h('h2', { class: 'mais-sec' }, 'Tela'), h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Manter a tela acesa durante o treino'), chaveTela),
@@ -1878,6 +1933,7 @@ function telaMais() {
       h('div', { class: 'mudo' }, `MeuTreino, versão ${VERSAO_APP}`), h('div', { class: 'mudo' }, 'Animações: personagem 3D Quaternius (CC0)'), h('div', { class: 'mudo' }, 'Seus dados ficam só neste telefone.'),
       h('button', { class: 'sec', id: 'ver-novidades', style: 'margin-top:12px;width:100%', onclick: () => abrirNovidades(NOVIDADES) }, 'O que há de novo')),
     h('h2', { class: 'mais-sec' }, 'Zona de risco'), h('div', { class: 'card' }, zona));
+  pintarEstadoCopias();
 }
 // Mede em px o que o iOS reserva (env(safe-area-inset-*)) lendo o padding calculado de um elemento de teste.
 const sonda = document.createElement('div');
@@ -1910,7 +1966,8 @@ function abrirTecnica(e) {
   montarFolha('Como fazer: ' + e.nome, corpo, h('button', { class: 'grande', onclick: fecharFolha }, 'Entendi'));
 }
 async function apagarTudo() {
-  for (const k of [CHAVE, CHAVE_COPIA, CHAVE_DESCARTADOS]) localStorage.removeItem(k); // apagar tudo apaga também a cópia
+  for (const k of [CHAVE, CHAVE_COPIA, CHAVE_DESCARTADOS, CHAVE_BACKUP, CHAVE_BACKUP_EM, CHAVE_CARTAO, CHAVE_BARRA]) localStorage.removeItem(k); // apagar tudo apaga também as cópias e as preferências
+  if (!(await CP.apagarCopias())) console.warn('Cópias automáticas não puderam ser apagadas');
   try { desc = null; tickDescanso(); } catch { /* sem cronômetro */ }
   estado = await estadoNovo();
   ultimaBarra.clear(); salvar(); irSemHistorico(['']); desenhar(true);
@@ -1956,6 +2013,7 @@ async function iniciar() {
   try { biblioteca = B.comGrupos((await (await fetch('dados/biblioteca.json')).json()).exercicios, gruposMusc); } catch { biblioteca = null; } // sem o arquivo, a Biblioteca avisa
   if (!location.hash) location.hash = '#/';
   desenhar(true);
+  guardarAgora('dia'); // por trás, sem segurar a abertura
   document.documentElement.dataset.app = 'ok'; try { sessionStorage.removeItem('socorro'); } catch { /* sem sessionStorage */ } // o app abriu (index.html vigia isto)
   if (avisoInicial) { avisar(avisoInicial.texto, avisoInicial.ms, avisoInicial.acao); avisoInicial = null; }
   if ('serviceWorker' in navigator) {

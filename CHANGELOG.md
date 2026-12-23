@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.22.0 - 2026-12-23
+- Cópias automáticas neste aparelho, num armazenamento separado (IndexedDB): ao abrir, ao concluir um treino e antes de importar, juntar, restaurar ou trocar a ficha. Ficam as dos últimos 7 dias de uso e uma por mês nos 3 meses anteriores.
+- Se os dados principais sumirem ou não abrirem, o app recupera sozinho a cópia automática mais nova e avisa.
+- Mais > "Ver cópias automáticas": restaurar qualquer uma, com "Desfazer".
+- Importar backup com treinos dos dois lados: "Juntar os treinos" (sem repetir, com "Desfazer") ou "Importar e substituir tudo".
+- Depois do primeiro treino concluído, o app pede ao navegador para não descartar os dados quando faltar espaço.
+- "Apagar todos os dados" apaga também as cópias automáticas e as preferências.
+
 ## 0.21.0 - 2026-12-23
 - Treino guiado: botão na tela do dia. Mostra uma série por vez (carga, repetições com − e +, "Série feita"), depois o descanso na tela inteira com o que vem a seguir, e passa sozinho para a próxima. Segue a ordem da ficha, põe o aquecimento antes e alterna a supersérie.
 - "Fazer depois" deixa o exercício para o fim; "Trocar" abre a troca de hoje; "Desfazer" volta a última série. Dá para sair e voltar, ou misturar com a tela comum: as marcas são as mesmas.

@@ -650,3 +650,5 @@ body:has(#descanso.aberto) #tela:not(.ex-fit){padding-bottom:calc(240px + var(--
 .g-seguir{margin:14px 0}
 button.g-voltar{width:100%;min-height:72px;text-align:left;color:var(--txt);background:var(--card);letter-spacing:0;text-transform:none;border-radius:var(--r)}
 #g-concluir{margin-top:12px}
+/* Sprint 23 */
+.folha-corpo>.card:first-child{margin-top:6px}

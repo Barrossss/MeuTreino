@@ -100,6 +100,9 @@ Motivo: reinstalar o app na tela de início apaga o armazenamento no iOS; quem n
 ## Sprint 22: treino guiado (0.21.0)
 - **Treino guiado** (`js/guiado.js` decide o próximo passo e o descanso; `telaGuiado` desenha).
 
+## Sprint 23: dados à prova de perda (0.22.0)
+- **Cópias automáticas** (`js/copias.js`, IndexedDB `meutreino-copias`), **recuperação sozinha** e **juntar backups**. Teste que simula instalação nova precisa de `semCopias()`.
+
 ## Depois, só quando o usuário pedir ou decidir
 - Efeito Liquid Glass.
 - Versão oficial da academia: nome e logo da PulseOn. É decisão do usuário e do dono.
