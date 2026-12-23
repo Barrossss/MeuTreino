@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.24.0 - 2026-12-23
+- "Montar uma ficha", em Fichas: escolhe quantos dias (2 a 5), a divisão, o tempo e o músculo a priorizar, e o app distribui os exercícios da Biblioteca. Dá para trocar ou tirar cada um antes de usar. Mostra o tempo previsto e as séries por músculo na semana.
+- Usar substitui a ficha (com cópia de segurança e "Desfazer") ou adiciona como novos dias. A carga já vem com a da última vez.
+- É um ponto de partida, e a tela diz isso: quem tem professor deve mostrar a ele.
+
 ## 0.23.0 - 2026-12-23
 - Análises, em Progresso: últimas 12 semanas (séries, volume ou treinos; tocar numa barra mostra os números), equilíbrio dos músculos (média das 4 semanas completas contra as 4 anteriores, e o menos treinado), mapa do ano (cada dia, mais claro quanto maior o volume) e hábitos (dia, duração e horário).
 - "Compartilhar o ano": imagem com treinos, séries, volume, recordes e o que mais subiu. Leva só o nome escolhido no app.

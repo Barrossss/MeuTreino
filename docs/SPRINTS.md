@@ -106,6 +106,9 @@ Motivo: reinstalar o app na tela de início apaga o armazenamento no iOS; quem n
 ## Sprint 24: análises (0.23.0)
 - **Análises** (`js/analises.js`, `telaAnalises`): semanas, equilíbrio, mapa do ano, hábitos e **imagem do ano**. Um matiz só; escala do mapa validada para fundo escuro.
 
+## Sprint 25: montador de ficha (0.24.0)
+- **Montar uma ficha** (`js/montador.js`; divisões e quantidades em `DIVISOES`). Vale o usuário ou um professor conferir as divisões.
+
 ## Depois, só quando o usuário pedir ou decidir
 - Efeito Liquid Glass.
 - Versão oficial da academia: nome e logo da PulseOn. É decisão do usuário e do dono.

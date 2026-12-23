@@ -673,3 +673,13 @@ button.g-voltar{width:100%;min-height:72px;text-align:left;color:var(--txt);back
 .mapa-escala i:first-of-type{margin-left:4px}.mapa-escala i:last-of-type{margin-right:4px}
 .mapa-escala .n1{background:#71451D}.mapa-escala .n2{background:#9A5D29}.mapa-escala .n3{background:#C87736}.mapa-escala .n4{background:#F79443}
 #an-dias{margin:0 0 4px;font-weight:700}
+/* Sprint 25: montador de ficha */
+.mo-rot{font-size:0.882rem;font-weight:700;margin:14px 0 0}
+#mo-escolhas .pilulas{padding:8px 0 2px}
+.mo-ex{display:flex;align-items:center;gap:8px;padding:8px 0}
+.mo-ex+.mo-ex{border-top:1px solid var(--linha)}
+.mo-ex .mini-anim{width:44px;height:44px;border-radius:10px}
+.mo-ex b,.mo-ex small{display:block;overflow-wrap:anywhere}
+.mo-ex small{color:var(--mudo);font-size:0.765rem}
+.mo-ex .troca-hoje{margin:0 2px}
+.mo-dia>.mudo{margin-bottom:4px}

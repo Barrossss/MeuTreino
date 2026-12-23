@@ -11,10 +11,11 @@ import * as ME from './metas.js';
 import * as G from './guiado.js';
 import * as CP from './copias.js';
 import * as AN from './analises.js';
+import * as MO from './montador.js';
 
 const CHAVE = 'meutreino:v1';
 const CHAVE_BACKUP = 'meutreino:ultimo-backup'; // AAAA-MM-DD do último backup exportado (fora do estado: o esquema não muda)
-const VERSAO_APP = '0.23.0'; // mostrada em Mais > Sobre
+const VERSAO_APP = '0.24.0'; // mostrada em Mais > Sobre
 const CHAVE_BACKUP_EM = 'meutreino:ultimo-backup-em'; // instante (ISO) do último backup: separa o que é novo depois dele
 const CHAVE_CARTAO = 'meutreino:cartao-backup-dispensado'; // AAAA-MM-DD em que o cartão de Hoje foi dispensado (some por 3 dias)
 const CHAVE_COPIA = 'meutreino-copia-atualizacao'; // última cópia de segurança feita antes de atualizar (só uma)
@@ -266,12 +267,12 @@ function desenhar(animar = false) {
   if (r[0] === 'backup') { irSemHistorico(['mais']); return; } // a antiga tela de Backup virou a página Mais
   const prog = L.rotaProgresso(r[0], opcaoProgresso);
   if (prog.progresso && !detalheDoHistorico) opcaoProgresso = prog.opcao; // lembra a última opção usada (o exercício aberto pelo Histórico não conta: voltar cai no Histórico)
-  abaAtual = prog.progresso ? 'progresso' : ({ '': 'hoje', dia: 'hoje', ex: 'hoje', guiado: 'hoje', fichas: 'fichas', 'compartilhar-ficha': 'fichas', 'importar-ficha': 'fichas', mais: 'mais', resumo: 'progresso', recordes: 'progresso', calendario: 'progresso', editar: 'progresso', 'treino-passado': 'progresso', peso: 'progresso', conquistas: 'progresso', analises: 'progresso' }[r[0]] || 'hoje');
+  abaAtual = prog.progresso ? 'progresso' : ({ '': 'hoje', dia: 'hoje', ex: 'hoje', guiado: 'hoje', fichas: 'fichas', 'montar-ficha': 'fichas', 'compartilhar-ficha': 'fichas', 'importar-ficha': 'fichas', mais: 'mais', resumo: 'progresso', recordes: 'progresso', calendario: 'progresso', editar: 'progresso', 'treino-passado': 'progresso', peso: 'progresso', conquistas: 'progresso', analises: 'progresso' }[r[0]] || 'hoje');
   marcarAba();
   const semNome = !L.nomeValido(estado.nome); // sem nome o app fica bloqueado na tela do nome
   const semFicha = !semNome && L.precisaEscolherFicha(estado); // depois do nome, na 1ª abertura, a pessoa escolhe a ficha
   document.body.classList.toggle('sem-nome', semNome || semFicha);
-  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, guiado: telaGuiado, progresso: telaProgresso, historico: telaProgresso, evolucao: telaProgresso, fichas: telaFichas, 'compartilhar-ficha': telaCompartilharFicha, 'importar-ficha': telaImportarFicha, mais: telaMais, resumo: telaResumo, recordes: telaRecordes, calendario: telaProgresso, editar: telaEditar, 'treino-passado': telaTreinoPassado, peso: telaPeso, conquistas: telaConquistas, analises: telaAnalises };
+  const telas = { '': telaInicio, dia: telaDia, ex: telaExercicio, guiado: telaGuiado, progresso: telaProgresso, historico: telaProgresso, evolucao: telaProgresso, fichas: telaFichas, 'compartilhar-ficha': telaCompartilharFicha, 'importar-ficha': telaImportarFicha, mais: telaMais, resumo: telaResumo, recordes: telaRecordes, calendario: telaProgresso, editar: telaEditar, 'treino-passado': telaTreinoPassado, peso: telaPeso, conquistas: telaConquistas, analises: telaAnalises, 'montar-ficha': telaMontarFicha };
   const pedida = dirPedida; dirPedida = null;
   pararTempoTotal();
   rotaVista = r[0]; hashVisto = location.hash;
@@ -1524,6 +1525,7 @@ function telaFichas(r) {
     h('button', { class: 'sec mini', 'aria-label': 'Descer', disabled: i === estado.treinos.length - 1, onclick: () => { estado.treinos = L.mover(estado.treinos, i, 1); salvar(); redesenhar(); } }, ico('baixo')))));
   tela.append(h('button', { class: 'grande', onclick: () => {
     const r2 = L.criarTreino(estado); estado = r2.estado; salvar(); ir(['fichas', r2.treino.id]); } }, '+ Novo treino'),
+    h('a', { class: 'btn sec grande', id: 'montar-ficha', style: 'margin-top:12px', href: '#/montar-ficha' }, 'Montar uma ficha'),
     h('button', { class: 'sec grande', id: 'compartilhar-ficha', style: 'margin-top:12px', onclick: () => ir(['compartilhar-ficha']) }, ico('compartilhar'), 'Compartilhar ficha'),
     h('button', { class: 'sec grande', id: 'trocar-ficha', style: 'margin-top:12px', onclick: () => trocarDeFicha() }, ico('troca'), `Trocar para a ficha ${L.outraFicha(estado.config.ficha) === 'masculina' ? 'masculina' : 'feminina'}`));
 }
@@ -1759,6 +1761,41 @@ function escolherAnimacao(atual, aoEscolher) {
     miniaturaAnim(id), h('span', {}, nome));
   montarFolha('Escolher animação', [h('div', { class: 'grade-anim' }, opcao('', 'Sem animação'), animacoesDaFicha().map((a) => opcao(a.id, a.nome)))], h('button', { class: 'sec grande', onclick: fecharFolha }, 'Cancelar'));
 }
+
+// ---------- Montador de ficha (Sprint 25): #/montar-ficha ----------
+let montador = { dias: 3, divisao: 'abc', tamanho: 'normal', foco: '' };
+function telaMontarFicha() {
+  tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/fichas' }, ico('voltar'), 'Fichas')), h('h1', {}, 'Montar uma ficha'));
+  if (!biblioteca) { tela.append(h('div', { class: 'vazio' }, 'Não consegui abrir a biblioteca. Confira a internet e tente de novo.')); return; }
+  tela.append(h('p', { class: 'sub' }, 'Responda e veja a ficha pronta. É um ponto de partida com os exercícios do app: se você tem professor, mostre a ele.'));
+  const ctx = { ficha: estado.config.ficha, cargaDe: (nome) => L.ultimaVez(estado.historico, nome)?.carga ?? null }, escolhas = h('div', { id: 'mo-escolhas' }), previa = h('div', { id: 'mo-previa' });
+  let ficha = null;
+  const pilulas = (rotulo, campo, lista) => [h('h3', { class: 'mo-rot' }, rotulo), h('div', { class: 'pilulas', role: 'group', 'aria-label': rotulo }, lista.map(([v, t]) => h('button', { type: 'button', class: 'pilula' + (montador[campo] === v ? ' sel' : ''), 'aria-pressed': String(montador[campo] === v), onclick: () => {
+    montador = { ...montador, [campo]: v }; if (campo === 'dias') montador.divisao = MO.DIVISOES[v][0].id; gerar(); } }, t)))];
+  const pintaEscolhas = () => { const x = escolhas.querySelectorAll('.pilulas'), rol = [...x].map((p) => p.scrollLeft); const div = MO.DIVISOES[montador.dias];
+    escolhas.replaceChildren(...pilulas('Quantos dias por semana?', 'dias', MO.DIAS_POSSIVEIS.map((n) => [n, `${n} dias`])), ...(div.length > 1 ? pilulas('Como dividir?', 'divisao', div.map((d) => [d.id, d.nome])) : []),
+      ...pilulas('Quanto tempo por treino?', 'tamanho', [['normal', 'Normal'], ['curto', 'Curto']]), ...pilulas('Dar mais atenção a', 'foco', [['', 'Nada em especial'], ...(gruposMusc?.grupos || []).map((g) => [g, g])]));
+    [...escolhas.querySelectorAll('.pilulas')].forEach((p, i) => { p.scrollLeft = rol.length === escolhas.querySelectorAll('.pilulas').length ? rol[i] : 0; }); };
+  const gerar = () => { ficha = MO.montarFicha(montador, biblioteca, ctx); pintaEscolhas(); pintar(); };
+  const pintar = () => {
+    const series = MO.seriesDaFicha(ficha, biblioteca);
+    previa.replaceChildren(...ficha.treinos.map((t, d) => h('div', { class: 'card mo-dia' }, h('div', { class: 'nome' }, `${t.nome}: ${t.descricao}`), h('div', { class: 'mudo' }, `${L.DIAS[ficha.semana.indexOf(t.id)]} · ${t.exercicios.length} exercícios · ${T.textoPrevisto(T.minutosPrevistos(t, []))}`),
+      t.exercicios.map((e, i) => h('div', { class: 'mo-ex' }, miniaturaAnim(e.anim), h('span', { class: 'cresce' }, h('b', {}, e.nome), h('small', {}, L.descricaoSeries(e))),
+        h('button', { class: 'sec troca-hoje', type: 'button', 'aria-label': `Trocar ${e.nome} por outro do mesmo músculo`, disabled: !MO.podeTrocarNoDia(ficha, d, i, biblioteca), onclick: () => { ficha = MO.trocarNoDia(ficha, d, i, biblioteca, ctx); pintar(); } }, ico('troca')),
+        h('button', { class: 'sec troca-hoje', type: 'button', 'aria-label': `Tirar ${e.nome}`, disabled: t.exercicios.length < 2, onclick: () => { ficha = MO.tirarDoDia(ficha, d, i); pintar(); } }, ico('fechar')))))),
+    h('p', { class: 'mudo' }, 'Séries por semana: ' + series.map((s) => `${s.grupo} ${MU.formatarSeriesGrupo(s.series)}`).join(', ') + '.'),
+    h('button', { class: 'grande', id: 'mo-usar', onclick: async () => {
+      if (!(await confirmarFolha('Trocar a sua ficha por esta?', 'Os seus dias de treino e a semana são substituídos. O histórico, o peso e as metas continuam. Antes de trocar, o app guarda uma cópia da ficha atual; você restaura em Mais.', 'Usar esta ficha'))) return;
+      if (!guardarCopiaAntesDeSubstituir()) { avisar('Não consegui guardar a cópia da sua ficha (armazenamento cheio?). Exporte um backup em Mais e tente de novo.', 7000); return; }
+      const antes = { treinos: estado.treinos, semana: estado.semana, sessao: estado.sessao };
+      estado = L.aplicarFicha(estado, ficha, 'substituir'); salvar(); ultimaBarra.clear(); irSemHistorico(['fichas']); aquecerAnimacoes();
+      avisarDesfazer('Ficha nova pronta.', () => { estado = { ...estado, ...antes }; }); } }, 'Usar esta ficha'),
+    h('button', { class: 'sec grande', id: 'mo-adicionar', style: 'margin-top:10px', onclick: () => { estado = L.aplicarFicha(estado, ficha, 'adicionar'); salvar(); aquecerAnimacoes(); avisar('Dias adicionados às suas fichas.'); irSemHistorico(['fichas']); } }, 'Adicionar como novos dias'));
+  };
+  gerar(); tela.append(escolhas, h('h2', {}, 'Sua ficha'), previa);
+}
+/** Baixa por trás as animações da ficha em uso, para funcionarem sem internet. */
+function aquecerAnimacoes() { if (navigator.onLine) for (const t of estado.treinos) for (const e of t.exercicios) if (e.anim) fetch(`animacoes/${e.anim}.webp`).catch(() => {}); }
 
 // ---------- Ficha por link (compartilhar e receber) ----------
 const baseDoApp = () => location.href.replace(/#.*$/, '');

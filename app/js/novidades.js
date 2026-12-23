@@ -1,5 +1,8 @@
 // "O que há de novo": aparece no aviso depois de atualizar e em Mais > Sobre o app. Texto para quem usa, sem termo técnico.
 export const NOVIDADES = [
+  { versao: '0.24.0', itens: [
+    'Montar uma ficha: diga quantos dias treina, o tempo e o músculo que quer priorizar, e o app arruma os exercícios.',
+  ] },
   { versao: '0.23.0', itens: [
     'Análises, em Progresso: suas semanas, o equilíbrio dos músculos, o mapa do ano e seus hábitos.',
     'Compartilhar o ano: uma imagem com os números de tudo que você fez.',
