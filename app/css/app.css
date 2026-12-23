@@ -593,7 +593,8 @@ button.nota-treino small{color:var(--mudo);margin-bottom:2px}
 button.nota-treino .cresce>span{font-weight:400}
 .dados+.card,.dados+.meta-batida,.meta-batida+.card{margin-top:10px} /* cartão logo depois dos números não encosta neles */
 button.sec.gf-info{flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border-radius:50%}
-button.sec.gf-info .ico{display:flex}
+button.sec.gf-info .ico{display:flex;align-items:center;justify-content:center}
+button.sec.gf-info .ico svg{width:22px;height:22px}
 .folha-corpo>textarea:first-child{margin-top:4px} /* o contorno do campo em foco não é cortado */
 button.nota-treino .ico{flex:none;color:var(--laranja)}
 button.nota-treino .ico svg{width:18px;height:18px}
