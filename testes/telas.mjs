@@ -136,7 +136,7 @@ const conferirNomes = async (onde) => { let l = []; try { l = await js(JS_SEM_NO
 const PAINEL_PARADO = '!(document.querySelector("#descanso")?.getAnimations() || []).some((a) => a.transitionProperty === "transform" && a.playState !== "finished")';
 const conferirEspaco = async (onde) => { await conferirNomes(onde); try { await ate(PAINEL_PARADO, 'painel de descanso parado', 2000); } catch { /* mede assim mesmo */ } let l = []; try { l = await js(JS_COLADOS); } catch { return; } for (const t of l || []) if (!colados.has(t)) colados.set(t, onde + ' ' + String(await js('location.hash')).slice(0, 40)); };
 const resultados = [];
-// PARTE=1 a 11: roda só uma parte dos passos (cada parte recria os dados de que precisa). testes/telas-paralelo.mjs roda todas ao mesmo tempo.
+// PARTE=1 a 12: roda só uma parte dos passos (cada parte recria os dados de que precisa). testes/telas-paralelo.mjs roda todas ao mesmo tempo.
 let bloco = 1;
 async function passo(nome, fn) {
   if (process.env.PARTE && process.env.PARTE !== String(bloco) && !nome.startsWith('1ª abertura: pede') && !nome.startsWith('Nenhum ')) return;
@@ -1890,6 +1890,23 @@ await passo('Nenhum confirm()/alert() nativo no app', async () => {
   const src = fs.readdirSync(new URL('../app/js/', import.meta.url)).map((f) => fs.readFileSync(new URL('../app/js/' + f, import.meta.url), 'utf8')).join('\n').split('\n').filter((l) => !l.trim().startsWith('//'));
   const achou = src.filter((l) => /(^|[^.\w])(confirm|alert|prompt)\s*\(|window\.(confirm|alert|prompt)\b/.test(l.replace(/\/\/.*$/, '')));
   if (achou.length) throw new Error('ainda há: ' + achou.join(' / ').trim());
+});
+
+bloco = 12;
+// ===================== Conforto (0.29.0) =====================
+await passo('Abertura: um arquivo que não responde não prende o app; quando ele chega, a tela se completa', async () => {
+  await seed([registro('e1', diasAtras(3), 40)]);
+  const { identifier } = await P('Page.addScriptToEvaluateOnNewDocument', { source: "(() => { const de = window.fetch.bind(window); window.__pedidos = 0; window.fetch = (u, o) => { if (!/dados\\/(grupos|como-fazer|biblioteca)\\.json$/.test(String(u?.url || u))) return de(u, o); window.__pedidos += 1; return new Promise((ok) => { (window.__presos ||= []).push(() => ok(de(u, o))); }); }; })()" });
+  try {
+    await P('Page.navigate', { url: base + '?preso=' + Date.now() + '#/fichas/dia-1/biblioteca' }); const t0 = Date.now();
+    await ate('window.__pedidos === 3', 'os três pedidos juntos', 3000); // um depois do outro, só haveria um
+    await ate('document.documentElement.dataset.app === "ok"', 'app aberto sem os arquivos', 9000);
+    if (Date.now() - t0 > 9000) throw new Error('demorou ' + (Date.now() - t0) + ' ms');
+    if (await js('!!document.querySelector("#socorro")')) throw new Error('mostrou "O app não abriu"');
+    if (await js('document.querySelectorAll(".item-bib").length')) throw new Error('a Biblioteca já tinha a lista: o teste não segurou o arquivo');
+    await js('window.__presos.forEach((f) => f()); 0'); await ate('document.querySelectorAll(".item-bib").length > 20', 'a Biblioteca se completa sozinha');
+  } finally { await P('Page.removeScriptToEvaluateOnNewDocument', { identifier }); }
+  await P('Page.navigate', { url: base }); await ate('document.documentElement.dataset.app === "ok"', 'app normal');
 });
 
 await passo('Nenhum botão ou cartão colado em outro (mínimo de 8 px entre eles, em todas as telas visitadas)', async () => {

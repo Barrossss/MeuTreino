@@ -1,3 +1,4 @@
+import { lerArquivos } from './abertura.js';
 import * as B from './biblioteca.js';
 import * as CQ from './conquistas.js';
 import * as CP from './copias.js';
@@ -531,12 +532,22 @@ function mostrarFaixaVersao(reg) {
   document.body.prepend(faixa); document.body.classList.add('com-faixa'); // entra no fluxo, acima da tela, sem cobrir o título
 }
 
+function usarDados({ grupos, tecnicas, biblioteca, cardio }) {
+  definirGruposMusc(grupos || null);
+  definirTecnicas(tecnicas || null); // sem o arquivo, o botão não aparece
+  try { definirBiblioteca(biblioteca ? B.comGrupos(biblioteca.exercicios, gruposMusc) : null); } catch { definirBiblioteca(null); } // sem o arquivo, a Biblioteca avisa
+  definirAnimCardio(cardio?.animacoes || []);
+}
+/** Mostra na tela o que acabou de chegar, menos se a pessoa está digitando ou com uma folha aberta: aí aparece na próxima tela. */
+function atualizarSemAtrapalhar() {
+  if (!estado || folha.classList.contains('aberta') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return;
+  redesenhar();
+}
 async function iniciar() {
   await carregar();
-  try { definirGruposMusc(await (await fetch('dados/grupos.json')).json()); } catch { definirGruposMusc(null); }
-  try { definirTecnicas(await (await fetch('dados/como-fazer.json')).json()); } catch { definirTecnicas(null); } // sem o arquivo, o botão não aparece
-  try { definirBiblioteca(B.comGrupos((await (await fetch('dados/biblioteca.json')).json()).exercicios, gruposMusc)); } catch { definirBiblioteca(null); } // sem o arquivo, a Biblioteca avisa
-  try { definirAnimCardio((await (await fetch('dados/cardio.json')).json()).animacoes); } catch { definirAnimCardio([]); }
+  // os quatro ao mesmo tempo e com prazo: se um não responder, o app abre assim mesmo e o usa quando chegar
+  const lidos = await lerArquivos({ grupos: 'dados/grupos.json', tecnicas: 'dados/como-fazer.json', biblioteca: 'dados/biblioteca.json', cardio: 'dados/cardio.json' }, { aoChegar: (nome, v) => { lidos[nome] = v; usarDados(lidos); atualizarSemAtrapalhar(); } });
+  usarDados(lidos);
   if (!location.hash) location.hash = '#/';
   desenhar(true);
   guardarAgora('dia'); // por trás, sem segurar a abertura
