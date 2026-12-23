@@ -3,6 +3,7 @@
 // a configuração ganha umaMao. Dados do esquema 1 (0.7.1 a 0.11.1) abrem pela migração (migrar) com valores padrão, sem perder nada.
 // Esquema 3 (0.13.0): a configuração ganha metaSemanal (treinos por semana) e o estado ganha `peso` (registros de peso corporal, opcionais).
 // Registros do histórico podem ganhar `editadoEm` (editado ou registrado depois). Dados dos esquemas 1 e 2 abrem pela mesma migração.
+import { normalizarPausas, semanaTemPausa } from './pausas.js';
 export const VERSAO_ESQUEMA = 3;
 export const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 export const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -605,7 +606,8 @@ export function importar(texto) {
   const sessao = o.sessao && ids.has(o.sessao.treinoId) && o.sessao.feitas && o.sessao.cargas ? normalizarSessao(o.sessao, treinos) : null;
   const nome = ehTexto(o.nome) ? nomeValido(o.nome) : null;
   const config = { som: o.config?.som !== false, telaAcesa: o.config?.telaAcesa !== false, umaMao: o.config?.umaMao === true, metaSemanal: lerMeta(o.config?.metaSemanal), ficha: lerFichaEscolhida(o.config?.ficha === undefined ? 'feminina' : o.config.ficha) }; // chaves novas ausentes = padrão
-  return { versao: VERSAO_ESQUEMA, nome, config, treinos, semana: o.semana, historico: o.historico, peso: normalizarPeso(o.peso), ...(Object.keys(lerMetasCarga(o.metas)).length ? { metas: lerMetasCarga(o.metas) } : {}), sessao };
+  const pausas = normalizarPausas(o.pausas);
+  return { versao: VERSAO_ESQUEMA, nome, config, treinos, semana: o.semana, historico: o.historico, peso: normalizarPeso(o.peso), ...(Object.keys(lerMetasCarga(o.metas)).length ? { metas: lerMetasCarga(o.metas) } : {}), ...(pausas.length ? { pausas } : {}), sessao };
 }
 
 // ---------- Edição de fichas ----------
@@ -1024,14 +1026,18 @@ export function treinoDoDiaNoHistorico(historico, iso) {
 /**
  * Semanas seguidas com treino (semana = segunda a domingo; basta 1 treino).
  * A semana atual só conta se já tiver treino; sem treino nela, a conta parte da semana passada.
+ * Semana sem treino mas com pausa (férias) não quebra nem soma.
  */
-export function sequenciaSemanas(historicoOuDatas, hojeIso) {
+export function sequenciaSemanas(historicoOuDatas, hojeIso, pausas = []) {
   const datas = [...historicoOuDatas].map((x) => (typeof x === 'string' ? x : x.data));
-  const semanas = new Set(datas.map((d) => segundaDe(diaNum(d))));
+  const semanas = new Set(datas.map((d) => segundaDe(diaNum(d)))), primeira = Math.min(...semanas);
   let seg = segundaDe(diaNum(hojeIso));
   if (!semanas.has(seg)) seg -= 7;
   let n = 0;
-  while (semanas.has(seg)) { n++; seg -= 7; }
+  for (; seg >= primeira; seg -= 7) {
+    if (semanas.has(seg)) n++;
+    else if (!semanaTemPausa(pausas, seg)) break;
+  }
   return n;
 }
 
@@ -1212,6 +1218,7 @@ export function conferirDados(estado, copia) {
     if (estado.historico.length < base.historico.length) problemas.push('histórico a menos');
     if (base.nome && !estado.nome) problemas.push('nome perdido');
     if (Array.isArray(base.peso) && base.peso.length && (!Array.isArray(estado.peso) || estado.peso.length < base.peso.length)) problemas.push('peso a menos');
+    if (base.pausas?.length && !(estado.pausas?.length >= base.pausas.length)) problemas.push('pausas a menos');
   }
   return { ok: problemas.length === 0, problemas };
 }

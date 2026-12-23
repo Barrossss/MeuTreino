@@ -1649,6 +1649,55 @@ await passo('S28 volta sem exagero: 14 dias parado sugere uns 10% a menos (nunca
   await pagina('#/evolucao/' + encodeURIComponent('Leg press 45°')); await ate('document.querySelector("#definir-meta")', 'evolução'); if (await js('!!document.querySelector("#carga-parada")')) throw new Error('aviso de carga parada depois de 15 dias sem fazer');
 });
 
+const dm = (d) => d.slice(8) + '/' + d.slice(5, 7);
+const semanaDeTreinos = (atras) => [0, 2, 4].map((d) => treinoDe(`w${atras}-${d}`, diaDaSemana(d - 7 * atras), [['Leg press 45°', 40]]));
+await passo('S28 férias: marcar em Mais; Hoje mostra "Em pausa até", a sequência fica, o calendário marca os dias com legenda', async () => {
+  await seed([...semanaDeTreinos(1), ...semanaDeTreinos(2)]); await recarregar();
+  const antes = (await estadoLS()).pausas; if (antes) throw new Error('não deveria haver pausa');
+  await pagina('#/'); await ate(tem('#meta-semana', 'nesta semana'), 'cartão normal'); if (!await js(tem('#seq-meta', '2 semanas'))) throw new Error('sequência de partida: ' + await js('document.querySelector("#meta-semana").innerText'));
+  const abrirFolha = async () => { await pagina('#/mais'); await ate('document.querySelector("#marcar-pausa")', 'seção Férias'); await js('document.querySelector("#ferias").scrollIntoView({ block: "center" }); 0'); await tocar('#marcar-pausa'); await ate('document.querySelector("#folha.aberta #pausa-ini")', 'folha de férias'); };
+  await nosDoisTemas('ferias-folha', abrirFolha, '#folha'); await recarregar(); await abrirFolha();
+  if (await js('document.querySelector("#pausa-ini").value') !== HOJE || await js('document.querySelector("#pausa-fim").value') !== '') throw new Error('padrão: começa hoje, sem data de volta');
+  // data errada: avisa e não fecha
+  await definirData('#pausa-ini', diasAtras(3)); await definirData('#pausa-fim', diasAtras(9)); await tocar('#salvar-pausa'); await ate(tem('#folha .erro', 'antes do começo'), 'erro da data'); if ((await estadoLS()).pausas) throw new Error('gravou data errada');
+  await definirData('#pausa-fim', diasAtras(-10)); await tocar('#salvar-pausa'); await folhaFechada();
+  let e = await estadoLS(); if (JSON.stringify(e.pausas) !== JSON.stringify([{ ini: diasAtras(3), fim: diasAtras(-10) }])) throw new Error('gravou: ' + JSON.stringify(e.pausas));
+  await ate(tem('#ferias', 'Em pausa até ' + dm(diasAtras(-10))), 'Mais mostra a pausa');
+  await nosDoisTemas('ferias-mais', async () => { await pagina('#/mais'); await ate('document.querySelector("#voltar-agora")', 'voltar agora'); await js('document.querySelector("#ferias").scrollIntoView({ block: "center" }); 0'); });
+  await nosDoisTemas('ferias-hoje', async () => { await pagina('#/'); await ate('document.querySelector("#meta-semana.pausada")', 'cartão em pausa'); });
+  await recarregar(); await pagina('#/'); await ate('document.querySelector("#meta-semana.pausada")', 'cartão');
+  if (!await js(tem('#meta-semana', 'Em pausa até ' + dm(diasAtras(-10))))) throw new Error('texto: ' + await js('document.querySelector("#meta-semana").innerText'));
+  if (await js(tem('#meta-semana', 'nesta semana'))) throw new Error('nas férias não há cobrança');
+  if (!await js(tem('#seq-meta', '2 semanas'))) throw new Error('a sequência deveria ficar guardada');
+  await nosDoisTemas('ferias-calendario', async () => { await pagina('#/calendario'); await ate('document.querySelector(".cal .cal-leg")', 'legenda'); await js('document.querySelector(".cal").scrollIntoView({ block: "end" }); 0'); });
+  await recarregar(); await pagina('#/calendario'); await ate('document.querySelector(".cal-dia.pausa")', 'dias em pausa');
+  const anel = await js('(() => { const c = getComputedStyle(document.querySelector(".cal-dia.pausa:not(.treinou)")); return c.outlineStyle + " " + c.outlineWidth; })()'); if (!anel.startsWith('dashed')) throw new Error('o dia em pausa precisa de traço, não só cor: ' + anel);
+  if (!await js('[...document.querySelectorAll(".cal-dia.pausa")].every((x) => /em pausa/.test(x.getAttribute("aria-label")))')) throw new Error('leitor de tela não sabe da pausa');
+  if (!await js(tem('.sequencia', '2 semanas'))) throw new Error('sequência do calendário: ' + await js('document.querySelector(".sequencia").innerText'));
+  await tamanhoTela(375, 667); await esperar(200); await semVazar('#tela', 'calendário em 375'); await pagina('#/mais'); await ate('document.querySelector("#ferias")', 'mais'); await semVazar('#tela', 'Mais em 375'); await pagina('#/'); await ate('document.querySelector("#meta-semana")', 'hoje'); await semVazar('#tela', 'Hoje em 375'); await tamanhoTela(430, 932);
+});
+
+await passo('S28 férias: treinar na pausa registra normal; "Voltar agora", editar e apagar (com Desfazer); juntar backup une; apagar tudo leva', async () => {
+  await seed([...semanaDeTreinos(1)], `e.pausas = [{ ini: '${diasAtras(3)}', fim: null }];`); await recarregar();
+  await abrirExercicio(); await tocar('.serie'); await ate('document.querySelector(".serie.feita")', 'série'); await tocar('#descanso .pular'); await tocar('#descanso .pular'); await pagina('#/dia/dia-1'); await ate(tem('button', 'Concluir treino'), 'dia'); await tocar('button', 'Concluir treino'); await ate('document.querySelector("#folha.aberta")', 'confirma'); await tocar('#folha button', 'Concluir'); await ate(tem('h2', 'Recordes do dia'), 'resumo');
+  let e = await estadoLS(); if (e.historico.length !== 4 || e.historico[0].data !== HOJE || e.pausas.length !== 1) throw new Error('treino na pausa: ' + e.historico.length);
+  await recarregar(); // o painel de descanso fechado continua na página, invisível, e atrapalharia a medida de espaçamento
+  await pagina('#/mais'); await ate(tem('#ferias', 'Em pausa'), 'pausa aberta'); await js('document.querySelector("#ferias").scrollIntoView({ block: "center" }); 0'); await tocar('#voltar-agora'); await ate(tem('#ferias', 'Sem pausa agora'), 'voltou');
+  e = await estadoLS(); if (JSON.stringify(e.pausas) !== JSON.stringify([{ ini: diasAtras(3), fim: diasAtras(1) }])) throw new Error('"Voltar agora" termina ontem: ' + JSON.stringify(e.pausas));
+  await tocar('#aviso button', 'Desfazer'); await ate(tem('#ferias', 'Em pausa'), 'desfez'); e = await estadoLS(); if (e.pausas[0].fim !== null) throw new Error('desfazer não voltou');
+  await tocar('#editar-pausa'); await ate('document.querySelector("#folha.aberta #apagar-pausa")', 'editar'); await definirData('#pausa-fim', diasAtras(-5)); await tocar('#pausa-sem-data'); if (await js('document.querySelector("#pausa-fim").value') !== '') throw new Error('"Sem data de volta" não limpou'); await definirData('#pausa-fim', diasAtras(-5)); await tocar('#salvar-pausa'); await folhaFechada(); await ate(tem('#ferias', dm(diasAtras(-5))), 'data nova');
+  await tocar('#editar-pausa'); await ate('document.querySelector("#folha.aberta #apagar-pausa")', 'editar de novo'); await js('document.querySelector("#apagar-pausa").scrollIntoView({ block: "center" }); 0'); await tocar('#apagar-pausa'); await folhaFechada(); if ('pausas' in (await estadoLS())) throw new Error('não apagou'); await tocar('#aviso button', 'Desfazer'); await ate(tem('#ferias', 'Em pausa até ' + dm(diasAtras(-5))), 'voltou');
+  // uma pausa antiga aparece na lista e edita; juntar um backup com outra pausa une as duas
+  e = await estadoLS();
+  const outro = { app: 'MeuTreino', ...e, pausas: [{ ini: '2026-01-05', fim: '2026-01-19' }] };
+  await pagina('#/mais'); await ate('document.querySelector("#ferias")', 'mais'); await anexarArquivo(arqBackup('ferias.json', outro)); await ate('document.querySelector("#folha.aberta #juntar-backup")', 'juntar ou substituir');
+  if (!await js(tem('#folha', 'As férias marcadas no backup também entram'))) throw new Error('não avisou das férias'); await tocar('#juntar-backup'); await folhaFechada(); await ate(tem('#ferias', '05/01/2026 a 19/01/2026'), 'uniu');
+  e = await estadoLS(); if (e.pausas.length !== 2 || e.historico.length !== 4) throw new Error('juntou: ' + JSON.stringify(e.pausas) + e.historico.length);
+  await js('document.querySelector("#ferias").scrollIntoView({ block: "center" }); 0'); await parado(); await foto('s28-ferias-lista');
+  await js('document.querySelector(".apagar button").scrollIntoView({ block: "center" }); 0'); await tocar('.apagar button', 'Apagar todos os dados'); await tocar('.apagar button', 'Continuar'); await tocar('.apagar button', 'Apagar tudo agora'); await ate('document.querySelector("#nome")', 'volta à tela do nome');
+  if ('pausas' in (await estadoLS())) throw new Error('apagar tudo deixou férias'); await semCopias();
+});
+
 await passo('Nenhum confirm()/alert() nativo no app', async () => {
   const src = fs.readdirSync(new URL('../app/js/', import.meta.url)).map((f) => fs.readFileSync(new URL('../app/js/' + f, import.meta.url), 'utf8')).join('\n').split('\n').filter((l) => !l.trim().startsWith('//'));
   const achou = src.filter((l) => /(^|[^.\w])(confirm|alert|prompt)\s*\(|window\.(confirm|alert|prompt)\b/.test(l.replace(/\/\/.*$/, '')));

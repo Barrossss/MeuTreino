@@ -3,6 +3,7 @@ import * as CQ from './conquistas.js';
 import * as CP from './copias.js';
 import * as L from './logica.js';
 import { novidadesDesde } from './novidades.js';
+import * as PA from './pausas.js';
 import * as T from './treino.js';
 import { telaAnalises } from './tela-analises.js';
 import { telaEditar, telaPeso, telaTreinoPassado } from './tela-editar.js';
@@ -131,9 +132,9 @@ export async function pintarEstadoCopias() {
   const l = await CP.listarCopias(), el = document.getElementById('estado-copias');
   if (el) el.textContent = l.length ? `Cópias automáticas: ${l.length}. A última é de ${L.dataCompleta(l[0].dia)}, com ${l[0].treinos} ${l[0].treinos === 1 ? 'treino' : 'treinos'}.` : 'Cópias automáticas: nenhuma ainda.';
 }
-/** A cópia automática mais nova que abre e tem treinos: { copia, estado } ou null. */
+/** A cópia automática mais nova que abre e tem registros: { copia, estado } ou null. */
 async function ultimaCopiaBoa() {
-  for (const copia of await CP.listarCopias()) { try { const e = L.importar(copia.texto); if (e.historico.length) return { copia, estado: e }; } catch { /* ilegível: tenta a anterior */ } }
+  for (const copia of await CP.listarCopias()) { try { const e = L.importar(copia.texto); if (CP.temRegistros(e)) return { copia, estado: e }; } catch { /* ilegível: tenta a anterior */ } }
   return null;
 }
 export async function estadoNovo(escolher = true) { // 1ª abertura e "apagar tudo": ficha ainda não escolhida (config.ficha = null); a escolha vem depois do nome
@@ -470,14 +471,18 @@ function telaInicio() {
 }
 // meta da semana: anel pequeno dentro do fluxo da página (nada fixo no topo)
 function cartaoMeta() {
-  const p = L.progressoMeta(estado.historico, L.dataLocal(), estado.config.metaSemanal), c = 2 * Math.PI * 17;
-  const seqMeta = CQ.sequenciaMeta(estado.historico, L.dataLocal(), estado.config.metaSemanal);
+  const hoje = L.dataLocal(), p = L.progressoMeta(estado.historico, hoje, estado.config.metaSemanal), c = 2 * Math.PI * 17, pausa = PA.pausaEm(estado.pausas, hoje);
+  const seqMeta = CQ.sequenciaMeta(estado.historico, hoje, estado.config.metaSemanal, estado.pausas);
+  const seq = seqMeta ? h('div', { class: 'seq-meta', id: 'seq-meta' }, ico('chama'), CQ.textoSequenciaMeta(seqMeta)) : null;
+  if (pausa) { // nas férias não há cobrança: o cartão só diz que a pessoa está em pausa
+    return h('div', { class: 'card meta pausada', id: 'meta-semana', role: 'img', 'aria-label': PA.textoEmPausa(pausa) }, h('span', { class: 'anel-meta', 'aria-hidden': 'true' }, ico('pausa')),
+      h('div', { class: 'cresce' }, h('div', { class: 'nome' }, PA.textoEmPausa(pausa)), h('div', { class: 'mudo' }, 'A sequência fica guardada.'), seq));
+  }
   const anel = h('span', { class: 'anel-meta', 'aria-hidden': 'true' });
   anel.innerHTML = `<svg viewBox="0 0 40 40"><circle class="anel-fundo" cx="20" cy="20" r="17"/><circle class="anel-resta" cx="20" cy="20" r="17" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - p.fracao)}"/></svg>`;
   if (p.batida) anel.append(ico('check'));
   return h('div', { class: 'card meta' + (p.batida ? ' batida' : ''), id: 'meta-semana', role: 'img', 'aria-label': L.textoMeta(p) }, anel,
-    h('div', { class: 'cresce' }, h('div', { class: 'nome' }, L.textoMeta(p)), h('div', { class: 'mudo' }, p.batida ? 'Meta da semana batida' : 'Meta da semana'),
-      seqMeta ? h('div', { class: 'seq-meta', id: 'seq-meta' }, ico('chama'), CQ.textoSequenciaMeta(seqMeta)) : null));
+    h('div', { class: 'cresce' }, h('div', { class: 'nome' }, L.textoMeta(p)), h('div', { class: 'mudo' }, p.batida ? 'Meta da semana batida' : 'Meta da semana'), seq));
 }
 // barra de progresso: a largura é um scaleX, então cresce suave (só transform)
 export const ultimaBarra = new Map();

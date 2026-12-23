@@ -4,6 +4,7 @@ import * as FO from './forca.js';
 import * as L from './logica.js';
 import * as ME from './metas.js';
 import * as MU from './musculos.js';
+import * as PA from './pausas.js';
 import { avisar, avisarDesfazer, barra, dataBonita, definirDetalheDoHistorico, definirOpcaoProgresso, desfazerTreino, detalheDoHistorico, estado, guardarRolagem, h, ico, irSemHistorico, opcaoProgresso, redesenhar, salvar, tela } from './app.js';
 import { seletorCarga } from './tela-editar.js';
 import { confirmarFolha, fecharFolha, gruposMusc, montarFolha } from './tela-mais.js';
@@ -301,7 +302,7 @@ let mesCal = null; // { ano, mes } do mês mostrado; começa no mês de hoje
 function telaCalendario(alvo) {
   const hoje = L.dataLocal();
   if (!mesCal) { const [a, m] = hoje.split('-').map(Number); mesCal = { ano: a, mes: m - 1 }; }
-  const num = L.numerosDoPeriodo(estado.historico, hoje), seq = L.sequenciaSemanas(estado.historico, hoje);
+  const num = L.numerosDoPeriodo(estado.historico, hoje), seq = L.sequenciaSemanas(estado.historico, hoje, estado.pausas);
   const cartao = (titulo, n, periodo) => h('div', { class: 'card num' }, h('div', { class: 'num-t' }, titulo),
     h('div', { class: 'num-l' }, h('b', {}, String(n.treinos)), h('span', {}, n.treinos === 1 ? 'treino' : 'treinos')),
     h('div', { class: 'num-l' }, h('b', {}, String(n.series)), h('span', {}, 'séries')),
@@ -312,6 +313,7 @@ function telaCalendario(alvo) {
   const { ano, mes } = mesCal, grade = L.gradeMes(ano, mes, L.diasTreinados(estado.historico), hoje);
   const mudar = (d) => { mesCal = L.somarMes(ano, mes, d); redesenhar(); };
   const pode = L.podeAvancarMes(ano, mes, hoje);
+  const emPausa = new Set(grade.filter((c) => c && PA.pausaEm(estado.pausas, c.iso)).map((c) => c.iso));
   const cal = h('div', { class: 'cal' },
     h('div', { class: 'cal-cab' },
       h('button', { class: 'sec mini so-ico', 'aria-label': 'Mês anterior', onclick: () => mudar(-1) }, ico('voltar')),
@@ -320,11 +322,12 @@ function telaCalendario(alvo) {
     h('div', { class: 'cal-grade' }, L.DIAS_CURTOS.map((d) => h('div', { class: 'cal-sem' }, d)),
       grade.map((c) => {
         if (!c) return h('div', { class: 'cal-dia vazio-dia' });
-        const reg = c.treinado ? L.treinoDoDiaNoHistorico(estado.historico, c.iso) : null;
-        const cls = 'cal-dia' + (c.treinado ? ' treinou' : '') + (c.hoje ? ' hoje' : '');
-        return reg ? h('a', { class: cls, href: '#/resumo/' + encodeURIComponent(reg.id), 'aria-label': `${c.dia}: treino ${reg.treinoNome}`, onclick: () => { definirResumoVoltar('#/calendario'); } }, h('span', {}, c.dia))
-          : h('div', { class: cls, 'aria-label': c.hoje ? `${c.dia} (hoje)` : null }, h('span', {}, c.dia));
-      })));
+        const reg = c.treinado ? L.treinoDoDiaNoHistorico(estado.historico, c.iso) : null, folga = emPausa.has(c.iso);
+        const cls = 'cal-dia' + (c.treinado ? ' treinou' : '') + (c.hoje ? ' hoje' : '') + (folga ? ' pausa' : '');
+        return reg ? h('a', { class: cls, href: '#/resumo/' + encodeURIComponent(reg.id), 'aria-label': `${c.dia}: treino ${reg.treinoNome}${folga ? ', em pausa' : ''}`, onclick: () => { definirResumoVoltar('#/calendario'); } }, h('span', {}, c.dia))
+          : h('div', { class: cls, 'aria-label': c.hoje || folga ? `${c.dia}${c.hoje ? ' (hoje)' : ''}${folga ? ': em pausa' : ''}` : null }, h('span', {}, c.dia));
+      })),
+    emPausa.size ? h('div', { class: 'cal-leg' }, h('i', { 'aria-hidden': 'true' }), 'Pausa (férias)') : null);
   alvo.append(cal);
 }
 

@@ -456,6 +456,19 @@ button.troca-hoje .ico svg{width:18px;height:18px}
 .anel-meta .anel-resta{stroke:var(--laranja)}
 .anel-meta .ico svg{width:18px;height:18px}
 .card.meta.batida{border-color:var(--borda)}
+/* 0.28.0: férias. O dia em pausa leva um anel tracejado (não depende só da cor), com legenda no calendário */
+.card.meta.pausada .anel-meta{border:2px dashed var(--mudo);border-radius:50%;color:var(--mudo);box-sizing:border-box}
+.card.meta.pausada .anel-meta svg{position:static;width:18px;height:18px;transform:none}
+.cal-dia.pausa{outline:1.5px dashed var(--mudo);outline-offset:-2px}
+.cal-dia.pausa.treinou{outline-offset:1.5px}
+.cal-dia.pausa.hoje{outline-offset:2px}
+.cal-dia.pausa.treinou.hoje{outline-offset:5px}
+.cal-leg{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;color:var(--mudo);font-size:0.765rem}
+.cal-leg i{width:18px;height:18px;border-radius:50%;border:1.5px dashed var(--mudo);box-sizing:border-box}
+.ferias-linha{display:flex;align-items:center;gap:10px;margin-top:10px}
+.ferias-linha button{flex:none}
+/* no tema claro, a cor de destaque sobre o fundo tingido não dá contraste (4,1): o cartão da sequência fica branco */
+:root[data-tema=claro] .sequencia{background:var(--card)}
 /* comemoração da meta no resumo: discreta, só contorno e o visto */
 .meta-batida{display:flex;align-items:center;gap:12px;margin:10px 0 4px;padding:10px 14px;border-radius:var(--r);border:1px solid var(--borda);background:rgb(var(--l) / 0.1);animation:surge .5s var(--curva) .9s backwards}
 .meta-batida .ico{flex:none;width:32px;height:32px;border-radius:50%;align-items:center;justify-content:center;background:var(--laranja);color:var(--sobre)}

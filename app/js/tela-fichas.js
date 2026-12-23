@@ -357,9 +357,9 @@ export function perguntarImportacao(novo) {
   return new Promise((ok) => {
     let resposta = null; const responder = (r) => () => { resposta = r; fecharFolha(); };
     montarFolha('Importar este backup?', [h('div', { class: 'card' }, h('div', { class: 'mudo pequeno' }, 'No backup'), h('div', {}, CP.resumoDosTreinos(novo.historico)), h('div', { class: 'mudo pequeno', style: 'margin-top:8px' }, 'Aqui no app'), h('div', {}, CP.resumoDosTreinos(estado.historico))),
-      h('p', {}, h('b', {}, 'Juntar: '), j.novos ? `${j.novos === 1 ? 'entra 1 treino que falta' : `entram ${j.novos} treinos que faltam`} aqui, sem repetir${j.pesos ? `, e ${j.pesos} ${j.pesos === 1 ? 'registro' : 'registros'} de peso` : ''}. A ficha e o nome continuam os daqui.` : 'o backup não tem nenhum treino novo.'),
+      h('p', {}, h('b', {}, 'Juntar: '), j.novos ? `${j.novos === 1 ? 'entra 1 treino que falta' : `entram ${j.novos} treinos que faltam`} aqui, sem repetir${j.pesos ? `, e ${j.pesos} ${j.pesos === 1 ? 'registro' : 'registros'} de peso` : ''}. A ficha e o nome continuam os daqui.` : 'o backup não tem nenhum treino novo.', j.ferias ? ' As férias marcadas no backup também entram.' : null),
       h('p', { class: 'mudo' }, 'Substituir: vai SUBSTITUIR tudo que está aqui pelo que está no arquivo. O app guarda uma cópia do que está aqui agora.')],
-    h('div', {}, h('button', { class: 'grande', id: 'juntar-backup', disabled: !j.novos && !j.pesos, onclick: responder('juntar') }, 'Juntar os treinos'), h('button', { class: 'perigo grande', id: 'importar-substituir', style: 'margin-top:10px', onclick: responder('substituir') }, 'Importar e substituir tudo'),
+    h('div', {}, h('button', { class: 'grande', id: 'juntar-backup', disabled: !j.novos && !j.pesos && !j.ferias, onclick: responder('juntar') }, 'Juntar os treinos'), h('button', { class: 'perigo grande', id: 'importar-substituir', style: 'margin-top:10px', onclick: responder('substituir') }, 'Importar e substituir tudo'),
       h('button', { class: 'sec grande', style: 'margin-top:10px', onclick: responder(null) }, 'Cancelar')));
     const vigia = setInterval(() => { if (!folha.classList.contains('aberta')) { clearInterval(vigia); ok(resposta); } }, 80); // também cobre fechar arrastando ou pelo X
   });

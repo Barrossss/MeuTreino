@@ -1,6 +1,7 @@
 // Sprint 23 (0.22.0): dados à prova de perda. Cópias automáticas neste aparelho (IndexedDB, separado do armazenamento principal) e juntar backups.
 // A primeira parte é lógica pura; a segunda (guarda) fala com o navegador e nunca derruba o app: se ele não deixar, devolve vazio.
 import { historicoOrdenado, normalizarPeso, novoId, dataCompleta, lerMetasCarga } from './logica.js';
+import { normalizarPausas, unirPausas } from './pausas.js';
 
 export const COPIAS_POR_DIA = 7, COPIAS_POR_MES = 3;
 
@@ -19,9 +20,11 @@ export function copiasQueFicam(copias) {
   return ficam;
 }
 
-/** Vale guardar? Só com algum treino feito e se algo mudou desde a última cópia (o instante da exportação não conta como mudança). */
+/** Há algo que a pessoa registrou e que valha guardar (treino ou férias)? Ficha, nome e ajustes sozinhos não contam. */
+export const temRegistros = (estado) => !!(estado?.historico?.length || estado?.pausas?.length);
+/** Vale guardar? Só com algum registro e se algo mudou desde a última cópia (o instante da exportação não conta como mudança). */
 export function valeGuardar(estado, ultimoTexto) {
-  if (!estado?.historico?.length) return false;
+  if (!temRegistros(estado)) return false;
   const essencia = (o) => { const { exportadoEm: _e, sessao: _s, ...r } = typeof o === 'string' ? JSON.parse(o) : o; return JSON.stringify(r); };
   if (!ultimoTexto) return true;
   try { return essencia(ultimoTexto) !== essencia({ app: 'MeuTreino', ...estado }); } catch { return true; }
@@ -52,15 +55,16 @@ export function juntarHistorico(atual, outro) {
   return { historico: historicoOrdenado([...saida.values()]), novos, repetidos };
 }
 /**
- * Junta um backup ao que está no app: treinos, peso e metas dos dois lados. Fichas, semana, nome, configurações e o treino em andamento ficam como estão aqui.
- * Devolve { estado, novos, repetidos, pesos }.
+ * Junta um backup ao que está no app: treinos, peso, metas e férias dos dois lados. Fichas, semana, nome, configurações e o treino em andamento ficam como estão aqui.
+ * Devolve { estado, novos, repetidos, pesos, ferias (a junção mudou as férias daqui?) }.
  */
 export function juntarBackup(estado, outro) {
   const { historico, novos, repetidos } = juntarHistorico(estado.historico, outro.historico);
   const antes = estado.peso || [], dias = new Set(antes.map((p) => p.data)), pesosNovos = (outro.peso || []).filter((p) => !dias.has(p.data));
   const metas = { ...lerMetasCarga(outro.metas), ...lerMetasCarga(estado.metas) }; // se há nos dois, vale a daqui
-  const { metas: _m, ...base } = estado;
-  return { estado: { ...base, historico, peso: normalizarPeso([...antes, ...pesosNovos]), ...(Object.keys(metas).length ? { metas } : {}) }, novos, repetidos, pesos: pesosNovos.length };
+  const pausas = unirPausas(estado.pausas, outro.pausas), ferias = JSON.stringify(pausas) !== JSON.stringify(normalizarPausas(estado.pausas));
+  const { metas: _m, pausas: _p, ...base } = estado;
+  return { estado: { ...base, historico, peso: normalizarPeso([...antes, ...pesosNovos]), ...(Object.keys(metas).length ? { metas } : {}), ...(pausas.length ? { pausas } : {}) }, novos, repetidos, pesos: pesosNovos.length, ferias };
 }
 
 // ---------- guarda: IndexedDB ----------

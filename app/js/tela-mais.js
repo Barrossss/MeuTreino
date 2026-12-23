@@ -3,6 +3,7 @@ import * as CP from './copias.js';
 import * as EX from './exportar.js';
 import * as L from './logica.js';
 import { NOVIDADES } from './novidades.js';
+import * as PA from './pausas.js';
 import { CHAVE, CHAVE_BACKUP, CHAVE_BACKUP_EM, CHAVE_CARTAO, CHAVE_COPIA, CHAVE_DESCARTADOS, VERSAO_APP, avisar, avisarDesfazer, copiaGuardada, definirDesc, definirEstado, desenhar, estado, estadoNovo, folha, gravarLS, guardarAgora, guardarCopia, h, ico, irSemHistorico, lerLS, pintarEstadoCopias, redesenhar, rota, salvar, tela, tickDescanso, ultimaBarra } from './app.js';
 import { CHAVE_AGENDA, abrirCopias, perguntarImportacao } from './tela-fichas.js';
 import { CHAVE_INSTALAR } from './tela-inicio.js';
@@ -57,21 +58,55 @@ export async function importarArquivo(ev, msg) {
     const resumo = `${novo.treinos.length} treinos e ${novo.historico.length} registros de histórico`;
     const aberturaVazia = L.oferecerRestaurarNaAbertura(estado) && !L.nomeValido(estado.nome); // instalação nova: não há nada para perder
     const texto = aberturaVazia ? `Vai carregar o backup: ${resumo}.` : `Vai SUBSTITUIR tudo que está no app agora por: ${resumo}. Não dá para desfazer. O app guarda uma cópia do que está aqui agora (você restaura em Mais).`;
-    if (!aberturaVazia && estado.historico.length && novo.historico.length) {
+    if (!aberturaVazia && CP.temRegistros(estado) && CP.temRegistros(novo)) {
       const como = await perguntarImportacao(novo);
       if (!como) { msg.textContent = 'Importação cancelada.'; return; }
       if (como === 'juntar') {
         await guardarAgora('juntar'); const antes = estado, j = CP.juntarBackup(estado, novo);
-        definirEstado(j.estado); salvar(); redesenhar(); avisarDesfazer(`${j.novos} ${j.novos === 1 ? 'treino entrou' : 'treinos entraram'} no histórico.`, () => { definirEstado(antes); }); return;
+        definirEstado(j.estado); salvar(); redesenhar(); avisarDesfazer(j.novos ? `${j.novos} ${j.novos === 1 ? 'treino entrou' : 'treinos entraram'} no histórico.` : 'Backup juntado.', () => { definirEstado(antes); }); return;
       }
     } else if (!(await confirmarFolha(aberturaVazia ? 'Restaurar este backup?' : 'Importar este backup?', texto, aberturaVazia ? 'Restaurar' : 'Importar', !aberturaVazia))) { msg.textContent = 'Importação cancelada.'; return; }
     // a mesma cópia de segurança da atualização e da ficha: o que estava no app fica guardado e se restaura em Mais
-    if (estado.historico.length && !guardarCopia({ ...L.montarCopia({ dados: L.exportar(estado), versaoOrigem: VERSAO_APP, motivo: 'importar' }), conferida: true })) {
+    if (CP.temRegistros(estado) && !guardarCopia({ ...L.montarCopia({ dados: L.exportar(estado), versaoOrigem: VERSAO_APP, motivo: 'importar' }), conferida: true })) {
       msg.className = 'erro'; msg.textContent = 'Não consegui guardar a cópia do que está no app (armazenamento cheio?). Nada foi importado.'; return;
     }
     definirEstado(novo); salvar(); ultimaBarra.clear(); msg.className = 'ok'; msg.textContent = 'Backup importado com sucesso.'; avisar('Backup importado.');
     if (aberturaVazia && location.hash !== '#/') irSemHistorico(['']); else redesenhar(); // restaurou na instalação nova: abre em Hoje. Backup sem nome: o app pede o nome de novo
   } catch (e) { msg.className = 'erro'; msg.textContent = e.message; }
+}
+
+// ---------- Férias (pausa), em Mais ----------
+function gravarPausas(lista) { if (lista.length) estado.pausas = lista; else delete estado.pausas; salvar(); redesenhar(); }
+/** Muda as pausas com "Desfazer" no aviso. */
+function mudarPausas(nova, msg) {
+  const antes = estado.pausas || [];
+  gravarPausas(nova);
+  avisarDesfazer(msg, () => { if (antes.length) estado.pausas = antes; else delete estado.pausas; });
+}
+function abrirPausa(p) {
+  const campo = (id, rotulo, valor) => h('input', { type: 'date', id, value: valor, min: '2000-01-01', 'aria-label': rotulo, class: 'campo-data' });
+  const ini = campo('pausa-ini', 'Começa em', p ? p.ini : L.dataLocal()), fim = campo('pausa-fim', 'Último dia da pausa', p?.fim || ''), erro = h('div', { class: 'erro', role: 'alert' });
+  montarFolha(p ? 'Editar pausa' : 'Marcar férias', [
+    h('p', { class: 'mudo' }, 'Semana com pausa em que você não bate a meta não quebra a sequência.'),
+    h('label', { for: 'pausa-ini' }, 'Começa em'), ini, h('label', { for: 'pausa-fim' }, 'Último dia da pausa'), fim,
+    h('p', { class: 'mudo pequeno' }, 'Deixe vazio se ainda não sabe quando volta.'),
+    h('button', { class: 'sec mini', type: 'button', id: 'pausa-sem-data', onclick: () => { fim.value = ''; } }, 'Sem data de volta'), erro,
+    p ? h('button', { class: 'perigo grande', type: 'button', id: 'apagar-pausa', style: 'margin-top:16px', onclick: () => { fecharFolha(); mudarPausas(PA.removerPausa(estado.pausas, p.ini), 'Pausa apagada.'); } }, ico('lixo'), 'Apagar pausa') : null],
+  h('button', { class: 'grande', id: 'salvar-pausa', onclick: () => {
+    let nova;
+    try { nova = PA.salvarPausa(estado.pausas, { ini: ini.value, fim: fim.value }, p?.ini); } catch (e) { erro.textContent = e.message; return; }
+    fecharFolha(); gravarPausas(nova); avisar('Pausa salva.');
+  } }, 'Salvar'));
+}
+function blocoFerias() {
+  const hoje = L.dataLocal(), ativa = PA.pausaEm(estado.pausas, hoje), outras = PA.normalizarPausas(estado.pausas).filter((p) => p.ini !== ativa?.ini).reverse();
+  return [h('h2', { class: 'mais-sec' }, 'Férias'), h('div', { class: 'card', id: 'ferias' },
+    h('div', { class: 'nome' }, ativa ? PA.textoEmPausa(ativa) : 'Sem pausa agora'),
+    h('div', { class: 'mudo' }, ativa ? `Desde ${L.dataCompleta(ativa.ini)}. A sequência fica guardada.` : 'Nas semanas de pausa, a sequência não quebra.'),
+    ativa ? h('div', { class: 'acoes' }, h('button', { class: 'sec', id: 'voltar-agora', onclick: () => mudarPausas(PA.encerrarPausa(estado.pausas, hoje), 'Pausa encerrada.') }, 'Voltar agora'),
+      h('button', { class: 'sec', id: 'editar-pausa', onclick: () => abrirPausa(ativa) }, 'Editar')) : null,
+    outras.map((p) => h('div', { class: 'ferias-linha' }, h('span', { class: 'cresce' }, PA.textoPeriodo(p)), h('button', { class: 'sec mini', 'aria-label': `Editar a pausa ${PA.textoPeriodo(p)}`, onclick: () => abrirPausa(p) }, 'Editar'))),
+    h('button', { class: 'sec', id: 'marcar-pausa', style: 'width:100%;margin-top:12px', onclick: () => abrirPausa(null) }, ativa || outras.length ? 'Marcar outra pausa' : 'Marcar férias'))];
 }
 
 // ---------- Página Mais ----------
@@ -151,13 +186,14 @@ export function telaMais() {
     h('button', { class: 'sec mini', onclick: () => salvarBackup() }, 'Salvar backup')) : null;
   tela.append(h('h1', {}, 'Mais'), h('p', { class: 'sub' }, 'Nome, backup e ajustes'), avisoBackup,
     h('h2', { class: 'mais-sec' }, 'Trocar nome'), h('div', { class: 'card' }, h('div', { class: 'linha' }, campo, salvarNome)),
-    h('h2', { class: 'mais-sec' }, 'Backup'), h('div', { class: 'card' }, h('div', { class: 'mudo' }, 'Salva um arquivo com fichas, histórico, peso e nome. No iPhone, escolha "Salvar em Arquivos" (iCloud Drive). Importar substitui tudo.'),
+    h('h2', { class: 'mais-sec' }, 'Backup'), h('div', { class: 'card' }, h('div', { class: 'mudo' }, 'Salva um arquivo com fichas, histórico, férias, peso e nome. No iPhone, escolha "Salvar em Arquivos" (iCloud Drive). Importar substitui tudo.'),
       h('div', { class: 'mudo', id: 'ultimo-backup', style: 'margin-top:6px' }, ultimo && /^\d{4}-\d{2}-\d{2}$/.test(ultimo) ? `Último backup: ${L.dataCompleta(ultimo)}` : 'Você ainda não salvou nenhum backup.'),
       h('div', { class: 'acoes' }, h('button', { id: 'salvar-backup', onclick: () => salvarBackup() }, 'Salvar backup'), h('button', { class: 'sec', onclick: () => arq.click() }, 'Importar')), restaurarCopia, arq, msg),
     h('h2', { class: 'mais-sec' }, 'Seus dados'), h('div', { class: 'card' }, h('div', { class: 'mudo' }, 'Uma planilha com cada série do histórico (abre no Numbers e no Excel). Não leva nome nem peso corporal.'),
       h('div', { class: 'acoes' }, h('button', { class: 'sec', id: 'exportar-planilha', onclick: () => exportarPlanilha() }, 'Exportar histórico (planilha)')),
       h('div', { class: 'mudo', id: 'estado-copias', style: 'margin-top:14px' }, 'Cópias automáticas: verificando…'), h('button', { class: 'sec', id: 'ver-copias', style: 'width:100%;margin-top:10px', onclick: abrirCopias }, 'Ver cópias automáticas')),
     h('h2', { class: 'mais-sec' }, 'Meta semanal'), h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Treinos por semana (aparece em Hoje)'), meta),
+    ...blocoFerias(),
     h('h2', { class: 'mais-sec' }, 'Som e vibração'), h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Avisar o fim do descanso com bipe e vibração'), chave),
     h('h2', { class: 'mais-sec' }, 'Tela'), h('a', { class: 'card linha', id: 'abrir-aparencia', href: '#/aparencia' }, h('div', { class: 'cresce' }, h('div', { class: 'nome' }, 'Aparência e conforto'), h('div', { class: 'mudo' }, 'Tema, cor e outros ajustes')), ico('seta')),
     h('div', { class: 'card linha' }, h('div', { class: 'cresce mudo' }, 'Manter a tela acesa durante o treino'), chaveTela),

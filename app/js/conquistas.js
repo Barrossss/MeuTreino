@@ -1,6 +1,7 @@
 // Sprint 16: sequência de semanas batendo a meta e conquistas.
 // Tudo é calculado a partir do histórico (nada é gravado): apagar ou editar um treino pode fazer uma conquista deixar de valer.
 import { diaNum, lerMeta, volumeTotal, recordesPorTreino, valorDoRegistro, formatarVolume, dataCompleta } from './logica.js';
+import { semanaTemPausa, soPausaEntre } from './pausas.js';
 
 const mod = (a, b) => ((a % b) + b) % b;
 const segundaDe = (n) => n - mod(n + 3, 7); // semana = segunda a domingo (mesmo critério do resto do app)
@@ -23,12 +24,12 @@ export function semanasQueBateram(historico, meta) {
   return [...por.entries()].filter(([, dias]) => dias.size >= m).map(([seg, dias]) => ({ seg, data: [...dias].sort()[m - 1] })).sort((a, b) => a.seg - b.seg);
 }
 
-/** Maior sequência de semanas seguidas já batendo a meta, e a data em que cada tamanho foi alcançado. */
-function sequenciasHistoricas(historico, meta) {
+/** Maior sequência de semanas seguidas já batendo a meta, e a data em que cada tamanho foi alcançado. Semanas de férias no meio não quebram. */
+function sequenciasHistoricas(historico, meta, pausas) {
   const semanas = semanasQueBateram(historico, meta), datas = []; // datas[n-1] = data em que a sequência chegou a n
   let corrida = 0, maior = 0, ant = null;
   for (const s of semanas) {
-    corrida = ant !== null && s.seg === ant + 7 ? corrida + 1 : 1; ant = s.seg;
+    corrida = ant !== null && soPausaEntre(pausas, ant, s.seg) ? corrida + 1 : 1; ant = s.seg;
     maior = Math.max(maior, corrida);
     if (!datas[corrida - 1] || s.data < datas[corrida - 1]) datas[corrida - 1] = s.data;
   }
@@ -38,13 +39,17 @@ function sequenciasHistoricas(historico, meta) {
 /**
  * Semanas seguidas batendo a meta até `hojeIso`. A semana de hoje entra assim que bate a meta;
  * se ainda não bateu, ela não zera a sequência (a conta parte da semana passada).
+ * Semana com pausa (férias) que não bateu a meta não quebra nem soma.
  */
-export function sequenciaMeta(historico, hojeIso, meta) {
-  const set = new Set(semanasQueBateram(historico.filter((r) => r.data <= hojeIso), meta).map((s) => s.seg));
+export function sequenciaMeta(historico, hojeIso, meta, pausas = []) {
+  const set = new Set(semanasQueBateram(historico.filter((r) => r.data <= hojeIso), meta).map((s) => s.seg)), primeira = Math.min(...set);
   let seg = segundaDe(diaNum(hojeIso));
   if (!set.has(seg)) seg -= 7;
   let n = 0;
-  while (set.has(seg)) { n++; seg -= 7; }
+  for (; seg >= primeira; seg -= 7) {
+    if (set.has(seg)) n++;
+    else if (!semanaTemPausa(pausas, seg)) break;
+  }
   return n;
 }
 
@@ -75,7 +80,7 @@ export const ICONES_CONQUISTA = {
 };
 
 /** Fatos do histórico usados pelas conquistas (um passo só, em ordem do tempo). */
-function fatos(historico, { meta, diasFicha = 0, idsFicha = null } = {}) {
+function fatos(historico, { meta, diasFicha = 0, idsFicha = null, pausas = [] } = {}) {
   const lista = cronologico(historico);
   // treinos feitos e volume acumulado: data em que cada marca foi cruzada
   const dataTreino = {}, dataVolume = {}, dataRecorde = {};
@@ -118,7 +123,7 @@ function fatos(historico, { meta, diasFicha = 0, idsFicha = null } = {}) {
     melhorRazao = Math.max(melhorRazao, razao);
     if (razao >= 2 && (!dataDobro || r.data < dataDobro)) { dataDobro = r.data; exDobro = e.nome; }
   }
-  const seq = sequenciasHistoricas(historico, meta);
+  const seq = sequenciasHistoricas(historico, meta, pausas);
   return { nTreinos: nT, volume: vol, nRecordes: nR, dataTreino, dataVolume, dataRecorde, seq, melhorDias, dataTresDias, melhorFicha, dataFichaCompleta, melhorRazao, dataDobro, exDobro };
 }
 
@@ -164,7 +169,7 @@ export function conquistasNovas(antes, depois, ctx = {}) {
 /** Contexto das conquistas a partir do estado do app. */
 export function contextoConquistas(estado) {
   const treinos = estado?.treinos || [];
-  return { meta: estado?.config?.metaSemanal, diasFicha: treinos.length, idsFicha: new Set(treinos.map((t) => t.id)) };
+  return { meta: estado?.config?.metaSemanal, diasFicha: treinos.length, idsFicha: new Set(treinos.map((t) => t.id)), pausas: estado?.pausas };
 }
 
 /** Resumo para a lista: quantas já foram ganhas. */
