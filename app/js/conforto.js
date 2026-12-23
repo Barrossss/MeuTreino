@@ -1,6 +1,8 @@
 // Preferências de conforto: ficam só neste aparelho, numa chave separada. Não fazem parte dos treinos, da ficha nem do backup.
 export const CHAVE_CONFORTO = 'meutreino:conforto';
-export const TEMAS = [['escuro', 'Escuro'], ['claro', 'Claro'], ['auto', 'Igual ao celular']];
+export const TEMAS = [['escuro', 'Escuro'], ['claro', 'Claro'], ['auto', 'Igual ao celular'], ['horario', 'Claro de dia']];
+/** Tema por horário: claro da primeira hora até a última, sem incluir a última. */
+export const DIA_CLARO = [6, 18];
 /** Cor de destaque: no escuro, clara com texto preto em cima; no claro, escura com texto branco. A primeira é a do app. */
 export const CORES = [['laranja', 'Laranja', '#F79443', '#B0520C'], ['azul', 'Azul', '#6FB1FF', '#1B5AAE'], ['verde', 'Verde', '#5FD08A', '#1B6E3E'], ['rosa', 'Rosa', '#FF8FB8', '#AD2860'], ['roxo', 'Roxo', '#B79BFF', '#6440BF'], ['dourado', 'Dourado', '#F0C64A', '#7A5A00']];
 export const corDoTema = (cor, tema) => (CORES.find(([v]) => v === cor) || CORES[0])[tema === 'claro' ? 3 : 2];
@@ -24,7 +26,7 @@ export function lerConforto(texto) {
   return Object.fromEntries(Object.entries(CAMPOS).map(([k, vs]) => [k, vs.includes(o?.[k]) ? o[k] : vs[0]]));
 }
 /** O tema que vale agora: 'claro' ou 'escuro'. */
-export const temaEfetivo = (tema, celularClaro) => (tema === 'claro' || (tema === 'auto' && celularClaro) ? 'claro' : 'escuro');
+export const temaEfetivo = (tema, celularClaro, hora = new Date().getHours()) => (tema === 'claro' || (tema === 'auto' && celularClaro) || (tema === 'horario' && hora >= DIA_CLARO[0] && hora < DIA_CLARO[1]) ? 'claro' : 'escuro');
 
 /** Contraste entre duas cores #RRGGBB (1 a 21), pela regra de acessibilidade. */
 export function contraste(a, b) {

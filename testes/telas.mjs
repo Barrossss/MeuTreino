@@ -1973,6 +1973,15 @@ await passo('Escolher o mês direto: no resumo do histórico e no calendário, c
   await seed([registro('a1', mes(0))]); await recarregar(); await pagina('#/calendario'); await ate('document.querySelector(".cal .cal-mes")', 'calendário'); if (await js('!!document.querySelector(".cal-escolher")')) throw new Error('com um mês só, não há o que escolher');
 });
 
+await passo('Aparência: tema por horário (claro de dia, escuro à noite) troca sozinho com o app aberto', async () => {
+  await seed([]); const { identifier } = await P('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__hora = 12; Date.prototype.getHours = function () { return window.__hora; };' });
+  try {
+    await recarregar(); await pagina('#/aparencia'); await tocar('[data-opcao="tema:horario"]'); const tema = () => js('document.documentElement.dataset.tema'); if (await tema() !== 'claro') throw new Error('ao meio-dia devia ser claro'); await esperar(300); await foto('c29-tema-horario');
+    await js('window.__hora = 20; document.dispatchEvent(new Event("visibilitychange")); 0'); if (await tema() !== 'escuro') throw new Error('às 20h devia ser escuro');
+    await js('window.__hora = 6; document.dispatchEvent(new Event("visibilitychange")); 0'); if (await tema() !== 'claro') throw new Error('às 6h devia ser claro');
+  } finally { await P('Page.removeScriptToEvaluateOnNewDocument', { identifier }); await js("localStorage.removeItem('meutreino:conforto'); 0"); await recarregar(); }
+});
+
 await passo('Nenhum botão ou cartão colado em outro (mínimo de 8 px entre eles, em todas as telas visitadas)', async () => {
   if (colados.size) throw new Error(colados.size + ' par(es):\n         ' + [...colados].map(([t, onde]) => t + ' — ' + onde).join('\n         '));
 });

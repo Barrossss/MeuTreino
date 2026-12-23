@@ -118,6 +118,9 @@ function aplicarConforto() {
 }
 export function mudarConforto(campo, valor) { conforto = { ...conforto, [campo]: valor }; try { localStorage.setItem(CHAVE_CONFORTO, JSON.stringify(conforto)); } catch { /* sem espaço: vale até fechar */ } aplicarConforto(); }
 celularClaro.addEventListener('change', aplicarConforto);
+// tema por horário: troca sozinho com o app aberto e ao voltar para ele
+const conferirHorario = () => { if (conforto.tema === 'horario' && document.documentElement.dataset.tema !== temaEfetivo('horario')) aplicarConforto(); };
+setInterval(conferirHorario, 60000); document.addEventListener('visibilitychange', conferirHorario);
 aplicarConforto();
 
 // ---------- armazenamento ----------

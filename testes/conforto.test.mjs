@@ -15,3 +15,9 @@ test('tamanho do texto', () => { assert.equal(C.fatorDaLetra('normal'), 1); asse
 test('sons do descanso: cada um tem notas válidas e o padrão é o bipe de sempre', () => { for (const [s] of C.SONS) for (const [f, ini, dur] of C.notasDoSom(s)) assert.ok(f > 200 && f < 2000 && ini >= 0 && dur > 0 && dur <= 1); assert.deepEqual(C.notasDoSom('x'), [[880, 0, 0.3, 'sine']]); assert.equal(C.ganhoDoVolume('normal'), 0.15); assert.equal(C.lerConforto('{}').contagem, 'nao'); });
 import * as T from '../app/js/treino.js';
 test('hora prevista para acabar: de 5 em 5 minutos; some se já passou ou se não há previsão', () => { const i = new Date(2026, 11, 23, 18, 2); assert.equal(T.textoTermino(i.toISOString(), 50, i), 'Termina por volta das 18:50'); assert.equal(T.textoTermino(i.toISOString(), 50, new Date(2026, 11, 23, 19, 30)), ''); assert.equal(T.textoTermino(i.toISOString(), null, i), ''); assert.equal(T.textoTermino(undefined, 50, i), ''); });
+
+test('tema por horário: claro das 6h às 18h, escuro à noite, e não depende do celular', () => {
+  for (const h of [6, 12, 17]) assert.equal(C.temaEfetivo('horario', false, h), 'claro');
+  for (const h of [0, 5, 18, 23]) assert.equal(C.temaEfetivo('horario', true, h), 'escuro');
+  assert.equal(C.temaEfetivo('escuro', true, 12), 'escuro'); assert.equal(C.lerConforto('{"tema":"horario"}').tema, 'horario');
+});
