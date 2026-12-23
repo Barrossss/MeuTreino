@@ -1563,6 +1563,12 @@ await passo('Carga com − e +: 1 kg por toque, começa da última vez, não pas
   await definirSelect('#carga', 0); await tocar('[aria-label="1 kg a menos"]'); if (await v() !== '0') throw new Error('abaixo de zero'); await parado(); await foto('c-carga'); await tamanhoTela(375, 667); await esperar(200); const c = await js('(() => { const s = document.querySelector("#carga"); return s.scrollWidth <= s.clientWidth + 2 && document.querySelector("[aria-label=\\"1 kg a mais\\"]").getBoundingClientRect().right <= document.querySelector("#desc").getBoundingClientRect().left - 7; })()'); await tamanhoTela(430, 932); if (!c) throw new Error('não cabe em 375 px');
 });
 
+await passo('Deslizar na animação troca de exercício; arrastar pouco ou na vertical não troca', async () => {
+  await seed([]); await recarregar(); await pagina('#/dia/dia-1'); await ate(tem('button', 'Concluir treino'), 'dia'); await tocar('a.ex-link'); await ate('document.querySelector(".deslizavel")', 'exercício'); const h0 = await js('location.hash'), nomes = (await estadoLS()).treinos[0].exercicios.map((x) => x.nome);
+  const arrasta = async (dx, dy) => { await parado(); const c = await js('(() => { const r = document.querySelector(".deslizavel").getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()'); await P('Input.dispatchMouseEvent', { type: 'mousePressed', x: c.x, y: c.y, button: 'left', clickCount: 1 }); await P('Input.dispatchMouseEvent', { type: 'mouseMoved', x: c.x + dx, y: c.y + dy, button: 'left' }); await P('Input.dispatchMouseEvent', { type: 'mouseReleased', x: c.x + dx, y: c.y + dy, button: 'left', clickCount: 1 }); await esperar(300); };
+  await arrasta(-30, 0); await arrasta(-70, 160); if (await js('location.hash') !== h0) throw new Error('trocou sem querer'); await arrasta(120, 0); if (await js('location.hash') !== h0) throw new Error('não há anterior ao primeiro'); await arrasta(-140, 10); await ate(tem('h1', nomes[1]), 'próximo'); await arrasta(140, -10); await ate(tem('h1', nomes[0]), 'anterior');
+});
+
 await passo('Nenhum confirm()/alert() nativo no app', async () => {
   const src = fs.readdirSync(new URL('../app/js/', import.meta.url)).map((f) => fs.readFileSync(new URL('../app/js/' + f, import.meta.url), 'utf8')).join('\n').split('\n').filter((l) => !l.trim().startsWith('//'));
   const achou = src.filter((l) => /(^|[^.\w])(confirm|alert|prompt)\s*\(|window\.(confirm|alert|prompt)\b/.test(l.replace(/\/\/.*$/, '')));

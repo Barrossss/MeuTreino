@@ -5,6 +5,7 @@ Conforto: preferências só deste aparelho, fora dos treinos, da ficha e do back
 - Tema claro, escuro ou igual ao celular, em Mais > Aparência e conforto. O padrão continua o escuro.
 - Cor de destaque: laranja (padrão), azul, verde, rosa, roxo ou dourado. A imagem de compartilhar continua laranja.
 - Tamanho do texto: normal, grande ou maior, somado ao do celular.
+- Deslizar na animação passa para o exercício anterior ou o próximo.
 - Botões − e + ao lado da carga na tela do exercício: 1 kg por toque.
 - Som do fim do descanso (bipe, dois bipes ou sino), volume e contagem em 3, 2, 1. O padrão continua um bipe no fim.
 

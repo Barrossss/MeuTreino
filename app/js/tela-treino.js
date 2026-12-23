@@ -287,6 +287,18 @@ export function painelCronometro(e) {
       h('button', { id: 'cron-botao', class: 'cron-botao', type: 'button', onclick: cronAlternar }, ico('play'), 'Iniciar')));
 }
 
+/** Deslizar o dedo na animação passa para o exercício anterior ou o próximo (os mesmos botões do alto). */
+function deslizavel(quadro) {
+  let x0 = null, y0 = 0; quadro.classList.add('deslizavel');
+  quadro.addEventListener('pointerdown', (ev) => { x0 = ev.clientX; y0 = ev.clientY; });
+  quadro.addEventListener('pointercancel', () => { x0 = null; });
+  quadro.addEventListener('pointerup', (ev) => {
+    if (x0 === null) return; const dx = ev.clientX - x0, dy = ev.clientY - y0; x0 = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    tela.querySelector(`a[aria-label="${dx < 0 ? 'Próximo exercício' : 'Exercício anterior'}"]`)?.click();
+  });
+  return quadro;
+}
 export function telaExercicio(r) {
   limparSessaoVelha();
   const s = estado.sessao;
@@ -360,7 +372,7 @@ export function telaExercicio(r) {
         tecnicas?.[e.anim] ? h('button', { class: 'sec como-fazer', onclick: () => abrirTecnica(e) }, ico('ajuda'), 'Como fazer?') : null)),
     ultima ? h('div', { class: 'ex-ultima' }, h('span', { class: 'mudo' }, `Última vez: ${L.dataCurta(ultima.data)} · ${ultima.tipo === 'tempo' ? L.formatarValor(ultima.tempo, 'tempo') : ultima.series ? L.resumoSeries(ultima.series) : L.formatarCarga(ultima.carga)} · ${ultima.seriesFeitas}/${ultima.seriesTotal}`),
       sug !== null ? h('button', { class: 'sec sugestao', onclick: (ev) => { campoCarga.value = String(sug); campoCarga.dispatchEvent(new Event('change')); ev.currentTarget.remove(); } }, `Que tal ${L.numeroParaCampo(sug)} kg hoje? (+${L.numeroParaCampo(Math.round((sug - ultima.carga) * 100) / 100)} kg)`) : null) : null,
-    quadroAnimacao(e.anim),
+    deslizavel(quadroAnimacao(e.anim)),
     painelCron,
     h('div', { class: 'ex-campos' + (tempo ? ' so-descanso' : '') },
       tempo ? null : h('div', {}, h('div', { class: 'rotulo-carga' }, h('label', { for: 'carga' }, 'Carga (kg)'),
