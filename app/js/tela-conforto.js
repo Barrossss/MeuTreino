@@ -1,6 +1,6 @@
 // Telas do MeuTreino: aparência e conforto (#/aparencia). As preferências não mexem nos treinos.
-import { CORES, LETRAS, TEMAS, corDoTema } from './conforto.js';
-import { conforto, h, ico, mudarConforto, redesenhar, tela } from './app.js';
+import { CONTAGEM, CORES, LETRAS, SONS, TEMAS, VOLUMES, corDoTema } from './conforto.js';
+import { audio, bip, conforto, estado, h, ico, mudarConforto, redesenhar, tela } from './app.js';
 
 /** Um grupo de opções em pílulas: toca e já vale. */
 function opcoes(titulo, campo, lista, explica = null) {
@@ -11,5 +11,7 @@ export function telaAparencia() {
   tela.append(h('div', { class: 'topo' }, h('a', { class: 'btn sec mini', href: '#/mais' }, ico('voltar'), 'Mais')), h('h1', {}, 'Aparência e conforto'), h('p', { class: 'sub' }, 'Vale só neste aparelho. Não muda os seus treinos.'),
     ...opcoes('Tema', 'tema', TEMAS),
     ...opcoes('Cor de destaque', 'cor', CORES.map(([v, t]) => [v, [h('i', { class: 'amostra-cor', style: `background:${corDoTema(v, document.documentElement.dataset.tema)}`, 'aria-hidden': 'true' }), t]])),
-    ...opcoes('Tamanho do texto', 'letra', LETRAS, 'Se você já aumentou a letra no celular, o app soma os dois.'));
+    ...opcoes('Tamanho do texto', 'letra', LETRAS, 'Se você já aumentou a letra no celular, o app soma os dois.'),
+    ...opcoes('Som do fim do descanso', 'som', SONS), ...opcoes('Volume', 'volume', VOLUMES), ...opcoes('Fim do descanso', 'contagem', CONTAGEM, estado.config.som ? null : 'O som está desligado em Mais.'),
+    h('button', { class: 'sec grande', id: 'ouvir-som', onclick: () => { audio(); bip(); } }, 'Ouvir'));
 }

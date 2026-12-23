@@ -1552,6 +1552,11 @@ await passo('Tamanho do texto: aumenta, lembra, e nada vaza na largura nem em 37
   await tamanhoTela(430, 932); await js("localStorage.removeItem('meutreino:conforto'); 0"); await recarregar(); if (await px() !== p0) throw new Error('não voltou ao normal');
 });
 
+await passo('Som do descanso: contagem em 3, 2, 1 quando ligada, e o som escolhido no fim', async () => {
+  await conforto({ contagem: 'sim', som: 'duplo' }); await seed([], 'e.treinos[0].exercicios[0].descanso = 4;'); await recarregar(); await js("window.__freq = []; const cria = AudioContext.prototype.createOscillator; AudioContext.prototype.createOscillator = function () { const o = cria.call(this); const st = o.start.bind(o); o.start = (t) => { window.__freq.push(o.frequency.value); st(t); }; return o; }; 0");
+  await pagina('#/dia/dia-1'); await ate(tem('button', 'Concluir treino'), 'dia'); await tocar('a.ex-link'); await ate('document.querySelector("#ajustar-series")', 'exercício'); await tocar('.serie'); await ate('window.__freq.length >= 5', 'contagem e fim', 9000); const f = await js('window.__freq.map(Math.round).join()'); if (f !== '660,660,660,880,880') throw new Error('sons: ' + f); await js("localStorage.removeItem('meutreino:conforto'); 0"); await recarregar();
+});
+
 await passo('Nenhum confirm()/alert() nativo no app', async () => {
   const src = fs.readdirSync(new URL('../app/js/', import.meta.url)).map((f) => fs.readFileSync(new URL('../app/js/' + f, import.meta.url), 'utf8')).join('\n').split('\n').filter((l) => !l.trim().startsWith('//'));
   const achou = src.filter((l) => /(^|[^.\w])(confirm|alert|prompt)\s*\(|window\.(confirm|alert|prompt)\b/.test(l.replace(/\/\/.*$/, '')));

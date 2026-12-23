@@ -5,6 +5,7 @@ Conforto: preferências só deste aparelho, fora dos treinos, da ficha e do back
 - Tema claro, escuro ou igual ao celular, em Mais > Aparência e conforto. O padrão continua o escuro.
 - Cor de destaque: laranja (padrão), azul, verde, rosa, roxo ou dourado. A imagem de compartilhar continua laranja.
 - Tamanho do texto: normal, grande ou maior, somado ao do celular.
+- Som do fim do descanso (bipe, dois bipes ou sino), volume e contagem em 3, 2, 1. O padrão continua um bipe no fim.
 
 ## 0.26.0 - 2026-12-23
 - Quem usa pelo navegador do celular, sem instalar, vê em Hoje como instalar (iPhone, Android ou navegador de dentro de outro app), com o motivo: o celular pode apagar os dados. Some quando instalado e dá para dispensar por 7 dias.

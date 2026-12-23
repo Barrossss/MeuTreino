@@ -12,7 +12,7 @@ import { cartaoInstalar, telaAjuda } from './tela-inicio.js';
 import { abrirNovidades, confirmarFolha, definirBiblioteca, definirGruposMusc, definirTecnicas, fecharFolha, gruposMusc, importarArquivo, lembreteAtual, salvarBackup, telaMais } from './tela-mais.js';
 import { PAGINA_HISTORICO, definirBuscaHistorico, definirQuantosHistorico, telaConquistas, telaProgresso, telaRecordes } from './tela-progresso.js';
 import { pararTempoTotal, telaDia, telaExercicio, telaResumo } from './tela-treino.js';
-import { CHAVE_CONFORTO, corDoTema, fatorDaLetra, lerConforto, temaEfetivo, tripla } from './conforto.js';
+import { CHAVE_CONFORTO, corDoTema, fatorDaLetra, ganhoDoVolume, lerConforto, notasDoSom, temaEfetivo, tripla } from './conforto.js';
 import { telaAparencia } from './tela-conforto.js';
 
 // para os outros módulos trocarem o valor (eles só enxergam a variável)
@@ -206,13 +206,23 @@ let audioCtx = null;
 export function audio() {
   try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch { /* sem áudio */ }
 }
-export function bip() {
+/** Toca o som escolhido em Aparência e conforto. `notas` serve para o tique da contagem. */
+export function bip(notas = notasDoSom(conforto.som)) {
   if (!estado.config.som) return;
   try {
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.connect(g); g.connect(audioCtx.destination); o.frequency.value = 880; g.gain.value = 0.15;
-    o.start(); o.stop(audioCtx.currentTime + 0.3);
+    const ganho = ganhoDoVolume(conforto.volume), t0 = audioCtx.currentTime;
+    for (const [freq, ini, dur, onda] of notas) {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = onda; o.frequency.value = freq; o.connect(g); g.connect(audioCtx.destination);
+      g.gain.setValueAtTime(ganho, t0 + ini); g.gain.exponentialRampToValueAtTime(0.001, t0 + ini + dur); o.start(t0 + ini); o.stop(t0 + ini + dur + 0.02);
+    }
   } catch { /* sem áudio */ }
+}
+let ultimoTique = null;
+/** Tique em 3, 2 e 1 segundos do fim do descanso, se a pessoa ligou. */
+export function contarFim(resta) {
+  if (conforto.contagem !== 'sim' || resta > 3 || resta < 1) { if (resta > 3) ultimoTique = null; return; }
+  if (ultimoTique === resta) return;
+  ultimoTique = resta; bip([[660, 0, 0.09, 'sine']]);
 }
 export const RAIO_ANEL = 46, CIRC_ANEL = 2 * Math.PI * RAIO_ANEL;
 export function iniciarDescanso(segundos) {
@@ -243,6 +253,7 @@ export function tickDescanso() {
   if (desc && document.body.classList.contains('guiado')) { tickGuiado(); return; }
   if (!desc) { el.classList.remove('aberto'); el.dataset.modo = ''; return; }
   const resta = Math.ceil((desc.fim - Date.now()) / 1000);
+  contarFim(resta);
   if (resta <= 0) {
     if (!desc.avisou) { desc.avisou = true; if (estado.config.som) navigator.vibrate?.([300, 150, 300, 150, 300]); bip(); }
     if (el.dataset.modo !== 'fim') {

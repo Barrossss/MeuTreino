@@ -12,3 +12,4 @@ test('cores de destaque: legíveis como texto no fundo e nos cartões, e com o t
   assert.equal(C.corDoTema('azul', 'claro'), '#1B5AAE'); assert.equal(C.corDoTema('nada', 'escuro'), '#F79443'); assert.equal(C.tripla('#F79443'), '247 148 67'); assert.equal(C.lerConforto('{"cor":"rosa"}').cor, 'rosa');
 });
 test('tamanho do texto', () => { assert.equal(C.fatorDaLetra('normal'), 1); assert.ok(C.fatorDaLetra('maior') > C.fatorDaLetra('grande')); assert.equal(C.fatorDaLetra('x'), 1); assert.equal(C.lerConforto('{"letra":"maior"}').letra, 'maior'); });
+test('sons do descanso: cada um tem notas válidas e o padrão é o bipe de sempre', () => { for (const [s] of C.SONS) for (const [f, ini, dur] of C.notasDoSom(s)) assert.ok(f > 200 && f < 2000 && ini >= 0 && dur > 0 && dur <= 1); assert.deepEqual(C.notasDoSom('x'), [[880, 0, 0.3, 'sine']]); assert.equal(C.ganhoDoVolume('normal'), 0.15); assert.equal(C.lerConforto('{}').contagem, 'nao'); });

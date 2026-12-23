@@ -4,6 +4,7 @@ export const NOVIDADES = [
     'Aparência e conforto, em Mais: tema claro, escuro ou igual ao celular.',
     'Escolha a cor de destaque do app.',
     'Tamanho do texto: normal, grande ou maior.',
+    'Som do descanso: três sons, três volumes e contagem em 3, 2, 1.',
   ] },
   { versao: '0.26.0', itens: [
     'Ajuda dentro do app, em Mais, com busca.',

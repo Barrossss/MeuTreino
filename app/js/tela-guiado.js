@@ -1,7 +1,7 @@
 // Telas do MeuTreino: treino guiado. Usa a base que fica em app.js (estado, desenho, navegação).
 import * as G from './guiado.js';
 import * as L from './logica.js';
-import { CIRC_ANEL, RAIO_ANEL, abrirSessao, ajustarDescanso, audio, avisar, barra, bip, definirDesc, desc, desenhar, estado, folha, h, ico, irSemHistorico, salvar, tela, textoTempo } from './app.js';
+import { CIRC_ANEL, RAIO_ANEL, abrirSessao, ajustarDescanso, audio, avisar, barra, bip, contarFim, definirDesc, desc, desenhar, estado, folha, h, ico, irSemHistorico, salvar, tela, textoTempo } from './app.js';
 import { seletorCarga } from './tela-editar.js';
 import { miniaturaAnim } from './tela-fichas.js';
 import { abrirTecnica, tecnicas } from './tela-mais.js';
@@ -75,6 +75,7 @@ function telaDescansoGuiado(passo, s) {
 export function tickGuiado() {
   if (!desc) return;
   const resta = Math.ceil((desc.fim - Date.now()) / 1000);
+  contarFim(resta);
   if (resta <= 0) {
     if (!desc.avisou) { desc.avisou = true; if (estado.config.som) navigator.vibrate?.([300, 150, 300]); bip(); }
     if (folha.classList.contains('aberta')) return; // com uma folha aberta, espera ela fechar para passar à próxima série
