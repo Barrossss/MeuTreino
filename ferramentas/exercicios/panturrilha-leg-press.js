@@ -28,7 +28,7 @@ export function criarCena({ masc = false } = {}) {
     titulo: 'Panturrilha no leg press',
     musculos: [],
     ...(masc ? { personagem: personagemMasc } : {}),
-    camera: { pos: [3.5, 1.95, -0.5], alvo: [0, 0.88, 0.14], fov: 35 },
+    camera: { pos: [3.5, 1.95, -0.46], alvo: [0, 0.87, 0.18], fov: 36.3 },
     async montar(b) {
       const { scene, wp, aim, medidas } = b;
       window.DBG = { b, THREE };                  // usado só nas conferências
