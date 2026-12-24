@@ -2082,6 +2082,13 @@ await passo('Fim do descanso: diz há quanto tempo acabou e "+30 s" dá mais tem
   if (JSON.parse(await js("localStorage.getItem('meutreino:descanso')") || 'null') === null) throw new Error('o descanso novo não ficou guardado'); await tocar('#descanso .pular'); await tocar('#descanso .pular'); await ate('!document.querySelector("#descanso.aberto")', 'fechou');
 });
 
+await passo('Descanso contando: segurar +15 s continua somando; um toque soma só 15', async () => {
+  await comecarDia1('e.treinos[0].exercicios.forEach((x) => { x.series = 3; x.aquecimento = 0; x.descanso = 60; }); e.config.som = false;'); await tocar('.ex-link'); await tocar('.series:not(.aquec) .serie'); await ate('document.querySelector("#descanso.aberto .tempo b")', 'descanso');
+  const fim = () => js("JSON.parse(localStorage.getItem('meutreino:descanso')).fim"), f0 = await fim(); await tocar('[aria-label="Mais 15 segundos"]'); const f1 = await fim(); if (Math.round((f1 - f0) / 1000) !== 15) throw new Error('um toque somou ' + (f1 - f0));
+  await js('(() => { const b = document.querySelector("[aria-label=\\"Mais 15 segundos\\"]"); b.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 })); return 0; })()'); await esperar(900); await js('(() => { const b = document.querySelector("[aria-label=\\"Mais 15 segundos\\"]"); b.dispatchEvent(new PointerEvent("pointerup", { bubbles: true })); b.click(); return 0; })()');
+  const s = Math.round((await fim() - f1) / 1000); if (s < 45 || s % 15) throw new Error('segurar somou ' + s + ' s'); await tocar('#descanso .pular'); await tocar('#descanso .pular');
+});
+
 await passo('Nenhum botão ou cartão colado em outro (mínimo de 8 px entre eles, em todas as telas visitadas)', async () => {
   if (colados.size) throw new Error(colados.size + ' par(es):\n         ' + [...colados].map(([t, onde]) => t + ' — ' + onde).join('\n         '));
 });

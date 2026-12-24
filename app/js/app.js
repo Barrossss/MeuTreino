@@ -18,6 +18,7 @@ import { PAGINA_HISTORICO, definirBuscaHistorico, definirQuantosHistorico, telaC
 import { aSeguirDoDescanso, atalhoDaProximaSerie, pararTempoTotal, telaDia, telaExercicio, telaResumo } from './tela-treino.js';
 import { CHAVE_CONFORTO, corDoTema, fatorDaLetra, ganhoDoVolume, lerConforto, notasDoSom, temaEfetivo, tripla } from './conforto.js';
 import { telaAparencia } from './tela-conforto.js';
+import { repetirAoSegurar } from './segurar.js';
 
 // para os outros módulos trocarem o valor (eles só enxergam a variável)
 export function definirEstado(v) { estado = v; }
@@ -299,8 +300,8 @@ export function tickDescanso() {
         h('button', { class: 'desc-ampliar', type: 'button', onclick: () => mudarTamanhoDoDescanso(!descGrande) }, ico('ampliar'))),
       seguir(),
       h('div', { class: 'desc-botoes' },
-        h('div', { class: 'acoes' }, h('button', { class: 'mini', 'aria-label': 'Menos 15 segundos', onclick: () => ajustarDescanso(-15000) }, '−15\u00a0s'),
-          h('button', { class: 'mini', 'aria-label': 'Mais 15 segundos', onclick: () => ajustarDescanso(15000) }, '+15\u00a0s')),
+        h('div', { class: 'acoes' }, repetirAoSegurar(h('button', { class: 'mini', 'aria-label': 'Menos 15 segundos' }, '−15\u00a0s'), () => ajustarDescanso(-15000)),
+          repetirAoSegurar(h('button', { class: 'mini', 'aria-label': 'Mais 15 segundos' }, '+15\u00a0s'), () => ajustarDescanso(15000))),
         h('button', { class: 'pular', onclick: pedirPular }, 'Pular'), h('span', { class: 'so-leitor', role: 'status' })));
   }
   el.classList.toggle('grande', grande); el.querySelector('.desc-ampliar').setAttribute('aria-label', grande ? 'Diminuir a contagem' : 'Ver a contagem em tela cheia');
