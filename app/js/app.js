@@ -15,7 +15,7 @@ import { telaGuiado, tickGuiado } from './tela-guiado.js';
 import { cartaoInstalar, telaAjuda } from './tela-inicio.js';
 import { abrirNovidades, confirmarFolha, definirBiblioteca, definirGruposMusc, definirTecnicas, fecharFolha, gruposMusc, importarArquivo, lembreteAtual, salvarBackup, telaMais } from './tela-mais.js';
 import { PAGINA_HISTORICO, definirBuscaHistorico, definirQuantosHistorico, telaConquistas, telaProgresso, telaRecordes } from './tela-progresso.js';
-import { aSeguirDoDescanso, atalhoDaProximaSerie, pararTempoTotal, telaDia, telaExercicio, telaResumo } from './tela-treino.js';
+import { aSeguirDoDescanso, atalhoDaProximaSerie, concluir, pararTempoTotal, telaDia, telaExercicio, telaResumo } from './tela-treino.js';
 import { CHAVE_CONFORTO, corDoTema, fatorDaLetra, ganhoDoVolume, lerConforto, notasDoSom, temaEfetivo, tripla } from './conforto.js';
 import { telaAparencia } from './tela-conforto.js';
 import { repetirAoSegurar } from './segurar.js';
@@ -479,11 +479,13 @@ function telaInicio() {
   const s = estado.sessao;
   const andamento = s && L.sessaoTemMarcas(s) ? { id: s.treinoId, p: L.progresso(s) } : null;
   if (andamento) {
-    const t = L.acharTreino(estado, andamento.id), p = andamento.p;
+    const t = L.acharTreino(estado, andamento.id), p = andamento.p, velho = s.data !== L.dataLocal(); // ficou aberto de outro dia: o registro sai no dia em que foi feito
+    const ontem = L.dataLocal(new Date(Date.now() - 864e5)) === s.data, quando = ontem ? 'de ontem' : 'de ' + dataBonita(s.data).replace(/\/\d{4}$/, '');
     tela.append(h('a', { class: 'card destaque continuar', href: '#/dia/' + encodeURIComponent(t.id) },
-      h('div', { class: 'cresce' }, h('div', { class: 'etiqueta' }, 'Continuar treino'), h('div', { class: 'nome grande-nome' }, t.nome),
+      h('div', { class: 'cresce' }, h('div', { class: 'etiqueta' }, velho ? `Treino ${quando} não concluído` : 'Continuar treino'), h('div', { class: 'nome grande-nome' }, t.nome),
         h('div', { class: 'mudo' }, `${p.feitas} de ${p.total} séries feitas`), barra(p.feitas, p.total)), ico('seta')));
-    const direto = atalhoDaProximaSerie(); if (direto) tela.append(h('a', { class: 'btn sec grande', id: 'proxima-serie', href: direto.href, 'aria-label': `Ir para a próxima série: ${direto.texto}` }, ico('play'), h('span', { class: 'corta' }, direto.texto)));
+    if (velho) tela.append(h('button', { class: 'grande', id: 'concluir-velho', style: 'margin:0 0 12px', onclick: concluir }, ico('check'), `Concluir o treino ${quando}`));
+    const direto = velho ? null : atalhoDaProximaSerie(); if (direto) tela.append(h('a', { class: 'btn sec grande', id: 'proxima-serie', href: direto.href, 'aria-label': `Ir para a próxima série: ${direto.texto}` }, ico('play'), h('span', { class: 'corta' }, direto.texto)));
   }
   const rec = L.recomendadoId(estado);
   if (!rec) tela.append(h('div', { class: 'descanso-aviso' }, ico('lua'), h('span', {}, 'Hoje é dia de descanso. Se quiser, treine mesmo assim:')));

@@ -2028,7 +2028,7 @@ await passo('Exercício terminado: o botão principal leva ao próximo que falta
   const nomes = (await estadoLS()).treinos[0].exercicios.map((x) => x.nome); await tocar('.series:not(.aquec) .serie'); await ate(tem('#proximo-ex', 'Próximo: ' + nomes[1]), 'próximo'); await foto('c30-proximo');
   await tamanhoTela(375, 667); await esperar(200); await semVazar('#tela', 'exercício terminado'); if (await js('(() => { const b = document.querySelector(".ex-acabou").getBoundingClientRect().top; return [...document.querySelectorAll("#tela .serie")].some((e) => e.getBoundingClientRect().bottom > b + 0.5 && document.querySelector("#tela").scrollHeight <= document.querySelector("#tela").clientHeight + 1); })()')) throw new Error('o rodapé cobre as séries'); await foto('c30-proximo'); await tamanhoTela(430, 932);
   await tocar('.ex-acabou button', 'Descanso'); await ate('document.querySelector("#descanso.aberto")', 'descanso manual'); await tocar('#descanso .pular'); await tocar('#descanso .pular'); await ate('!document.querySelector("#descanso.aberto")', 'fechou');
-  await tocar('#proximo-ex'); await ate(`document.querySelector(".ex-titulo")?.textContent === ${JSON.stringify(nomes[1])}`, 'segundo exercício'); await tocar('.series:not(.aquec) .serie'); await ate(tem('#proximo-ex', 'Concluir treino'), 'tudo feito'); await semVazar('#tela', 'concluir no exercício'); await foto('c34-concluir-ex'); await tocar('#proximo-ex'); await ate(tem('h1', 'Treino concluído!'), 'concluiu dali mesmo');
+  await tocar('#proximo-ex'); await ate(`document.querySelector(".ex-titulo")?.textContent === ${JSON.stringify(nomes[1])}`, 'segundo exercício'); await tocar('.series:not(.aquec) .serie'); await ate(tem('#proximo-ex', 'Concluir treino'), 'tudo feito'); await semVazar('#tela', 'concluir no exercício'); if (await js('(() => { const b = document.querySelector("#proximo-ex"), c = getComputedStyle(b); return c.backgroundColor === getComputedStyle(document.body).backgroundColor || b.getBoundingClientRect().width < 150; })()')) throw new Error('o botão de concluir não aparece como principal'); await foto('c34-concluir-ex'); await tocar('#proximo-ex'); await ate(tem('h1', 'Treino concluído!'), 'concluiu dali mesmo');
 });
 
 await passo('Descanso do exercício: − e + mudam 15 s sem teclado, guardam na ficha e atualizam o botão', async () => {
@@ -2092,6 +2092,19 @@ await passo('Descanso contando: segurar +15 s continua somando; um toque soma s�
 await passo('Aviso de fim do descanso esquecido some sozinho depois de 5 minutos', async () => {
   await comecarDia1('e.treinos[0].exercicios.forEach((x) => { x.series = 3; x.aquecimento = 0; x.descanso = 1; }); e.config.som = false;'); await tocar('.ex-link'); await tocar('.series:not(.aquec) .serie'); await ate('document.querySelector("#descanso.fim")', 'acabou', 5000);
   await esperar(1500); if (!await js('!!document.querySelector("#descanso.aberto")')) throw new Error('sumiu cedo'); await js('(() => { const r = Date.now.bind(Date); Date.now = () => r() + 301000; return 0; })()'); await ate('!document.querySelector("#descanso.aberto")', 'sumiu sozinho', 4000); await recarregar();
+});
+
+await passo('Treino de outro dia que ficou aberto: a tela inicial avisa e conclui no dia em que foi feito', async () => {
+  await comecarDia1(); await tocar('.ex-link'); await tocar('.series:not(.aquec) .serie'); await tocar('#descanso .pular'); await tocar('#descanso .pular'); const ontem = await js('(() => { const d = new Date(); d.setDate(d.getDate() - 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })()');
+  await js(`(() => { const e = JSON.parse(localStorage.getItem('meutreino:v1')); e.sessao.data = '${ontem}'; localStorage.setItem('meutreino:v1', JSON.stringify(e)); return 0; })()`); await recarregar(); await tocar('#abas a[data-aba=hoje]'); await esperar(300); if (await js('document.querySelector("#folha").classList.contains("aberta")')) await tocar('#folha button', 'Sair');
+  await ate(tem('.continuar', 'Treino de ontem não concluído'), 'aviso'); if (await js('!!document.querySelector("#proxima-serie")')) throw new Error('atalho da próxima série num treino de ontem'); await semVazar('#tela', 'treino de ontem'); await foto('c34-treino-ontem');
+  await tocar('#concluir-velho'); await ate(tem('#folha.aberta', 'Concluir assim mesmo?'), 'confirma'); await tocar('#folha button', 'Concluir'); await ate(tem('h1', 'Treino concluído!'), 'resumo');
+  const r = (await estadoLS()).historico[0]; if (r.data !== ontem) throw new Error('registrou em ' + r.data); if ((await estadoLS()).sessao) throw new Error('a sessão ficou aberta');
+  await pagina('#/'); await ate('document.querySelector(".card")', 'início'); if (await js('!!document.querySelector(".continuar, #concluir-velho")')) throw new Error('o aviso continuou');
+});
+
+await passo('Treino de hoje em andamento continua como antes (sem o aviso de outro dia)', async () => {
+  await comecarDia1(); await tocar('.ex-link'); await tocar('.series:not(.aquec) .serie'); await tocar('#descanso .pular'); await tocar('#descanso .pular'); await tocar('#abas a[data-aba=hoje]'); await esperar(300); if (await js('document.querySelector("#folha").classList.contains("aberta")')) await tocar('#folha button', 'Sair'); await ate(tem('.continuar', 'Continuar treino'), 'continuar'); if (await js('!!document.querySelector("#concluir-velho")')) throw new Error('aviso de outro dia no treino de hoje');
 });
 
 await passo('Nenhum botão ou cartão colado em outro (mínimo de 8 px entre eles, em todas as telas visitadas)', async () => {
