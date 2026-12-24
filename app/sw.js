@@ -27,7 +27,8 @@ self.addEventListener('message', (e) => { if (e.data && e.data.type === 'SKIP_WA
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
     const novo = await caches.open(VERSAO);
-    for (const nome of (await caches.keys()).filter((k) => k !== VERSAO)) {
+    // só as cópias do próprio app: outros sites no mesmo endereço (barrossss.github.io) têm as deles
+    for (const nome of (await caches.keys()).filter((k) => k.startsWith('meutreino-v') && k !== VERSAO)) {
       // as animações já baixadas passam para a versão nova: não gastam internet de novo e continuam funcionando offline
       const velho = await caches.open(nome);
       for (const req of await velho.keys()) if (new URL(req.url).pathname.includes('/animacoes/') && !(await novo.match(req))) await novo.put(req, await velho.match(req));
