@@ -18,9 +18,9 @@ Cada sprint vira uma versão. Uma sessão por sprint, porque todas mexem em `app
 | 18 a 27 e conforto | 0.17.0 a 0.27.0 | publicadas juntas em 23/12/2026 (sem "Montar barra", a pedido) |
 | 28: academia cheia, férias e volta | 0.28.0 | publicada em 23/12/2026 |
 | 29: exercícios novos e animações de cardio | 0.28.0 | publicada junto com a 28 em 23/12/2026, a pedido |
-| Conforto (sem sprint) | 0.29.0 | pronta na branch `conforto-0.29`, em cima da 0.28.0; não publicada |
-| Conforto, 2ª rodada | 0.30.0 | pronta na branch `conforto-0.30`, em cima da 0.29.0; não publicada |
-| Conforto, 3ª rodada | 0.31.0 | pronta na branch `conforto-0.31`, em cima da 0.30.0; não publicada |
+| Conforto (sem sprint) | 0.29.0 | publicada em 24/12 |
+| Conforto, 2ª rodada | 0.30.0 | publicada em 24/12 |
+| Conforto, 3ª rodada | 0.31.0 | publicada em 24/12 |
 | Conforto, 4ª rodada | 0.32.0 | publicada em 24/12 junto com 0.29 a 0.31 |
 | Conforto, 5ª rodada | 0.33.0 | pronta na branch `conforto-0.33`; não publicada |
 
