@@ -1,6 +1,6 @@
 # Manual do MeuTreino
 
-Vale para a versão 0.33.0. O número da sua versão aparece em **Mais → Sobre o app**.
+Vale para a versão 0.34.0. O número da sua versão aparece em **Mais → Sobre o app**.
 
 ## Seus dados
 Tudo fica **só no seu iPhone**: fichas, histórico, cardio, férias, peso, notas e nome. Nada vai para a internet. O app guarda sozinho uma cópia por dia, mas ela também fica no aparelho. A única proteção contra perder o iPhone ou apagar o app é o **backup em arquivo** (veja em *Mais*). Salve um de vez em quando.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.34.0 - 2026-12-24
+O esquema de dados continua 3.
+- Último exercício com tudo feito: o botão principal é "Concluir treino" (antes levava à tela do dia).
+- Treino de outro dia com séries marcadas e não concluído: a tela inicial mostra "Treino de ontem não concluído" e o botão "Concluir o treino de ontem". O registro sai no dia em que o treino foi feito. O atalho da próxima série não aparece nesse caso.
+
 ## 0.33.0 - 2026-12-24
 O esquema de dados continua 3.
 - Aviso "Hora da próxima série!" esquecido: fecha sozinho 5 minutos depois do fim do descanso.

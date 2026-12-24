@@ -1,5 +1,9 @@
 // "O que há de novo": aparece no aviso depois de atualizar e em Mais > Sobre o app. Texto para quem usa, sem termo técnico.
 export const NOVIDADES = [
+  { versao: '0.34.0', itens: [
+    'No último exercício, o botão principal já conclui o treino.',
+    'Esqueceu de concluir o treino de ontem? A tela inicial avisa e conclui com um toque, no dia certo.',
+  ] },
   { versao: '0.33.0', itens: [
     'O aviso de fim do descanso some sozinho se ficar esquecido na tela por 5 minutos.',
   ] },

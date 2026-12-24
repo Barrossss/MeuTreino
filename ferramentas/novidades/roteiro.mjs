@@ -77,6 +77,9 @@ export const FOTOS = [
   { nome: 'saida', rota: '#/aparencia', ver: '[data-opcao="saida:direto"]' },
   // 0.32.0
   { nome: 'fim-descanso', rota: (e) => '#/ex/' + ex(e, 0), passaPelo: 'dia-1', mexe: (e) => { e.config.som = false; e.treinos.find((t) => t.id === 'dia-1').exercicios[0].descanso = 1; return e; }, faz: "q('.series:not(.aquec) .serie:not(.feita)').click(); await dorme(7500);", ver: '#descanso.fim' },
+  // 0.34.0
+  { nome: 'acabou-fim', rota: '#/dia/dia-1', mexe: (e) => { const t = e.treinos.find((x) => x.id === 'dia-1'); t.exercicios.length = 2; t.exercicios.forEach((x) => { x.series = 1; x.aquecimento = 0; }); e.config.som = false; return e; }, faz: "for (const id of [...document.querySelectorAll('.ex-link')].map((a) => a.getAttribute('href'))) { location.hash = id; await dorme(450); const b = q('.series:not(.aquec) .serie:not(.feita)'); if (b) { b.click(); await dorme(300); const p = q('#descanso.aberto .pular'); p?.click(); await dorme(60); p?.click(); await dorme(200); } } await dorme(600);" },
+  { nome: 'ontem', rota: '#/', mexe: (e) => { const t = e.treinos.find((x) => x.id === 'dia-1'), d = new Date(Date.now() - 864e5), iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); e.sessao = { treinoId: 'dia-1', data: iso, iniciadoEm: d.toISOString(), feitas: Object.fromEntries(t.exercicios.map((x, i) => [x.id, Array(x.series).fill(i === 0)])), cargas: {}, aquec: {}, tempos: {}, trocas: {}, porSerie: {} }; return e; } },
   { nome: 'claro-hoje', rota: '#/', guardar: { 'meutreino:conforto': '{"tema":"claro"}' } },
   { nome: 'claro-analises', rota: '#/analises', guardar: { 'meutreino:conforto': '{"tema":"claro"}' } },
 ];

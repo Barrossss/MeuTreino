@@ -29,7 +29,7 @@ export function definirOpcaoProgresso(v) { opcaoProgresso = v; }
 
 export const CHAVE = 'meutreino:v1';
 export const CHAVE_BACKUP = 'meutreino:ultimo-backup'; // AAAA-MM-DD do último backup exportado (fora do estado: o esquema não muda)
-export const VERSAO_APP = '0.33.0'; // mostrada em Mais > Sobre
+export const VERSAO_APP = '0.34.0'; // mostrada em Mais > Sobre
 export const CHAVE_BACKUP_EM = 'meutreino:ultimo-backup-em'; // instante (ISO) do último backup: separa o que é novo depois dele
 export const CHAVE_CARTAO = 'meutreino:cartao-backup-dispensado'; // AAAA-MM-DD em que o cartão de Hoje foi dispensado (some por 3 dias)
 export const CHAVE_COPIA = 'meutreino-copia-atualizacao'; // última cópia de segurança feita antes de atualizar (só uma)
