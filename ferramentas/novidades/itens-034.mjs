@@ -6,4 +6,5 @@ export const GRUPOS = { '0.34.0': ['0.34.0: menos passos no fim do treino', 'Ain
 export const ITENS = [
   { nome: 'Concluir no último exercício', muda: 'Com tudo feito, o botão principal do último exercício conclui o treino ali mesmo. Antes ele levava à tela do dia.', onde: 'Tela do exercício', ...v('3039c79'), antes: 'acabou-fim', depois: ['acabou-fim'] },
   { nome: 'Treino de ontem não concluído', muda: 'Se você marcou séries e esqueceu de concluir, a tela inicial avisa no dia seguinte e conclui com um toque. O treino fica registrado no dia em que foi feito.', onde: 'Tela inicial', ...v('3ff87d8'), antes: 'ontem', depois: ['ontem'] },
+  { nome: 'Correções de segurança', muda: 'As 4 correções da auditoria: backup com número de séries absurdo fica entre 1 e 20; texto começando com "-" não vira fórmula na planilha; o app não apaga a memória guardada de outros sites no mesmo endereço (como o do casamento); a página só aceita código do próprio app. Não muda nada na tela.', onde: 'Por dentro do app', ...v('4841a52'), antes: null, depois: [] },
 ];

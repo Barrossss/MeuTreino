@@ -19,7 +19,7 @@ dialog{border:0;padding:0;background:none;max-width:min(94vw,430px)}dialog::back
 textarea{width:100%;min-height:160px;background:#111;color:#fff;border:1px solid var(--b);border-radius:12px;padding:10px;font:14px/1.4 ui-monospace,monospace}:focus-visible{outline:2px solid var(--l);outline-offset:2px}
 .grupo{margin:30px 0 14px}.grupo h2{font-size:1.35rem;color:var(--l)}.grupo p{margin:0;color:var(--m)}
 </style></head><body>
-<header><h1>MeuTreino: novidades da madrugada</h1><p><b>A 0.33.0 já está no ar</b>, publicada em 24/12/2026. <b>A 0.34.0 ainda não</b>: tem 2 melhorias de conforto e espera a sua resposta.</p>
+<header><h1>MeuTreino: novidades da madrugada</h1><p><b>A 0.33.0 já está no ar</b>, publicada em 24/12/2026. <b>A 0.34.0 ainda não</b>: tem 3 melhorias de conforto e espera a sua resposta.</p>
 <nav aria-label="Filtrar"><button data-f="tudo" aria-pressed="true">Todas</button><button data-f="0.34.0" aria-pressed="false">0.34.0</button><button data-f="sai" aria-pressed="false">Marcadas para sair</button></nav></header>
 <main><section class="grupo" data-grupo="0.34.0"><h2>0.34.0: menos passos no fim do treino</h2><p>Ainda não está no ar. Foi feita em cima da 0.33.0.</p></section>
 <article id="m1" data-n="1" data-nome="Concluir no último exercício" data-commit="3039c79" data-tipo="0.34.0">
@@ -31,7 +31,12 @@ textarea{width:100%;min-height:160px;background:#111;color:#fff;border:1px solid
 <h2><span>2</span>Treino de ontem não concluído</h2><p>Se você marcou séries e esqueceu de concluir, a tela inicial avisa no dia seguinte e conclui com um toque. O treino fica registrado no dia em que foi feito.</p>
 <dl><dt>Onde ver</dt><dd>Tela inicial</dd><dt>Versão</dt><dd>0.34.0 · <code>3ff87d8</code></dd><dt>Testado</dt><dd>Testado no computador. Falta o iPhone.</dd></dl>
 <div class="fotos"><figure><button class="foto" data-k="antes/ontem" aria-label="Ampliar: Treino de ontem não concluído, Antes"><img data-k="antes/ontem" alt="Treino de ontem não concluído: Antes" loading="lazy"></button><figcaption>Antes</figcaption></figure><figure><button class="foto" data-k="depois/ontem" aria-label="Ampliar: Treino de ontem não concluído, Depois"><img data-k="depois/ontem" alt="Treino de ontem não concluído: Depois" loading="lazy"></button><figcaption>Depois</figcaption></figure></div>
-<div class="escolha" role="radiogroup" aria-label="Treino de ontem não concluído"><label><input type="radio" name="e2" value="fica" checked>Fica</label><label><input type="radio" name="e2" value="sai">Sai</label></div></article></main>
+<div class="escolha" role="radiogroup" aria-label="Treino de ontem não concluído"><label><input type="radio" name="e2" value="fica" checked>Fica</label><label><input type="radio" name="e2" value="sai">Sai</label></div></article>
+<article id="m3" data-n="3" data-nome="Correções de segurança" data-commit="4841a52" data-tipo="0.34.0">
+<h2><span>3</span>Correções de segurança</h2><p>As 4 correções da auditoria: backup com número de séries absurdo fica entre 1 e 20; texto começando com &quot;-&quot; não vira fórmula na planilha; o app não apaga a memória guardada de outros sites no mesmo endereço (como o do casamento); a página só aceita código do próprio app. Não muda nada na tela.</p>
+<dl><dt>Onde ver</dt><dd>Por dentro do app</dd><dt>Versão</dt><dd>0.34.0 · <code>4841a52</code></dd><dt>Testado</dt><dd>Testado no computador. Falta o iPhone.</dd></dl>
+<div class="fotos"><figure><div class="nao">Não existia</div><figcaption>Antes</figcaption></figure></div>
+<div class="escolha" role="radiogroup" aria-label="Correções de segurança"><label><input type="radio" name="e3" value="fica" checked>Fica</label><label><input type="radio" name="e3" value="sai">Sai</label></div></article></main>
 <footer><span id="conta" role="status"></span><button id="copiar">Copiar minha escolha</button></footer>
 <dialog id="ver"><img alt=""><button>Fechar</button></dialog><dialog id="texto"><p>Não consegui copiar sozinho. Segure no texto e copie:</p><textarea readonly></textarea><button>Fechar</button></dialog>
 <script>
