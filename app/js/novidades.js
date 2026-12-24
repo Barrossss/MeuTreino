@@ -1,5 +1,8 @@
 // "O que há de novo": aparece no aviso depois de atualizar e em Mais > Sobre o app. Texto para quem usa, sem termo técnico.
 export const NOVIDADES = [
+  { versao: '0.33.0', itens: [
+    'O aviso de fim do descanso some sozinho se ficar esquecido na tela por 5 minutos.',
+  ] },
   { versao: '0.32.0', itens: [
     'Acabou o descanso e ainda não está pronto? Toque em "+30 s".',
     'O fim do descanso mostra há quanto tempo ele acabou.',

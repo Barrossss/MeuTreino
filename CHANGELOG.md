@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.33.0 - 2026-12-24
+O esquema de dados continua 3.
+- Aviso "Hora da próxima série!" esquecido: fecha sozinho 5 minutos depois do fim do descanso.
+
 ## 0.32.0 - 2026-12-24
 Descanso mais flexível. O esquema de dados continua 3.
 - Fim do descanso: botão "+30 s" (conta de novo, sem abrir o descanso outra vez) e "Terminou há X s" (em telas bem estreitas, como a do iPhone SE, essa linha não aparece para não cobrir as séries).
