@@ -2077,7 +2077,7 @@ await passo('Ajuda: perguntas sobre descanso, prancha e sair do treino', async (
 await passo('Fim do descanso: diz há quanto tempo acabou e "+30 s" dá mais tempo sem começar de novo', async () => {
   await comecarDia1('e.treinos[0].exercicios.forEach((x) => { x.series = 3; x.aquecimento = 0; x.descanso = 1; }); e.config.som = false;'); await tocar('.ex-link'); await tocar('.series:not(.aquec) .serie');
   await ate('document.querySelector("#descanso.fim")', 'acabou', 5000); await ate(tem('#descanso .desc-passou', 'Terminou há'), 'há quanto tempo', 9000); await foto('c32-fim-descanso');
-  await tamanhoTela(375, 667); await esperar(150); await semVazar('#descanso', 'fim do descanso'); await foto('c32-fim-descanso'); await tamanhoTela(430, 932);
+  await tamanhoTela(375, 667); await esperar(150); await semVazar('#descanso', 'fim do descanso'); if (await js('getComputedStyle(document.querySelector("#descanso .desc-passou")).display') !== 'none') throw new Error('em tela estreita a linha extra cobre as séries'); await foto('c32-fim-descanso'); await tamanhoTela(430, 932);
   await tocar('[aria-label="Mais 30 segundos de descanso"]'); await ate('document.querySelector("#descanso.aberto:not(.fim) .tempo b")', 'contando de novo'); const s = await js('Number(document.querySelector("#descanso .tempo b").textContent)'); if (!(s >= 28 && s <= 30)) throw new Error('+30 s deu ' + s);
   if (JSON.parse(await js("localStorage.getItem('meutreino:descanso')") || 'null') === null) throw new Error('o descanso novo não ficou guardado'); await tocar('#descanso .pular'); await tocar('#descanso .pular'); await ate('!document.querySelector("#descanso.aberto")', 'fechou');
 });

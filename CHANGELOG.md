@@ -2,7 +2,7 @@
 
 ## 0.32.0 - 2026-12-24
 Descanso mais flexível. O esquema de dados continua 3.
-- Fim do descanso: botão "+30 s" (conta de novo, sem abrir o descanso outra vez) e "Terminou há X s".
+- Fim do descanso: botão "+30 s" (conta de novo, sem abrir o descanso outra vez) e "Terminou há X s" (em telas bem estreitas, como a do iPhone SE, essa linha não aparece para não cobrir as séries).
 - Descanso contando: segurar "+15 s" ou "−15 s" continua mudando.
 
 ## 0.31.0 - 2026-12-23
