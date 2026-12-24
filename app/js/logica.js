@@ -133,12 +133,14 @@ export function acharTreino(estado, id) {
 
 // ---------- Exercício (esquema 2) ----------
 /** Exercício com todos os campos do esquema 2 e valores padrão. Serve para a ficha inicial, backups, links de ficha e dados antigos. */
+/** Séries por exercício: o mesmo limite do editor de fichas e do link de ficha. */
+export const MAX_SERIES = 20;
 export function normalizarExercicio(e) {
   const tempo = e.tipo === 'tempo';
   const alvo = Number.isFinite(Number(e.tempo)) && Number(e.tempo) >= 1 ? Math.min(3600, Math.round(Number(e.tempo))) : TEMPO_PADRAO;
   const aq = parseInt(e.aquecimento, 10);
   return {
-    id: e.id, nome: e.nome, series: e.series ?? 3, reps: typeof e.reps === 'string' ? e.reps : String(e.reps ?? ''),
+    id: e.id, nome: e.nome, series: Math.max(1, Math.min(MAX_SERIES, parseInt(e.series, 10) || 3)), // backup ou link com número absurdo não trava as telas reps: typeof e.reps === 'string' ? e.reps : String(e.reps ?? ''),
     carga: lerCarga(e.carga), descanso: Number.isFinite(e.descanso) ? e.descanso : DESCANSO_PADRAO, anim: typeof e.anim === 'string' ? e.anim : '',
     ...(typeof e.nota === 'string' && e.nota.trim() ? { nota: e.nota.trim().slice(0, 140) } : {}),
     aquecimento: aq >= 0 ? Math.min(MAX_AQUECIMENTO, aq) : 0,

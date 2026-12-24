@@ -459,3 +459,9 @@ test('recordesRecentes: mesmo critério do resumo, um por exercício, mais recen
   assert.equal(L.recordesRecentes(h, 1).length, 1);
   assert.deepEqual(L.recordesRecentes([reg('1', '2026-01-01', { A: 10 })]), []); // primeira vez não conta
 });
+
+test('auditoria: backup com número de séries absurdo fica dentro de 1 a 20', async () => {
+  const { normalizarExercicio } = await import('../app/js/logica.js');
+  const s = (v) => normalizarExercicio({ id: 'x', nome: 'X', series: v }).series;
+  assert.deepEqual([s(4), s('5'), s(1e9), s(-3), s(0), s('abc'), s(undefined), s(20), s(21), s(2.7)], [4, 5, 20, 1, 3, 3, 3, 20, 20, 2]);
+});
