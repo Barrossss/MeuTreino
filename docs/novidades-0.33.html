@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MeuTreino: novidades da madrugada</title>
+<style>
+:root{color-scheme:dark;--l:#F79443;--m:#B3B3B3;--c:#151515;--b:#2e2e2e}*{box-sizing:border-box}
+body{margin:0;background:#000;color:#fff;font:16px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;padding:20px 16px 120px}
+header,main{max-width:760px;margin:0 auto}h1{font-size:1.7rem;line-height:1.15;margin:0 0 8px}header p{color:var(--m);margin:0 0 12px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}button{font:inherit;color:inherit;cursor:pointer}
+nav button,#limpar{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--b);background:none}nav button[aria-pressed=true]{border:2px solid var(--l);color:var(--l);font-weight:700}
+article{background:var(--c);border:1px solid var(--b);border-radius:18px;padding:16px;margin:0 0 16px}article.sai{opacity:.55}
+h2{font-size:1.15rem;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}h2 span{color:var(--l);font-variant-numeric:tabular-nums}article>p{margin:0 0 10px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 14px;font-size:.88rem}dt{color:var(--m)}dd{margin:0;overflow-wrap:anywhere}
+.fotos{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}figure{margin:0;flex:1 0 150px;max-width:240px}figcaption{text-align:center;color:var(--m);font-size:.82rem;margin-top:4px}
+.foto{display:block;width:100%;padding:0;border:1px solid var(--b);border-radius:12px;overflow:hidden;background:#000}.foto img{display:block;width:100%;aspect-ratio:430/932;object-fit:cover}
+.nao{aspect-ratio:430/932;border:1px dashed #555;border-radius:12px;display:grid;place-items:center;color:var(--m);text-align:center;padding:8px}.vazio{color:var(--m);font-size:.9rem}
+.escolha{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.escolha label{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid var(--b);border-radius:22px;cursor:pointer}.escolha label:has(:checked){border:2px solid var(--l);font-weight:700}.escolha input{accent-color:var(--l);width:18px;height:18px}
+footer{position:fixed;left:0;right:0;bottom:0;background:#0d0d0df2;border-top:1px solid var(--b);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+#copiar{min-height:48px;padding:0 22px;border-radius:24px;border:0;background:var(--l);color:#000;font-weight:700}
+dialog{border:0;padding:0;background:none;max-width:min(94vw,430px)}dialog::backdrop{background:#000d}dialog img{width:100%;border-radius:14px;display:block}dialog button{width:100%;min-height:48px;margin-top:10px;border-radius:24px;border:1px solid var(--l);background:#000;color:var(--l)}
+textarea{width:100%;min-height:160px;background:#111;color:#fff;border:1px solid var(--b);border-radius:12px;padding:10px;font:14px/1.4 ui-monospace,monospace}:focus-visible{outline:2px solid var(--l);outline-offset:2px}
+.grupo{margin:30px 0 14px}.grupo h2{font-size:1.35rem;color:var(--l)}.grupo p{margin:0;color:var(--m)}
+</style></head><body>
+<header><h1>MeuTreino: novidades da madrugada</h1><p><b>A 0.32.0 já está no ar</b>, publicada em 24/12/2026 (com tudo da 0.29.0 à 0.32.0). <b>A 0.33.0 ainda não</b>: tem 1 melhoria de conforto e espera a sua resposta.</p>
+<nav aria-label="Filtrar"><button data-f="tudo" aria-pressed="true">Todas</button><button data-f="0.33.0" aria-pressed="false">0.33.0</button><button data-f="sai" aria-pressed="false">Marcadas para sair</button></nav></header>
+<main><section class="grupo" data-grupo="0.33.0"><h2>0.33.0: aviso esquecido</h2><p>Ainda não está no ar. Foi feita em cima da 0.32.0.</p></section>
+<article id="m1" data-n="1" data-nome="Aviso de descanso esquecido some sozinho" data-commit="afdf954" data-tipo="0.33.0">
+<h2><span>1</span>Aviso de descanso esquecido some sozinho</h2><p>Se &quot;Hora da próxima série!&quot; ficar na tela por 5 minutos sem ninguém tocar, ele fecha sozinho. As séries e o treino não mudam.</p>
+<dl><dt>Onde ver</dt><dd>Fim do descanso</dd><dt>Versão</dt><dd>0.33.0 · <code>afdf954</code></dd><dt>Testado</dt><dd>Testado no computador. Falta o iPhone.</dd></dl>
+<div class="fotos"><figure><div class="nao">Não existia</div><figcaption>Antes</figcaption></figure></div>
+<div class="escolha" role="radiogroup" aria-label="Aviso de descanso esquecido some sozinho"><label><input type="radio" name="e1" value="fica" checked>Fica</label><label><input type="radio" name="e1" value="sai">Sai</label></div></article></main>
+<footer><span id="conta" role="status"></span><button id="copiar">Copiar minha escolha</button></footer>
+<dialog id="ver"><img alt=""><button>Fechar</button></dialog><dialog id="texto"><p>Não consegui copiar sozinho. Segure no texto e copie:</p><textarea readonly></textarea><button>Fechar</button></dialog>
+<script>
+const FOTOS={};
+const q=(s,r=document)=>[...r.querySelectorAll(s)],CH='meutreino-novidades-033',ler=()=>{try{return JSON.parse(localStorage.getItem(CH))||{}}catch{return{}}};
+q('img[data-k]').forEach(i=>i.src=FOTOS[i.dataset.k]);
+const escolha=a=>q('input:checked',a)[0].value,guardado=ler();
+q('article').forEach(a=>{const v=guardado[a.dataset.nome];if(v)q('input[value='+v+']',a)[0].checked=true});
+function contar(){let s=0;const g={};q('article').forEach(a=>{const v=escolha(a);g[a.dataset.nome]=v;a.classList.toggle('sai',v==='sai');if(v==='sai')s++});document.getElementById('conta').textContent='Ficam '+(q('article').length-s)+' · Saem '+s;try{localStorage.setItem(CH,JSON.stringify(g))}catch{}}
+document.addEventListener('change',contar);contar();
+q('nav button').forEach(b=>b.onclick=()=>{q('nav button').forEach(x=>x.setAttribute('aria-pressed',x===b));q('article').forEach(a=>a.hidden=!(b.dataset.f==='tudo'||b.dataset.f===a.dataset.tipo||(b.dataset.f==='sai'&&escolha(a)==='sai')));q('.grupo').forEach(g=>g.hidden=!(b.dataset.f==='tudo'||b.dataset.f===g.dataset.grupo))});
+const ver=document.getElementById('ver'),texto=document.getElementById('texto');
+q('.foto').forEach(b=>b.onclick=()=>{ver.querySelector('img').src=FOTOS[b.dataset.k];ver.querySelector('img').alt=b.getAttribute('aria-label');ver.showModal()});
+q('dialog').forEach(d=>d.onclick=e=>{if(e.target===d||e.target.tagName==='BUTTON')d.close()});
+document.getElementById('copiar').onclick=async e=>{const l=v=>q('article').filter(a=>escolha(a)===v).map(a=>a.dataset.n+'. '+a.dataset.nome+' ('+a.dataset.commit+')'),sai=l('sai'),t='MeuTreino, minha escolha\n\nFICA:\n'+l('fica').join('\n')+'\n\nSAI:\n'+(sai.join('\n')||'nada');try{await navigator.clipboard.writeText(t);e.target.textContent='Copiado';setTimeout(()=>e.target.textContent='Copiar minha escolha',2000)}catch{texto.querySelector('textarea').value=t;texto.showModal();texto.querySelector('textarea').select()}};
+</script></body></html>
