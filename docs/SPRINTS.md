@@ -21,6 +21,7 @@ Cada sprint vira uma versão. Uma sessão por sprint, porque todas mexem em `app
 | Conforto (sem sprint) | 0.29.0 | pronta na branch `conforto-0.29`, em cima da 0.28.0; não publicada |
 | Conforto, 2ª rodada | 0.30.0 | pronta na branch `conforto-0.30`, em cima da 0.29.0; não publicada |
 | Conforto, 3ª rodada | 0.31.0 | pronta na branch `conforto-0.31`, em cima da 0.30.0; não publicada |
+| Conforto, 4ª rodada | 0.32.0 | pronta na branch `conforto-0.32`, em cima da 0.31.0; não publicada |
 
 ## Sprint 7: acabamento e enfeites (0.7.0), publicada
 Enfeites, cronômetro em anel (−15 s, +15 s, pular), tela acesa durante o treino, resumo ao concluir e remoção do diagnóstico.

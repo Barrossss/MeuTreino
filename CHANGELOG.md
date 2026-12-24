@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.32.0 - 2026-12-24
+Descanso mais flexível. O esquema de dados continua 3.
+- Fim do descanso: botão "+30 s" (conta de novo, sem abrir o descanso outra vez) e "Terminou há X s".
+- Descanso contando: segurar "+15 s" ou "−15 s" continua mudando.
+
 ## 0.31.0 - 2026-12-23
 Menos toques no começo e no fim do treino. O esquema de dados continua 3.
 - Tela do dia: com todas as séries feitas, "Concluir treino" fica no alto; antes disso, continua no fim da lista.

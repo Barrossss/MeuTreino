@@ -75,6 +75,8 @@ export const FOTOS = [
   { nome: 'dia-nota', rota: '#/dia/dia-1', mexe: comNota },
   { nome: 'proximo-treino', rota: (e) => '#/ex/' + ex(e, 0), passaPelo: 'dia-1', faz: "q('.series:not(.aquec) .serie').click(); await dorme(300); const p = q('#descanso .pular'); p?.click(); await dorme(60); p?.click(); location.hash = '#/dia/dia-1'; await dorme(700); q('button.grande', 'Concluir treino').click(); await dorme(500); q('#folha button', 'Concluir')?.click(); await dorme(1500);", ver: '#proximo-treino' },
   { nome: 'saida', rota: '#/aparencia', ver: '[data-opcao="saida:direto"]' },
+  // 0.32.0
+  { nome: 'fim-descanso', rota: (e) => '#/ex/' + ex(e, 0), passaPelo: 'dia-1', mexe: (e) => { e.config.som = false; e.treinos.find((t) => t.id === 'dia-1').exercicios[0].descanso = 1; return e; }, faz: "q('.series:not(.aquec) .serie:not(.feita)').click(); await dorme(7500);", ver: '#descanso.fim' },
   { nome: 'claro-hoje', rota: '#/', guardar: { 'meutreino:conforto': '{"tema":"claro"}' } },
   { nome: 'claro-analises', rota: '#/analises', guardar: { 'meutreino:conforto': '{"tema":"claro"}' } },
 ];

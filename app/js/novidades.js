@@ -1,5 +1,10 @@
 // "O que há de novo": aparece no aviso depois de atualizar e em Mais > Sobre o app. Texto para quem usa, sem termo técnico.
 export const NOVIDADES = [
+  { versao: '0.32.0', itens: [
+    'Acabou o descanso e ainda não está pronto? Toque em "+30 s".',
+    'O fim do descanso mostra há quanto tempo ele acabou.',
+    'Durante o descanso, segure "+15 s" ou "−15 s" para mudar mais rápido.',
+  ] },
   { versao: '0.31.0', itens: [
     'Fez tudo? "Concluir treino" aparece no alto da tela do dia, sem precisar rolar.',
     'A nota que você deixou no último treino aparece quando você faz aquele dia de novo.',
