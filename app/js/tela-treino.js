@@ -432,12 +432,13 @@ export function telaExercicio(r) {
     ...(umaMao ? [dock] : [grupoSeries, marcas.length && marcas.every(Boolean) ? rodapeAcabou(t, e, iniciarBtn) : iniciarBtn]));
 }
 
-/** Exercício terminado: o botão principal passa a ser o próximo que falta (ou a tela do dia, para concluir). O descanso continua ao lado. */
+/** Exercício terminado: o botão principal passa a ser o próximo que falta (ou, com tudo feito, concluir o treino ali mesmo). O descanso continua ao lado. */
 function rodapeAcabou(t, e, descanso) {
   const p = G.proximaSerie(t.exercicios, estado.sessao, e.id);
   descanso.className = 'sec'; descanso.textContent = 'Descanso'; descanso.setAttribute('aria-label', 'Iniciar descanso');
-  return h('div', { class: 'ex-descanso ex-acabou' }, descanso, h('a', { class: 'btn', id: 'proximo-ex', href: p.ex ? '#/ex/' + encodeURIComponent(p.ex.id) : '#/dia/' + encodeURIComponent(t.id), onclick: () => { definirDirPedida(p.ex ? 'frente' : 'volta'); } },
-    h('span', { class: 'corta' }, p.ex ? `Próximo: ${p.ex.nome}` : 'Tudo feito: ir concluir'), ico('seta')));
+  if (!p.ex) return h('div', { class: 'ex-descanso ex-acabou' }, descanso, h('button', { id: 'proximo-ex', type: 'button', onclick: concluir }, ico('check'), h('span', { class: 'corta' }, 'Concluir treino')));
+  return h('div', { class: 'ex-descanso ex-acabou' }, descanso, h('a', { class: 'btn', id: 'proximo-ex', href: '#/ex/' + encodeURIComponent(p.ex.id), onclick: () => { definirDirPedida('frente'); } },
+    h('span', { class: 'corta' }, `Próximo: ${p.ex.nome}`), ico('seta')));
 }
 /** Lista dos exercícios de hoje, para ir direto a qualquer um sem sair do treino. */
 function abrirListaDoTreino(t, idAberto) {
