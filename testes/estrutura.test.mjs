@@ -13,3 +13,9 @@ test('auditoria: o service worker só apaga caches do próprio app', () => {
   const sw = readFileSync(new URL('../app/sw.js', import.meta.url), 'utf8'), ativa = sw.slice(sw.indexOf("addEventListener('activate'"), sw.indexOf("addEventListener('fetch'"));
   assert.match(ativa, /filter\(\(k\) => k\.startsWith\('meutreino-v'\) && k !== VERSAO\)/); assert.match(sw, /const VERSAO = 'meutreino-v\d+'/);
 });
+
+test('auditoria: a página tem regra de segurança (CSP) e nenhum código embutido', () => {
+  const html = readFileSync(new URL('../app/index.html', import.meta.url), 'utf8');
+  assert.match(html, /<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self';/);
+  assert.doesNotMatch(html, /<script>|<script(?![^>]*\bsrc=)[^>]*>/, 'script sem src'); assert.doesNotMatch(html, /\son[a-z]+="/, 'atributo onclick/onerror');
+});

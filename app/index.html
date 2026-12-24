@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MeuTreino</title>
 <meta name="theme-color" content="#000000">
@@ -25,32 +26,7 @@
 </nav>
 <div id="folha" class="folha" aria-hidden="true"></div>
 <div id="aviso" class="toast" role="status" hidden></div>
-<script>
-// Rede de segurança: se o app não abrir (arquivo faltando sem internet, por exemplo), nunca fica a tela em branco. Se já há uma versão
-// inteira baixada esperando, passa para ela; senão, explica e deixa tentar de novo. Os dados ficam no aparelho e não são tocados aqui.
-(function () {
-  var pedido = false;
-  function aberto() { return document.documentElement.dataset.app === 'ok'; }
-  function mostrar() {
-    if (aberto()) return;
-    document.getElementById('tela').innerHTML = '<div class="boas-vindas" id="socorro"><h1>O app não abriu</h1><p class="sub">Faltou baixar uma parte. Conecte à internet e toque no botão. Seus treinos estão guardados neste aparelho.</p><button class="grande" id="socorro-tentar">Tentar de novo</button></div>';
-    document.getElementById('socorro-tentar').onclick = function () { sessionStorage.removeItem('socorro'); location.reload(); };
-  }
-  window.socorro = function () {
-    if (pedido || aberto()) return; pedido = true;
-    if (!navigator.serviceWorker) { mostrar(); return; }
-    navigator.serviceWorker.getRegistration().then(function (r) {
-      if (!r || !r.waiting || sessionStorage.getItem('socorro')) { mostrar(); return; }
-      sessionStorage.setItem('socorro', '1'); // uma vez só: não entra em laço
-      navigator.serviceWorker.addEventListener('controllerchange', function () { location.reload(); });
-      r.waiting.postMessage({ type: 'SKIP_WAITING' });
-      setTimeout(mostrar, 4000);
-    }).catch(mostrar);
-  };
-  window.addEventListener('error', function (e) { if (!aberto() && !(e.target && e.target.tagName === 'IMG')) window.socorro(); }, true);
-  setTimeout(function () { if (!aberto()) window.socorro(); }, 15000);
-})();
-</script>
-<script type="module" src="js/app.js" onerror="socorro()"></script>
+<script src="js/socorro.js"></script>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>
