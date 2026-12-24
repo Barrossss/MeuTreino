@@ -258,6 +258,8 @@ function pedirPular(ev) {
   const sr = document.querySelector('#descanso .so-leitor'); if (sr) sr.textContent = 'Toque de novo para pular o descanso.';
   pularTimer = setTimeout(redefinirPular, 3000);
 }
+/** Acabou o descanso e ainda não está pronto: mais alguns segundos, sem abrir o descanso de novo. */
+function maisDescanso(s) { if (!desc) return; desc.fim = Date.now() + s * 1000; desc.total = s; desc.avisou = false; guardarDescanso(); tickDescanso(); }
 export function ajustarDescanso(ms) { if (!desc) return; desc.fim += ms; desc.total = Math.max(desc.total, Math.ceil((desc.fim - Date.now()) / 1000)); guardarDescanso(); tickDescanso(); }
 /** Contagem em tela cheia: para ler de longe, com o celular no chão ou no banco. Vale para os próximos descansos até a pessoa diminuir. */
 let descGrande = false;
@@ -278,8 +280,10 @@ export function tickDescanso() {
     if (!desc.avisou) { desc.avisou = true; if (estado.config.som) navigator.vibrate?.([300, 150, 300, 150, 300]); bip(); }
     if (el.dataset.modo !== 'fim') {
       el.dataset.modo = 'fim'; el.className = 'descanso fim aberto'; redefinirPular();
-      el.replaceChildren(h('div', { class: 'tempo-fim' }, 'Hora da próxima série!'), seguir(), h('button', { onclick: fecharDescanso }, 'OK'));
+      el.replaceChildren(h('div', { class: 'tempo-fim' }, 'Hora da próxima série!', h('small', { class: 'desc-passou' })), seguir(),
+        h('div', { class: 'desc-fim-botoes' }, h('button', { class: 'sec', type: 'button', 'aria-label': 'Mais 30 segundos de descanso', onclick: () => maisDescanso(30) }, '+30\u00a0s'), h('button', { onclick: fecharDescanso }, 'OK')));
     }
+    const passou = el.querySelector('.desc-passou'), txt = -resta >= 5 ? `Terminou há ${textoTempo(-resta)}${-resta >= 60 ? ' min' : ' s'}` : ''; if (passou.textContent !== txt) passou.textContent = txt;
     el.classList.toggle('grande', grande); if (grande) pintarSeguir(el);
     return;
   }

@@ -803,3 +803,9 @@ body:has(.cron.grande) #abas{visibility:hidden}
 .nota-dia{display:flex;flex-direction:column;gap:2px;margin:0 0 12px;padding:2px 0 2px 12px;border-left:2px solid var(--laranja);overflow-wrap:anywhere}
 .nota-dia small{color:var(--mudo)}
 #proximo-treino{margin-top:10px}
+
+/* ---------- 0.32.0: conforto ---------- */
+.descanso .tempo-fim .desc-passou{display:block;font-size:.824rem;font-weight:600;color:inherit}
+.desc-fim-botoes{display:flex;gap:8px}
+.desc-fim-botoes>button{min-height:44px}
+.descanso.fim.grande .desc-fim-botoes{justify-content:center}
