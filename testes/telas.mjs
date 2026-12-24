@@ -2089,6 +2089,11 @@ await passo('Descanso contando: segurar +15 s continua somando; um toque soma s�
   const s = Math.round((await fim() - f1) / 1000); if (s < 45 || s % 15) throw new Error('segurar somou ' + s + ' s'); await tocar('#descanso .pular'); await tocar('#descanso .pular');
 });
 
+await passo('Aviso de fim do descanso esquecido some sozinho depois de 5 minutos', async () => {
+  await comecarDia1('e.treinos[0].exercicios.forEach((x) => { x.series = 3; x.aquecimento = 0; x.descanso = 1; }); e.config.som = false;'); await tocar('.ex-link'); await tocar('.series:not(.aquec) .serie'); await ate('document.querySelector("#descanso.fim")', 'acabou', 5000);
+  await esperar(1500); if (!await js('!!document.querySelector("#descanso.aberto")')) throw new Error('sumiu cedo'); await js('(() => { const r = Date.now.bind(Date); Date.now = () => r() + 301000; return 0; })()'); await ate('!document.querySelector("#descanso.aberto")', 'sumiu sozinho', 4000); await recarregar();
+});
+
 await passo('Nenhum botão ou cartão colado em outro (mínimo de 8 px entre eles, em todas as telas visitadas)', async () => {
   if (colados.size) throw new Error(colados.size + ' par(es):\n         ' + [...colados].map(([t, onde]) => t + ' — ' + onde).join('\n         '));
 });

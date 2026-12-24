@@ -40,3 +40,8 @@ test('descanso guardado: continua, mostra o fim recente sem som atrasado e ignor
   for (const x of [null, '', '{', '[]', d(100000, 0), d('x'), JSON.stringify({ fim: 1 })]) assert.equal(descansoGuardado(x, 100500), null, String(x));
   assert.equal(descansoGuardado(d(100000), 230000), null, 'acabou há mais de 2 minutos'); assert.equal(descansoGuardado(d(9000000), 0), null, 'relógio do celular mudou');
 });
+
+test('aviso de fim do descanso some sozinho depois de 5 minutos', async () => {
+  const { descansoEsquecido } = await import('../app/js/abertura.js');
+  assert.equal(descansoEsquecido(1000, 1000 + 299999), false); assert.equal(descansoEsquecido(1000, 1000 + 300000), true); assert.equal(descansoEsquecido(5000, 1000), false);
+});

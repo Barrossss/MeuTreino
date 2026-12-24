@@ -10,6 +10,10 @@ export function descansoGuardado(texto, agora = Date.now()) {
   return { fim: d.fim, total: d.total, avisou: d.fim <= agora }; // se já acabou, não toca o som atrasado
 }
 
+/** Aviso de fim do descanso esquecido na tela: some sozinho 5 minutos depois (a série já não está mais esperando). */
+export const FECHA_SOZINHO = 300;
+export const descansoEsquecido = (fim, agora = Date.now()) => agora - fim >= FECHA_SOZINHO * 1000;
+
 export async function lerArquivos(arquivos, { buscar = (u) => fetch(u), prazo = PRAZO, aoChegar = () => {} } = {}) {
   const lidos = {};
   const ler = async (url) => { const r = await buscar(url); if (r.ok === false) throw new Error(`${url}: ${r.status}`); return r.json(); };

@@ -1,4 +1,4 @@
-import { descansoGuardado, lerArquivos } from './abertura.js';
+import { descansoGuardado, lerArquivos, descansoEsquecido } from './abertura.js';
 import * as B from './biblioteca.js';
 import * as CQ from './conquistas.js';
 import * as CP from './copias.js';
@@ -277,6 +277,7 @@ export function tickDescanso() {
   if (!desc) { el.classList.remove('aberto'); el.dataset.modo = ''; return; }
   const resta = Math.ceil((desc.fim - Date.now()) / 1000);
   contarFim(resta);
+  if (resta <= 0 && descansoEsquecido(desc.fim)) { fecharDescanso(); return; }
   if (resta <= 0) {
     if (!desc.avisou) { desc.avisou = true; if (estado.config.som) navigator.vibrate?.([300, 150, 300, 150, 300]); bip(); }
     if (el.dataset.modo !== 'fim') {
