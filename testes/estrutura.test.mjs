@@ -10,6 +10,6 @@ test('as funções da folha (Como fazer?) estão definidas', () => {
 });
 
 test('auditoria: o service worker só apaga caches do próprio app', () => {
-  const sw = fs.readFileSync(new URL('../app/sw.js', import.meta.url), 'utf8'), ativa = sw.slice(sw.indexOf("addEventListener('activate'"), sw.indexOf("addEventListener('fetch'"));
+  const sw = readFileSync(new URL('../app/sw.js', import.meta.url), 'utf8'), ativa = sw.slice(sw.indexOf("addEventListener('activate'"), sw.indexOf("addEventListener('fetch'"));
   assert.match(ativa, /filter\(\(k\) => k\.startsWith\('meutreino-v'\) && k !== VERSAO\)/); assert.match(sw, /const VERSAO = 'meutreino-v\d+'/);
 });
