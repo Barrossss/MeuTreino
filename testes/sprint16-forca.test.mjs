@@ -68,3 +68,8 @@ test('CSV: cabeçalho, acento, vírgula decimal, ; na nota, aspas, BOM, sem nome
   assert.equal(X.campoCsv('=1+1'), "'=1+1"); assert.equal(X.campoCsv('a;b'), '"a;b"'); assert.equal(X.campoCsv(null), '');
   assert.equal(X.montarCsv({ treinos: [], historico: [] }).split('\r\n').length, 2); // só o cabeçalho
 });
+
+test('auditoria: texto começando com "-" não vira fórmula na planilha; número negativo continua número', async () => {
+  const X = await import('../app/js/exportar.js');
+  assert.equal(X.campoCsv('-2+3'), "'-2+3"); assert.equal(X.campoCsv('-cmd|x'), "'-cmd|x"); assert.equal(X.campoCsv('-2,5'), '-2,5'); assert.equal(X.campoCsv('-10'), '-10'); assert.equal(X.campoCsv('10-12'), '10-12'); assert.equal(X.campoCsv('-'), "'-");
+});

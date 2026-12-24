@@ -7,10 +7,10 @@ export const nomeArquivoCsv = (hoje = dataLocal()) => `meutreino-historico-${hoj
 
 const numero = (n) => (typeof n === 'number' && Number.isFinite(n) ? String(Math.round(n * 100) / 100).replace('.', ',') : '');
 
-/** Um campo do CSV: aspas quando tem ; " ou quebra de linha (aspas viram ""); texto que começaria uma fórmula ganha um apóstrofo. */
+/** Um campo do CSV: aspas quando tem ; " ou quebra de linha (aspas viram ""); texto que começaria uma fórmula (= + - @) ganha um apóstrofo. */
 export function campoCsv(v) {
   let t = v === null || v === undefined ? '' : String(v);
-  if (/^[=+@\t\r]/.test(t)) t = "'" + t;
+  if (/^[=+@\t\r]/.test(t) || /^-(?!\d+(,\d+)?$)/.test(t)) t = "'" + t; // "-" também abre fórmula; número negativo comum fica como está
   return /[;"\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
 }
 
